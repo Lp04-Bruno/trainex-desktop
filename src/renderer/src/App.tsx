@@ -22,6 +22,11 @@ function dayKeyFromDate(date: Date): string {
   return `${y}-${m}-${day}`
 }
 
+function dateFromDayKey(key: string): Date {
+  const [y, m, d] = key.split('-').map((n) => Number(n))
+  return new Date(y, m - 1, d)
+}
+
 function formatDayLabel(date: Date): string {
   return date.toLocaleDateString('de-DE', {
     weekday: 'short',
@@ -668,10 +673,9 @@ function App(): React.ReactElement {
     const keys = Array.from(map.keys()).sort()
     return keys.map((key) => {
       const list = map.get(key) ?? []
-      const [y, m, d] = key.split('-').map((n) => Number(n))
       return {
         key,
-        date: new Date(y, m - 1, d),
+        date: dateFromDayKey(key),
         events: list
       }
     })
@@ -682,12 +686,10 @@ function App(): React.ReactElement {
     return buckets.find((b) => b.key === selectedDayKey) ?? null
   }, [buckets, selectedDayKey])
 
-  const canNavigate = buckets.length > 0
+  const canNavigate = selectedDayKey !== null
   const goRelativeDay = (delta: number): void => {
-    if (!selectedBucket) return
-    const nextDate = addDays(selectedBucket.date, delta)
-    const key = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`
-    setSelectedDayKey(key)
+    if (!selectedDayKey) return
+    setSelectedDayKey(dayKeyFromDate(addDays(dateFromDayKey(selectedDayKey), delta)))
   }
 
   const showTraiNexNote = React.useMemo(() => {
@@ -1100,7 +1102,7 @@ function App(): React.ReactElement {
             <div className="agenda__header">
               <div className="agenda__titleWrap">
                 <div className="agenda__title">
-                  {selectedBucket ? formatDayLabel(selectedBucket.date) : 'Agenda'}
+                  {selectedDayKey ? formatDayLabel(dateFromDayKey(selectedDayKey)) : 'Agenda'}
                 </div>
                 {timeline.currentEventId && (
                   <div className="agenda__hint">

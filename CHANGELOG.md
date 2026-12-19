@@ -88,3 +88,14 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - Windows/Linux: hide the default application menu bar (File/Edit/View)
+
+## [Unreleased]
+
+### Fixed
+
+- Planner: the day arrows no longer get stuck on days without events
+- Sync log: TraiNex session tokens are now masked
+
+### Docs
+
+- README: mention the optional encrypted password storage

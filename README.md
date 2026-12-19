@@ -28,7 +28,7 @@ In **Einstellungen** findest du:
 ## Datenschutz
 
 - Die App nutzt dein TraiNex‑Konto nur zum Laden des Stundenplans.
-- Das Passwort wird nicht gespeichert.
+- Das Passwort wird standardmäßig nicht gespeichert. Wenn du es in den **Einstellungen** aktivierst, speichert die App deine Login-Daten lokal; das Passwort wird dabei über das Betriebssystem verschlüsselt.
 - Es gibt keinen Server der App – alles läuft lokal.
 
 Details: [PRIVACY.md](PRIVACY.md)

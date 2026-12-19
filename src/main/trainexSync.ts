@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from 'playwright'
 import fs from 'fs'
-import type { SyncLogFn } from './syncLogger'
+import { redactSessionTokens, type SyncLogFn } from './syncLogger'
 
 type TrainexSyncArgs = {
   username: string
@@ -294,7 +294,10 @@ export async function syncTrainexIcs(args: TrainexSyncArgs): Promise<TrainexSync
           contentType: headers['content-type'] ?? null,
           contentDisposition: headers['content-disposition'] ?? null,
           previewText: safeTextPreview(body, 240),
-          previewBase64: body.subarray(0, 96).toString('base64')
+          previewBase64: Buffer.from(
+            redactSessionTokens(body.subarray(0, 96).toString('latin1')),
+            'latin1'
+          ).toString('base64')
         })
         return null
       }
@@ -403,7 +406,7 @@ export async function syncTrainexIcs(args: TrainexSyncArgs): Promise<TrainexSync
     return {
       ok: false,
       error: 'Sync fehlgeschlagen (unerwarteter Fehler).',
-      hint: e instanceof Error ? e.message : String(e)
+      hint: redactSessionTokens(e instanceof Error ? e.message : String(e))
     }
   } finally {
     const b = context?.browser() ?? null
