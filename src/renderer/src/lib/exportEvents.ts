@@ -1,0 +1,17 @@
+import type { TrainexEvent } from './ics/parseIcs'
+
+function csvEscape(value: string): string {
+  if (!/[",\n\r]/.test(value)) return value
+  return `"${value.replace(/"/g, '""')}"`
+}
+
+export function eventsToCsv(events: TrainexEvent[]): string {
+  const header = ['start', 'end', 'summary', 'location', 'description', 'categories']
+  const rows = events.map((ev) => {
+    const categories = ev.categories?.join(', ') ?? ''
+    return [ev.start, ev.end, ev.summary, ev.location ?? '', ev.description ?? '', categories].map(
+      csvEscape
+    )
+  })
+  return [header.join(','), ...rows.map((r) => r.join(','))].join('\n')
+}

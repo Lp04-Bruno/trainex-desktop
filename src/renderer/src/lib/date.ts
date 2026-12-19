@@ -1,0 +1,83 @@
+export function dayKeyFromIso(iso: string): string {
+  const d = new Date(iso)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function dayKeyFromDate(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function dateFromDayKey(key: string): Date {
+  const [y, m, d] = key.split('-').map((n) => Number(n))
+  return new Date(y, m - 1, d)
+}
+
+export function formatDayLabel(date: Date): string {
+  return date.toLocaleDateString('de-DE', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  })
+}
+
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('de-DE', {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+export function addDays(date: Date, deltaDays: number): Date {
+  const d = new Date(date)
+  d.setDate(d.getDate() + deltaDays)
+  return d
+}
+
+export function formatStamp(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  return `${y}${m}${day}-${hh}${mm}`
+}
+
+export function formatUpdatedAgo(sinceMs: number): string {
+  const diffMs = Math.max(0, Date.now() - sinceMs)
+  const mins = Math.floor(diffMs / 60_000)
+  if (mins <= 0) return 'vor <1 min'
+  return `vor ${mins} min`
+}
+
+function minutesCeil(diffMs: number): number {
+  return Math.max(0, Math.ceil(diffMs / 60_000))
+}
+
+export function formatRelativeInGerman(diffMs: number): string {
+  const totalMin = minutesCeil(diffMs)
+  if (totalMin <= 0) return 'jetzt'
+
+  if (totalMin < 60) {
+    return totalMin === 1 ? 'in 1 min' : `in ${totalMin} min`
+  }
+
+  const hours = Math.floor(totalMin / 60)
+  const mins = totalMin % 60
+
+  if (hours < 24) {
+    if (hours < 6 && mins !== 0) {
+      return `in ${hours} h ${mins} min`
+    }
+    return hours === 1 ? 'in 1 h' : `in ${hours} h`
+  }
+
+  const days = Math.ceil(totalMin / (60 * 24))
+  return days === 1 ? 'in 1 Tag' : `in ${days} Tagen`
+}

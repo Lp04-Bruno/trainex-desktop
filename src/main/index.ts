@@ -2,9 +2,10 @@ import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import { createHash } from 'crypto'
-import iconv from 'iconv-lite'
 import { syncTrainexIcs } from './trainexSync'
 import { createSyncLogger } from './syncLogger'
+import { decodeIcsText } from './icsEncoding'
+import { berlinNowParts, inBerlinAutoWindow } from './berlinTime'
 import {
   loadSettings,
   saveSettings,
@@ -76,34 +77,6 @@ function resolveWindowIconPath(): string | undefined {
     }
   }
   return undefined
-}
-
-function berlinNowParts(date: Date): { year: number; month: number; day: number; hour: number } {
-  const parts = new Intl.DateTimeFormat('de-DE', {
-    timeZone: 'Europe/Berlin',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hour12: false
-  }).formatToParts(date)
-
-  const get = (type: string): number => {
-    const p = parts.find((x) => x.type === type)?.value ?? '0'
-    return Number(p)
-  }
-
-  return {
-    year: get('year'),
-    month: get('month'),
-    day: get('day'),
-    hour: get('hour')
-  }
-}
-
-function inBerlinAutoWindow(date: Date): boolean {
-  const { hour } = berlinNowParts(date)
-  return hour >= 6 && hour <= 20
 }
 
 function startOrStopAutoRefresh(): void {
@@ -462,32 +435,4 @@ function writeLastIcsCache(icsText: string): void {
   const dir = getCacheDir()
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(getLastIcsCachePath(), icsText, 'utf-8')
-}
-
-function decodeIcsText(buffer: Buffer): string {
-  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
-    return iconv.decode(buffer, 'utf16le')
-  }
-  if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
-    return iconv.decode(buffer, 'utf16be')
-  }
-
-  if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
-    return buffer.toString('utf-8')
-  }
-
-  const asUtf8 = buffer.toString('utf-8')
-  const utf8ReplacementCount = (asUtf8.match(/\uFFFD/g) ?? []).length
-  if (utf8ReplacementCount > 0) {
-    return iconv.decode(buffer, 'win1252')
-  }
-
-  const mojibakeCount = (asUtf8.match(/[ÃÂ]/g) ?? []).length
-  if (mojibakeCount > 0) {
-    const asWin1252 = iconv.decode(buffer, 'win1252')
-    const winMojibakeCount = (asWin1252.match(/[ÃÂ]/g) ?? []).length
-    return winMojibakeCount < mojibakeCount ? asWin1252 : asUtf8
-  }
-
-  return asUtf8
 }
