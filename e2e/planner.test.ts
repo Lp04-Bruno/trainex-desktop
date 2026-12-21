@@ -6,12 +6,22 @@ import { _electron, expect, test, type ElectronApplication } from 'playwright/te
 
 let dir = ''
 let app: ElectronApplication | null = null
+let output: string[] = []
 
 test.beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trainex-app-'))
+  output = []
 })
 
-test.afterEach(async () => {
+// Playwright requires the fixtures argument as a destructuring pattern, even when it is empty
+// eslint-disable-next-line no-empty-pattern
+test.afterEach(async ({}, testInfo) => {
+  // Keep what the app showed and printed when a test fails, for runs without a screen
+  if (testInfo.status !== testInfo.expectedStatus) {
+    const page = app?.windows()[0]
+    if (page) await page.screenshot({ path: testInfo.outputPath('window.png') }).catch(() => {})
+    await testInfo.attach('app-output', { body: output.join(''), contentType: 'text/plain' })
+  }
   await app?.close()
   app = null
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
@@ -23,6 +33,9 @@ async function start(): Promise<ElectronApplication> {
     string
   >
   app = await _electron.launch({ args: [path.join(__dirname, 'main.cjs')], env })
+  app.process().stdout?.on('data', (d) => output.push(String(d)))
+  app.process().stderr?.on('data', (d) => output.push(String(d)))
+  app.on('console', (m) => output.push(`[${m.type()}] ${m.text()}\n`))
   return app
 }
 
