@@ -1,0 +1,101 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices"],
+  "baseBranchPatterns": ["develop"],
+  "timezone": "Europe/Berlin",
+  "schedule": ["* 0-6 * * 6"],
+  "semanticCommits": "enabled",
+  "labels": ["dependencies"],
+  "dependencyDashboard": {
+    "labels": ["dependencies"]
+  },
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 12,
+  "automerge": false,
+  "postUpdateOptions": ["npmDedupe"],
+  "packageRules": [
+    {
+      "description": "Everything without its own group lands in one weekly pull request",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "other dependencies",
+      "groupSlug": "other"
+    },
+    {
+      "description": "Major updates need a look and open their own pull request per group",
+      "matchUpdateTypes": ["major"],
+      "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "Electron and the tools that package it; checked with the app test and a test install",
+      "groupName": "electron",
+      "groupSlug": "electron",
+      "matchPackageNames": ["electron", "electron-builder", "electron-updater"]
+    },
+    {
+      "description": "Build tools for the app's code; Vite plugins follow Vite",
+      "groupName": "build tooling",
+      "groupSlug": "build",
+      "matchPackageNames": ["vite", "electron-vite", "@vitejs/**"]
+    },
+    {
+      "groupName": "react",
+      "groupSlug": "react",
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"]
+    },
+    {
+      "description": "Vitest and Playwright drive the unit and app tests",
+      "groupName": "testing",
+      "groupSlug": "testing",
+      "matchPackageNames": ["vitest", "@vitest/**", "playwright", "@playwright/test"]
+    },
+    {
+      "description": "Type checking, linting and formatting move together",
+      "groupName": "tooling",
+      "groupSlug": "tooling",
+      "matchPackageNames": [
+        "typescript",
+        "typescript-eslint",
+        "eslint",
+        "@eslint/**",
+        "eslint-plugin-*",
+        "@electron-toolkit/eslint-config-*",
+        "@electron-toolkit/tsconfig",
+        "prettier"
+      ]
+    },
+    {
+      "description": "typescript-eslint supports TypeScript only up to 6.0; TypeScript 7 waits for it",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1"
+    },
+    {
+      "groupName": "github actions",
+      "groupSlug": "github-actions",
+      "matchManagers": ["github-actions"],
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "One Node.js version for development and CI: .nvmrc and @types/node",
+      "groupName": "node.js",
+      "groupSlug": "node",
+      "matchPackageNames": ["node", "@types/node"]
+    },
+    {
+      "description": "A new Node.js major is a planned upgrade, started from the dashboard",
+      "matchPackageNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* 0-6 1 * *"]
+  },
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "labels": ["dependencies", "security"]
+  },
+  "osvVulnerabilityAlerts": true
+}

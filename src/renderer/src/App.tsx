@@ -96,9 +96,10 @@ function App(): React.ReactElement {
   const [canEncrypt, setCanEncrypt] = React.useState<boolean>(false)
   const [hasSavedPassword, setHasSavedPassword] = React.useState<boolean>(false)
   const [lastReloadSuccessMs, setLastReloadSuccessMs] = React.useState<number>(0)
-  const [cooldownTick, setCooldownTick] = React.useState<number>(0)
+  const [cooldownNowMs, setCooldownNowMs] = React.useState<number>(0)
   const [savedAt, setSavedAt] = React.useState<number | null>(null)
-  const [clockTick, setClockTick] = React.useState<number>(0)
+  // The current time for rendering, refreshed every minute (render itself must not read the clock)
+  const [nowMs, setNowMs] = React.useState<number>(() => Date.now())
   const syncBusyRef = React.useRef<boolean>(false)
   const [verifiedCredKey, setVerifiedCredKey] = React.useState<string>('')
   const [loadedSettings, setLoadedSettings] = React.useState<{
@@ -119,12 +120,9 @@ function App(): React.ReactElement {
   React.useEffect(() => {
     if (lastReloadSuccessMs === 0) return
     const id = window.setInterval(() => {
-      if (Date.now() - lastReloadSuccessMs >= 5 * 60 * 1000) {
-        window.clearInterval(id)
-        setCooldownTick((x) => x + 1)
-        return
-      }
-      setCooldownTick((x) => x + 1)
+      const now = Date.now()
+      setCooldownNowMs(now)
+      if (now - lastReloadSuccessMs >= 5 * 60 * 1000) window.clearInterval(id)
     }, 1_000)
     return () => {
       window.clearInterval(id)
@@ -133,7 +131,7 @@ function App(): React.ReactElement {
 
   React.useEffect(() => {
     const id = window.setInterval(() => {
-      setClockTick((x) => x + 1)
+      setNowMs(Date.now())
     }, 60_000)
     return () => {
       window.clearInterval(id)
@@ -457,18 +455,21 @@ function App(): React.ReactElement {
 
   const reloadCooldownMs = 5 * 60 * 1000
   const reloadRemainingMs =
-    lastReloadSuccessMs > 0 ? Math.max(0, reloadCooldownMs - (Date.now() - lastReloadSuccessMs)) : 0
+    lastReloadSuccessMs > 0
+      ? Math.max(
+          0,
+          reloadCooldownMs - (Math.max(cooldownNowMs, lastReloadSuccessMs) - lastReloadSuccessMs)
+        )
+      : 0
   const reloadCoolingDown = reloadRemainingMs > 0
   const reloadRemainingMin = reloadCoolingDown ? Math.ceil(reloadRemainingMs / 60_000) : 0
-  void cooldownTick
 
   const statusDisplay = React.useMemo(() => {
-    void clockTick
     if (savedAt !== null && status.startsWith('Geladen:')) {
-      return `${status}, Stand: ${formatSavedAt(savedAt, new Date())}`
+      return `${status}, Stand: ${formatSavedAt(savedAt, new Date(nowMs))}`
     }
     return status
-  }, [savedAt, status, clockTick])
+  }, [savedAt, status, nowMs])
 
   const saveSettings = async (): Promise<void> => {
     const wantsPassword = savePassword
@@ -617,12 +618,10 @@ function App(): React.ReactElement {
   }, [selectedBucket])
 
   const todayKey = React.useMemo(() => {
-    void clockTick
-    return dayKeyFromDate(new Date())
-  }, [clockTick])
+    return dayKeyFromDate(new Date(nowMs))
+  }, [nowMs])
 
   const timeline = React.useMemo(() => {
-    void clockTick
     if (!selectedBucket || selectedBucket.events.length === 0) {
       return {
         currentEventId: null as string | null,
@@ -632,7 +631,6 @@ function App(): React.ReactElement {
       }
     }
 
-    const nowMs = Date.now()
     let current: TrainexEvent | null = null
     let next: TrainexEvent | null = null
     let nextStartMs = Number.POSITIVE_INFINITY
@@ -671,7 +669,7 @@ function App(): React.ReactElement {
       currentPillText,
       nextPillText
     }
-  }, [selectedBucket, clockTick])
+  }, [selectedBucket, nowMs])
 
   return (
     <div className="app-shell">

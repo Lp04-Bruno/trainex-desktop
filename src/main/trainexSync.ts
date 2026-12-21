@@ -16,8 +16,7 @@ type TrainexSyncArgs = {
 }
 
 type TrainexSyncResult =
-  | { ok: true; icsBytesBase64: string }
-  | { ok: false; error: string; hint?: string }
+  { ok: true; icsBytesBase64: string } | { ok: false; error: string; hint?: string }
 
 const BASE_URL = 'https://trex.phwt.de/phwt-trainex/'
 const DEFAULT_TIMEOUT_MS = 45_000

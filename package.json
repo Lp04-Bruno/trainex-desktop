@@ -23,8 +23,6 @@
     "build:win:edge": "npm run build && electron-builder --win -c electron-builder.edge.yml"
   },
   "dependencies": {
-    "@electron-toolkit/preload": "^3.0.2",
-    "@electron-toolkit/utils": "^4.0.0",
     "iconv-lite": "^0.7.1",
     "playwright": "^1.57.0"
   },
