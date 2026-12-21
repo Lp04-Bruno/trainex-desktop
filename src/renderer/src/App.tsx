@@ -6,9 +6,10 @@ import {
   dayKeyFromIso,
   formatDayLabel,
   formatRelativeInGerman,
+  formatSavedAt,
   formatStamp,
   formatTime,
-  formatUpdatedAgo
+  pickDayKey
 } from './lib/date'
 import { eventsToCsv } from './lib/exportEvents'
 import { parseIcsToEvents, type TrainexEvent } from './lib/ics/parseIcs'
@@ -96,7 +97,7 @@ function App(): React.ReactElement {
   const [hasSavedPassword, setHasSavedPassword] = React.useState<boolean>(false)
   const [lastReloadSuccessMs, setLastReloadSuccessMs] = React.useState<number>(0)
   const [cooldownTick, setCooldownTick] = React.useState<number>(0)
-  const [statusTimeTick, setStatusTimeTick] = React.useState<number>(0)
+  const [savedAt, setSavedAt] = React.useState<number | null>(null)
   const [clockTick, setClockTick] = React.useState<number>(0)
   const syncBusyRef = React.useRef<boolean>(false)
   const [verifiedCredKey, setVerifiedCredKey] = React.useState<string>('')
@@ -125,16 +126,6 @@ function App(): React.ReactElement {
       }
       setCooldownTick((x) => x + 1)
     }, 1_000)
-    return () => {
-      window.clearInterval(id)
-    }
-  }, [lastReloadSuccessMs])
-
-  React.useEffect(() => {
-    if (lastReloadSuccessMs === 0) return
-    const id = window.setInterval(() => {
-      setStatusTimeTick((x) => x + 1)
-    }, 60_000)
     return () => {
       window.clearInterval(id)
     }
@@ -226,7 +217,11 @@ function App(): React.ReactElement {
   }, [getTodayParts, showInfoToast])
 
   const applyIcsContent = React.useCallback(
-    (content: string, source: 'import' | 'cache' | 'sync' | 'reload' | 'auto'): void => {
+    (
+      content: string,
+      source: 'import' | 'cache' | 'sync' | 'reload' | 'auto',
+      loadedAt = Date.now()
+    ): void => {
       const parsed = parseIcsToEvents(content)
       setEvents(parsed)
       setStatus(
@@ -234,7 +229,14 @@ function App(): React.ReactElement {
           ? 'Geladen: 0 Termine (ICS evtl. leer/inkompatibel – siehe Log/last-sync.ics)'
           : `Geladen: ${formatTermineCount(parsed.length)}`
       )
-      setSelectedDayKey(parsed.length > 0 ? dayKeyFromIso(parsed[0].start) : null)
+      setSavedAt(loadedAt)
+      // A refresh of the same schedule keeps the day the user is looking at
+      const keepDay = source === 'sync' || source === 'reload' || source === 'auto'
+      const dayKey = pickDayKey(
+        parsed.map((ev) => dayKeyFromIso(ev.start)),
+        dayKeyFromDate(new Date())
+      )
+      setSelectedDayKey((current) => (keepDay && current ? current : dayKey))
       setHasLoadedOnce(true)
       setLastLoadSource(source)
       console.log('Parsed events:', parsed)
@@ -277,6 +279,24 @@ function App(): React.ReactElement {
     void init()
   }, [])
 
+  // Show the saved schedule right away, without waiting for TraiNex
+  React.useEffect(() => {
+    let cancelled = false
+    const loadSaved = async (): Promise<void> => {
+      try {
+        const saved = await window.api.loadLastIcs()
+        if (saved && !cancelled) applyIcsContent(saved.text, 'cache', saved.savedAt)
+      } catch (e) {
+        console.error(e)
+        if (!cancelled) setStatus('Gespeicherter Stundenplan konnte nicht gelesen werden.')
+      }
+    }
+    void loadSaved()
+    return () => {
+      cancelled = true
+    }
+  }, [applyIcsContent])
+
   React.useEffect(() => {
     syncBusyRef.current = syncBusy
   }, [syncBusy])
@@ -297,7 +317,6 @@ function App(): React.ReactElement {
       if (payload.source !== 'auto') return
       try {
         applyIcsContent(payload.icsText, 'auto')
-        setStatus((prev) => `${prev} (Auto)`)
         setLastAutoUpdateAt(new Date())
       } catch (e) {
         console.error(e)
@@ -320,22 +339,6 @@ function App(): React.ReactElement {
       console.error(e)
       setStatus('Fehler beim Parsen der ICS-Datei. Siehe Konsole.')
       showErrorToast('Fehler beim Parsen der ICS-Datei.')
-    }
-  }
-
-  const loadLast = async (): Promise<void> => {
-    const content = await window.api.loadLastIcs()
-    if (!content) {
-      setStatus('Kein lokaler Cache vorhanden.')
-      return
-    }
-
-    try {
-      applyIcsContent(content, 'cache')
-      setStatus((prev) => `${prev} (aus Cache)`)
-    } catch (e) {
-      console.error(e)
-      setStatus('Fehler beim Parsen der Cache-ICS. Siehe Konsole.')
     }
   }
 
@@ -403,7 +406,6 @@ function App(): React.ReactElement {
       }
 
       applyIcsContent(res.icsText, 'sync')
-      setStatus((prev) => `${prev} (Sync)`)
       if (!shouldUseSaved) setVerifiedCredKey(currentCredKey)
       showSuccessToast('Stundenplan geladen. Du kannst ihn jetzt in der Startseite ansehen.')
     } catch (e) {
@@ -461,12 +463,12 @@ function App(): React.ReactElement {
   void cooldownTick
 
   const statusDisplay = React.useMemo(() => {
-    void statusTimeTick
-    if (lastLoadSource === 'reload' && lastReloadSuccessMs > 0 && status.startsWith('Geladen:')) {
-      return `${status} (${formatUpdatedAgo(lastReloadSuccessMs)} aktualisiert)`
+    void clockTick
+    if (savedAt !== null && status.startsWith('Geladen:')) {
+      return `${status}, Stand: ${formatSavedAt(savedAt, new Date())}`
     }
     return status
-  }, [lastLoadSource, lastReloadSuccessMs, status, statusTimeTick])
+  }, [savedAt, status, clockTick])
 
   const saveSettings = async (): Promise<void> => {
     const wantsPassword = savePassword
@@ -692,9 +694,6 @@ function App(): React.ReactElement {
         <div className="topbar__actions">
           <button className="btn btn--ghost" onClick={openFile} disabled={syncBusy}>
             ICS importieren
-          </button>
-          <button className="btn btn--ghost" onClick={loadLast} disabled={syncBusy}>
-            Letzte laden
           </button>
           <button
             className={activeView === 'settings' ? 'btn' : 'btn btn--ghost'}

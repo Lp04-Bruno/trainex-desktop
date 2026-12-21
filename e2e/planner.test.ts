@@ -35,8 +35,8 @@ function inDays(days: number): { ics: string; label: string } {
   return { ics: `${y}${m}${day}`, label: `${day}.${m}.${y}` }
 }
 
-test('imports a calendar, browses across a free day and still has it after a restart', async () => {
-  const [today, free, later] = [inDays(0), inDays(1), inDays(2)]
+test('opens on today, browses across a free day and shows the saved plan after a restart', async () => {
+  const [yesterday, today, free, later] = [inDays(-1), inDays(0), inDays(1), inDays(2)]
   const file = path.join(dir, 'stundenplan.ics')
   const event = (day: string, title: string, room: string): string[] => [
     'BEGIN:VEVENT',
@@ -47,6 +47,7 @@ test('imports a calendar, browses across a free day and still has it after a res
   ]
   const lines = [
     'BEGIN:VCALENDAR',
+    ...event(yesterday.ics, 'Rechnungswesen', 'Raum 112'),
     ...event(today.ics, 'Qualitätsprüfung', 'Raum 204'),
     ...event(later.ics, 'Datenbanken', 'Labor 1'),
     'END:VCALENDAR'
@@ -74,6 +75,7 @@ test('imports a calendar, browses across a free day and still has it after a res
 
   await first.close()
   page = await (await start()).firstWindow()
-  await page.getByRole('button', { name: 'Letzte laden' }).click()
+  await expect(page.locator('.agenda')).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
+  await expect(page.locator('.status')).toContainText('Stand: heute')
 })

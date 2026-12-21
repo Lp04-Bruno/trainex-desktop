@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest'
-import { addDays, dateFromDayKey, dayKeyFromDate, formatRelativeInGerman } from './date'
+import {
+  addDays,
+  dateFromDayKey,
+  dayKeyFromDate,
+  formatRelativeInGerman,
+  formatSavedAt,
+  pickDayKey
+} from './date'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -24,4 +31,20 @@ it.each([
   [25 * HOUR, 'in 2 Tagen']
 ])('describes %i ms as "%s"', (ms, expected) => {
   expect(formatRelativeInGerman(ms)).toBe(expected)
+})
+
+// The day the app opens on
+it.each([
+  ['today when it has events', '2026-12-21', '2026-12-21'],
+  ['the next day with events on a free day', '2026-12-19', '2026-12-21'],
+  ['the last day once all events are over', '2026-12-31', '2026-12-22']
+])('opens on %s', (_name, today, expected) => {
+  expect(pickDayKey(['2026-12-22', '2026-12-18', '2026-12-21', '2026-12-21'], today)).toBe(expected)
+})
+
+it('names today and yesterday and gives older dates in full', () => {
+  const now = new Date(2026, 11, 21, 9, 0)
+  expect(formatSavedAt(new Date(2026, 11, 21, 8, 5).getTime(), now)).toBe('heute, 08:05')
+  expect(formatSavedAt(new Date(2026, 11, 20, 23, 59).getTime(), now)).toBe('gestern, 23:59')
+  expect(formatSavedAt(new Date(2026, 11, 19, 18, 5).getTime(), now)).toBe('Sa., 19.12., 18:05')
 })

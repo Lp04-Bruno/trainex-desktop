@@ -278,7 +278,7 @@ ipcMain.handle('load-last-ics', async () => {
   try {
     const p = getLastIcsCachePath()
     if (!fs.existsSync(p)) return null
-    return fs.readFileSync(p, 'utf-8')
+    return { text: fs.readFileSync(p, 'utf-8'), savedAt: fs.statSync(p).mtimeMs }
   } catch {
     return null
   }

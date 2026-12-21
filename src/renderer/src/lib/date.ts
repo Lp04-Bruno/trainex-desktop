@@ -49,11 +49,25 @@ export function formatStamp(d: Date): string {
   return `${y}${m}${day}-${hh}${mm}`
 }
 
-export function formatUpdatedAgo(sinceMs: number): string {
-  const diffMs = Math.max(0, Date.now() - sinceMs)
-  const mins = Math.floor(diffMs / 60_000)
-  if (mins <= 0) return 'vor <1 min'
-  return `vor ${mins} min`
+/** Today if it has events, else the next day with events, else the last one. */
+export function pickDayKey(dayKeys: string[], todayKey: string): string | null {
+  const sorted = [...new Set(dayKeys)].sort()
+  return sorted.find((key) => key >= todayKey) ?? sorted.at(-1) ?? null
+}
+
+/** When the shown schedule was saved, such as "heute, 14:05" or "Sa., 19.12., 18:05". */
+export function formatSavedAt(savedAtMs: number, now: Date): string {
+  const saved = new Date(savedAtMs)
+  const time = formatTime(saved.toISOString())
+  const key = dayKeyFromDate(saved)
+  if (key === dayKeyFromDate(now)) return `heute, ${time}`
+  if (key === dayKeyFromDate(addDays(now, -1))) return `gestern, ${time}`
+  const day = saved.toLocaleDateString('de-DE', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit'
+  })
+  return `${day}, ${time}`
 }
 
 function minutesCeil(diffMs: number): number {
