@@ -109,7 +109,7 @@ async function runAutoRefreshTick(): Promise<void> {
   const username = settings.username
   if (!username) return
 
-  let password = ''
+  let password: string
   try {
     password = decryptStoredPassword(settings.encryptedPasswordBase64)
   } catch {
@@ -337,7 +337,7 @@ ipcMain.handle(
       return { ok: false as const, error: 'Keine gespeicherten Login-Daten gefunden.' }
     }
 
-    let password = ''
+    let password: string
     try {
       password = decryptStoredPassword(settings.encryptedPasswordBase64)
     } catch {
