@@ -58,6 +58,11 @@ function removePlaywrightFfmpeg() {
 }
 
 function run() {
+  if (process.env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD) {
+    console.log('Skipping the Playwright browser download (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD is set).')
+    return
+  }
+
   const env = {
     ...process.env,
     PLAYWRIGHT_BROWSERS_PATH: '0'

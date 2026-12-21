@@ -58,11 +58,16 @@ function hasTrainexCheckNote(description: string | undefined): boolean {
   return /Aktuelle\s+Termine\s+immer\s+im\s+TraiNex\s+prüfen\.?/i.test(description)
 }
 
-function kindLabelFromEvent(ev: TrainexEvent): { noun: 'Termin' | 'Vorlesung'; nextPrefix: string } {
+function kindLabelFromEvent(ev: TrainexEvent): {
+  noun: 'Termin' | 'Vorlesung'
+  nextPrefix: string
+} {
   const summary = (ev.summary ?? '').toLowerCase()
   const cats = (ev.categories ?? []).map((c) => c.toLowerCase())
   const isVorlesung =
-    cats.some((c) => c.includes('vorlesung')) || summary.includes('vorlesung') || /\bvl\b/.test(summary)
+    cats.some((c) => c.includes('vorlesung')) ||
+    summary.includes('vorlesung') ||
+    /\bvl\b/.test(summary)
 
   if (isVorlesung) return { noun: 'Vorlesung', nextPrefix: 'Nächste Vorlesung' }
   return { noun: 'Termin', nextPrefix: 'Nächster Termin' }
