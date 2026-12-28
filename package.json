@@ -18,14 +18,12 @@
     "start:test": "electron-vite build && node scripts/start-test.cjs",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
-    "postinstall": "install-electron && electron-builder install-app-deps && node scripts/install-playwright-browsers.cjs",
+    "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
-    "build:win": "npm run build && electron-builder --win",
-    "build:win:edge": "npm run build && electron-builder --win -c electron-builder.edge.yml"
+    "build:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
-    "iconv-lite": "^0.7.1",
-    "playwright": "^1.57.0"
+    "iconv-lite": "^0.7.1"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config-prettier": "^3.0.0",
@@ -42,6 +40,7 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "ical.js": "^2.2.1",
+    "playwright": "^1.66.1",
     "prettier": "^3.7.4",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",

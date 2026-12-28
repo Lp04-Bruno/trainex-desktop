@@ -3,23 +3,12 @@ productName: TraiNex Desktop
 directories:
   buildResources: build
 files:
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{e2e,test-results}/**'
-  - '!playwright.config.ts'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
-  - '!dist/**'
-  - '!**/node_modules/playwright-core/.local-browsers/**'
-  - '!**/node_modules/playwright/.local-browsers/**'
+  - out/**
+  - resources/**
+  - LICENSE
 asarUnpack:
   - resources/**
 
-extraResources:
-  - from: node_modules/playwright-core/.local-browsers
-    to: playwright-browsers
 win:
   executableName: TraiNexDesktop
   signAndEditExecutable: false

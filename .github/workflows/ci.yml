@@ -28,9 +28,6 @@ jobs:
 
       - name: Install
         run: npm ci
-        env:
-          # The app tests drive Electron itself and need no extra browser
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
 
       - name: Lint
         run: npm run lint -- --max-warnings 0

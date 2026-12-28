@@ -57,5 +57,4 @@ npm run start:test
 
 ## Build
 
-- `npm run build:win` erstellt den normalen Installer (inkl. gebündeltem Playwright Chromium). Das ist größer, funktioniert aber ohne zusätzlich installierten Browser.
-- `npm run build:win:edge` erstellt einen kleineren Windows-Installer ohne gebündeltes Chromium. Diese Variante nutzt Microsoft Edge über Playwright (`msedge`) und setzt Edge voraus.
+`npm run build:win` erstellt den Windows-Installer im Ordner `dist`. Ein zusätzlicher Browser ist nicht nötig, weder beim Bauen noch bei den Nutzern.

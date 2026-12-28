@@ -249,6 +249,8 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   if (!isFirstInstance) return
+  // Up to 0.1.4 the sync kept a browser profile of its own there
+  fs.rm(join(app.getPath('userData'), 'playwright'), { recursive: true, force: true }, () => {})
   settings = loadSettings()
   startOrStopAutoRefresh()
   createWindow()
