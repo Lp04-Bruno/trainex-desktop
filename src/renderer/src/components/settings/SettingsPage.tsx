@@ -1,0 +1,103 @@
+import type { ReactElement, ReactNode } from 'react'
+import { exportEvents, useSchedule } from '../../stores/schedule'
+import { setSyncDate, useSync } from '../../stores/sync'
+import { LocalData } from './LocalData'
+import { LoginForm } from './LoginForm'
+
+export function SettingsPage(): ReactElement {
+  return (
+    <main className="settings">
+      <section className="settings__panel">
+        <div className="settings__title">Einstellungen</div>
+        <div className="settings__subtitle">
+          Melde dich an, um deinen Stundenplan direkt aus TraiNex zu laden.
+        </div>
+
+        <Section title="Login & Sync">
+          <LoginForm />
+        </Section>
+        <Section title="Export">
+          <Export />
+        </Section>
+        <Section title="Datum">
+          <SyncDateFields />
+        </Section>
+        <Section title="Lokale Daten">
+          <LocalData />
+        </Section>
+        <Section title="Info">
+          <div className="settings__hint">
+            Kontakt: <b>l.preusker@stud.phwt.de</b>
+          </div>
+          <div className="settings__hint">© {new Date().getFullYear()}</div>
+          <div className="settings__hint">
+            Lizenz: <b>All Rights Reserved</b> (Details in <b>LICENSE</b>).
+          </div>
+        </Section>
+      </section>
+    </main>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }): ReactElement {
+  return (
+    <div className="settings__section">
+      <div className="settings__sectionTitle">{title}</div>
+      {children}
+    </div>
+  )
+}
+
+function Export(): ReactElement {
+  const empty = useSchedule((s) => s.events.length === 0)
+  return (
+    <>
+      <div className="settings__row">
+        <button
+          className="btn btn--ghost"
+          onClick={() => void exportEvents('json')}
+          disabled={empty}
+        >
+          Export JSON
+        </button>
+        <button
+          className="btn btn--ghost"
+          onClick={() => void exportEvents('csv')}
+          disabled={empty}
+        >
+          Export CSV
+        </button>
+      </div>
+      <div className="settings__hint">Exportiert die aktuell geladenen Termine.</div>
+    </>
+  )
+}
+
+const DATE_FIELDS = [
+  { name: 'day', label: 'Tag', min: 1, max: 31 },
+  { name: 'month', label: 'Monat', min: 1, max: 12 },
+  { name: 'year', label: 'Jahr', min: 2000, max: 2100 }
+] as const
+
+function SyncDateFields(): ReactElement {
+  const date = useSync((s) => s.date)
+  return (
+    <div className="settings__grid">
+      <div className="sync__row">
+        {DATE_FIELDS.map(({ name, label, min, max }) => (
+          <input
+            key={name}
+            className="input input--small"
+            type="number"
+            value={date[name]}
+            onChange={(e) => setSyncDate({ [name]: Number(e.target.value) })}
+            min={min}
+            max={max}
+            aria-label={label}
+          />
+        ))}
+      </div>
+      <div className="settings__hint">Dieses Datum wird für das Laden aus TraiNex verwendet.</div>
+    </div>
+  )
+}
