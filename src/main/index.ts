@@ -1,10 +1,22 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
+import { z } from 'zod'
 import { join } from 'path'
 import fs from 'fs'
 import { createHash } from 'crypto'
 import { syncTrainexIcs } from './trainexSync'
 import { createSyncLogger } from './syncLogger'
 import { decodeIcsText } from './icsEncoding'
+import { exportFileSchema, settingsInputSchema, syncDateSchema, syncLoginSchema } from './ipcInput'
+import type {
+  ExportOutcome,
+  SavedSchedule,
+  SettingsOutcome,
+  SettingsView,
+  SyncLogin,
+  SyncOutcome,
+  SyncResultEvent,
+  SyncSource
+} from '../shared/api'
 import { berlinNowParts, inBerlinAutoWindow } from './berlinTime'
 import {
   loadSettings,
@@ -135,10 +147,7 @@ async function runAutoRefreshTick(): Promise<void> {
   }
 }
 
-async function runSyncWithCredentials(
-  args: { username: string; password: string; year: number; month: number; day: number },
-  source: 'manual' | 'saved' | 'auto'
-): Promise<{ ok: true; icsText: string } | { ok: false; error: string; hint?: string }> {
+async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Promise<SyncOutcome> {
   const { log, logPath } = createSyncLogger(app.getPath('userData'))
   log('sync:start', { month: args.month, year: args.year, day: args.day, source })
 
@@ -146,11 +155,7 @@ async function runSyncWithCredentials(
     mainWindow?.webContents.send('sync-status', { text })
   }
 
-  const sendResult = (
-    payload:
-      | { ok: true; source: 'manual' | 'saved' | 'auto'; icsText: string }
-      | { ok: false; source: 'manual' | 'saved' | 'auto'; error: string; hint?: string }
-  ): void => {
+  const sendResult = (payload: SyncResultEvent): void => {
     mainWindow?.webContents.send('sync-result', payload)
   }
 
@@ -211,7 +216,7 @@ async function runSyncWithCredentials(
     lastAutoRefreshAtMs = Date.now()
   }
 
-  return { ok: true as const, icsText: decoded }
+  return { ok: true, icsText: decoded }
 }
 
 /** The window only ever shows the app: no links, no pop-ups, no files dropped onto it. */
@@ -279,7 +284,32 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-ipcMain.handle('open-ics-file', async () => {
+const noInput = z.undefined()
+
+/**
+ * Answers a request only if it comes from the page in the app's own window and its input is valid.
+ * Without an answer for invalid input the request fails.
+ */
+function handle<In, Out>(
+  channel: string,
+  input: z.ZodType<In>,
+  answer: (input: In) => Promise<Out>,
+  answerIfInvalid?: Out
+): void {
+  ipcMain.handle(channel, async (event, raw: unknown): Promise<Out> => {
+    if (!mainWindow || event.senderFrame !== mainWindow.webContents.mainFrame) {
+      throw new Error(`${channel}: unknown sender`)
+    }
+    const parsed = input.safeParse(raw)
+    if (parsed.success) return answer(parsed.data)
+    if (answerIfInvalid !== undefined) return answerIfInvalid
+    // Names the fields only, the values may contain a password
+    const fields = parsed.error.issues.map((issue) => issue.path.join('.') || 'input').join(', ')
+    throw new Error(`${channel}: invalid ${fields}`)
+  })
+}
+
+handle('open-ics-file', noInput, async (): Promise<string | null> => {
   const result = await dialog.showOpenDialog({
     properties: ['openFile'],
     filters: [{ name: 'iCal', extensions: ['ics'] }]
@@ -296,7 +326,7 @@ ipcMain.handle('open-ics-file', async () => {
   return content
 })
 
-ipcMain.handle('load-last-ics', async () => {
+handle('load-last-ics', noInput, async (): Promise<SavedSchedule | null> => {
   try {
     const p = getLastIcsCachePath()
     if (!fs.existsSync(p)) return null
@@ -306,7 +336,7 @@ ipcMain.handle('load-last-ics', async () => {
   }
 })
 
-ipcMain.handle('clear-cache', async () => {
+handle('clear-cache', noInput, async (): Promise<boolean> => {
   try {
     fs.rmSync(getLastIcsCachePath(), { force: true })
     return true
@@ -315,88 +345,55 @@ ipcMain.handle('clear-cache', async () => {
   }
 })
 
-ipcMain.handle(
-  'export-text-file',
-  async (
-    _evt,
-    args: { suggestedName: string; filters: Electron.FileFilter[]; content: string }
-  ) => {
-    const { suggestedName, filters, content } = args
+handle(
+  'export-file',
+  exportFileSchema,
+  async ({ format, suggestedName, content }): Promise<ExportOutcome> => {
     const result = await dialog.showSaveDialog({
       defaultPath: join(app.getPath('downloads'), suggestedName),
-      filters
+      filters: [{ name: format.toUpperCase(), extensions: [format] }]
     })
 
-    if (result.canceled || !result.filePath) {
-      return { ok: false, canceled: true as const }
-    }
+    if (result.canceled || !result.filePath) return { ok: false, canceled: true }
 
     fs.writeFileSync(result.filePath, content, 'utf-8')
-    return { ok: true as const, path: result.filePath }
+    return { ok: true, path: result.filePath }
   }
 )
 
-ipcMain.handle(
+handle<SyncLogin, SyncOutcome>(
   'sync-trainex-ics',
-  async (
-    _evt,
-    args: {
-      username: string
-      password: string
-      month: number
-      year: number
-      day: number
-    }
-  ) => {
-    return runSyncWithCredentials(args, 'manual')
-  }
+  syncLoginSchema,
+  (login) => runSyncWithCredentials(login, 'manual'),
+  { ok: false, error: 'Bitte Login, Passwort und Datum prüfen.' }
 )
 
-ipcMain.handle(
+handle(
   'sync-trainex-ics-saved',
-  async (_evt, args: { month: number; year: number; day: number }) => {
+  syncDateSchema,
+  async (date): Promise<SyncOutcome> => {
     if (!settings.username || !settings.encryptedPasswordBase64) {
-      return { ok: false as const, error: 'Keine gespeicherten Login-Daten gefunden.' }
+      return { ok: false, error: 'Keine gespeicherten Login-Daten gefunden.' }
     }
 
     let password: string
     try {
       password = await decryptStoredPassword(settings.encryptedPasswordBase64)
     } catch {
-      return {
-        ok: false as const,
-        error: 'Gespeichertes Passwort konnte nicht entschlüsselt werden.'
-      }
+      return { ok: false, error: 'Gespeichertes Passwort konnte nicht entschlüsselt werden.' }
     }
 
-    return runSyncWithCredentials(
-      {
-        username: settings.username,
-        password,
-        month: args.month,
-        year: args.year,
-        day: args.day
-      },
-      'saved'
-    )
-  }
+    return runSyncWithCredentials({ ...date, username: settings.username, password }, 'saved')
+  },
+  { ok: false, error: 'Bitte das Datum prüfen.' }
 )
 
-ipcMain.handle('settings:get', async () => {
-  return toPublicSettings(settings)
-})
+handle('settings:get', noInput, (): Promise<SettingsView> => toPublicSettings(settings))
 
-ipcMain.handle(
+handle(
   'settings:set',
-  async (
-    _evt,
-    args: {
-      username: string
-      savePassword: boolean
-      password?: string
-      autoRefreshEnabled: boolean
-    }
-  ) => {
+  settingsInputSchema,
+  async (args): Promise<SettingsOutcome> => {
     const previous = settings
     let next = setUsername(previous, args.username)
 
@@ -408,17 +405,14 @@ ipcMain.handle(
 
     if (args.savePassword) {
       if (!(await canUseEncryption())) {
-        return {
-          ok: false as const,
-          error: 'Verschlüsselung ist auf diesem System nicht verfügbar.'
-        }
+        return { ok: false, error: 'Verschlüsselung ist auf diesem System nicht verfügbar.' }
       }
 
       if (args.password) {
         const providedHash = credentialsHash(args.username, args.password)
         if (!lastVerifiedCredentialsHash || lastVerifiedCredentialsHash !== providedHash) {
           return {
-            ok: false as const,
+            ok: false,
             error:
               'Bitte zuerst einmal erfolgreich synchronisieren, bevor du die Login-Daten speicherst.'
           }
@@ -429,7 +423,7 @@ ipcMain.handle(
           encryptedPasswordBase64: await encryptAndStorePassword(args.password)
         }
       } else if (!next.encryptedPasswordBase64) {
-        return { ok: false as const, error: 'Bitte ein Passwort eingeben, um es zu speichern.' }
+        return { ok: false, error: 'Bitte ein Passwort eingeben, um es zu speichern.' }
       }
 
       next = setAutoRefreshEnabled(next, args.autoRefreshEnabled)
@@ -441,8 +435,9 @@ ipcMain.handle(
     settings = next
     saveSettings(settings)
     startOrStopAutoRefresh()
-    return { ok: true as const, settings: await toPublicSettings(settings) }
-  }
+    return { ok: true, settings: await toPublicSettings(settings) }
+  },
+  { ok: false, error: 'Bitte die Eingaben prüfen.' }
 )
 
 function getCacheDir(): string {

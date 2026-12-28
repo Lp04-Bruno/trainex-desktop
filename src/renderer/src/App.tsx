@@ -564,8 +564,8 @@ function App(): React.ReactElement {
     }
 
     const suggestedName = `trainex-events-${formatStamp(new Date())}.json`
-    const jsonText = JSON.stringify(events, null, 2)
-    const res = await window.api.exportJson(suggestedName, jsonText)
+    const content = JSON.stringify(events, null, 2)
+    const res = await window.api.exportFile({ format: 'json', suggestedName, content })
     if (res.ok) setStatus(`Exportiert: ${res.path}`)
   }
 
@@ -576,8 +576,8 @@ function App(): React.ReactElement {
     }
 
     const suggestedName = `trainex-events-${formatStamp(new Date())}.csv`
-    const csvText = eventsToCsv(events)
-    const res = await window.api.exportCsv(suggestedName, csvText)
+    const content = eventsToCsv(events)
+    const res = await window.api.exportFile({ format: 'csv', suggestedName, content })
     if (res.ok) setStatus(`Exportiert: ${res.path}`)
   }
 

@@ -117,12 +117,19 @@ test('a second start brings the open window back instead of opening another one'
     .toEqual(['open'])
 })
 
-test('a file dropped onto the window does not replace the app', async () => {
+test('invalid requests and dropped files do not get through', async () => {
   const file = path.join(dir, 'fremd.html')
   fs.writeFileSync(file, '<h1>Fremde Seite</h1>')
   const electronApp = await start()
   const page = await electronApp.firstWindow()
   await expect(page.locator('.agenda')).toBeVisible()
+
+  // Requests with invalid input never reach the save dialog
+  await electronApp.evaluate(({ dialog }) => {
+    dialog.showSaveDialog = () => Promise.resolve({ canceled: true, filePath: '' })
+  })
+  const evil = JSON.stringify({ format: 'json', suggestedName: '../fremd.json', content: '{}' })
+  await expect(page.evaluate(`window.api.exportFile(${evil})`)).rejects.toThrow('suggestedName')
 
   // Dropping a file makes Chromium navigate to it
   await page.evaluate(`location.href = ${JSON.stringify(pathToFileURL(file).href)}`)

@@ -1,19 +1,13 @@
 import { app, safeStorage } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
+import type { SettingsView } from '../shared/api'
 
 export type AppSettings = {
   version: 1
   username: string
   encryptedPasswordBase64?: string
   autoRefreshEnabled: boolean
-}
-
-export type AppSettingsPublic = {
-  username: string
-  hasSavedPassword: boolean
-  autoRefreshEnabled: boolean
-  canEncrypt: boolean
 }
 
 function settingsPath(): string {
@@ -56,7 +50,7 @@ export function saveSettings(next: AppSettings): void {
   fs.writeFileSync(p, JSON.stringify(next, null, 2), 'utf-8')
 }
 
-export async function toPublicSettings(settings: AppSettings): Promise<AppSettingsPublic> {
+export async function toPublicSettings(settings: AppSettings): Promise<SettingsView> {
   return {
     username: settings.username,
     hasSavedPassword: Boolean(settings.encryptedPasswordBase64),
