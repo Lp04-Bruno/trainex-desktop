@@ -1,6 +1,7 @@
 import { BrowserWindow, session, type WebContents } from 'electron'
 import { decodeIcsText } from './icsEncoding'
 import { redactSessionTokens, type SyncLogFn } from './syncLogger'
+import type { Failure, FailureReason } from '../shared/api'
 
 type TrainexSyncArgs = {
   username: string
@@ -12,10 +13,17 @@ type TrainexSyncArgs = {
   baseUrl?: string
 }
 
-type TrainexSyncResult = { ok: true; icsText: string } | { ok: false; error: string; hint?: string }
+type TrainexSyncResult = { ok: true; icsText: string } | (Failure & { reason: FailureReason })
 
 /** A failure whose message is meant for the user. */
-class SyncError extends Error {}
+class SyncError extends Error {
+  constructor(
+    readonly reason: FailureReason,
+    message: string
+  ) {
+    super(message)
+  }
+}
 
 const TRAINEX_URL = 'https://trex.phwt.de/phwt-trainex/'
 // Kept in memory only (no "persist:"), separate from the window that shows the app
@@ -44,7 +52,10 @@ async function runSync(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
     await page.open(baseUrl)
     log('sync:login-page', { status: page.httpStatus() })
     if (!(await page.run<boolean>(HAS_LOGIN_FORM))) {
-      throw new SyncError('Die Anmeldeseite von TraiNex sieht anders aus als erwartet.')
+      throw new SyncError(
+        'unexpected',
+        'Die Anmeldeseite von TraiNex sieht anders aus als erwartet.'
+      )
     }
     await login(page, args.username, args.password)
     log('sync:login-ok', { url: page.url() })
@@ -53,9 +64,14 @@ async function runSync(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
     const icsText = await loadCalendar(page, baseUrl, args)
     return { ok: true, icsText }
   } catch (e) {
-    if (e instanceof SyncError) return { ok: false, error: e.message }
+    if (e instanceof SyncError) return { ok: false, error: e.message, reason: e.reason }
     const hint = redactSessionTokens(e instanceof Error ? e.message : String(e))
-    return { ok: false, error: 'Sync fehlgeschlagen (unerwarteter Fehler).', hint }
+    return {
+      ok: false,
+      error: 'Sync fehlgeschlagen (unerwarteter Fehler).',
+      reason: 'unexpected',
+      hint
+    }
   } finally {
     await page.close()
   }
@@ -78,7 +94,8 @@ async function login(page: HiddenPage, username: string, password: string): Prom
     setTimeout(() => button.click())
     return true
   })()`)
-  if (!sent) throw new SyncError('Die Anmeldeseite von TraiNex sieht anders aus als erwartet.')
+  if (!sent)
+    throw new SyncError('unexpected', 'Die Anmeldeseite von TraiNex sieht anders aus als erwartet.')
   await answered
   page.assertAvailable()
 
@@ -89,7 +106,7 @@ async function login(page: HiddenPage, username: string, password: string): Prom
     if (!(await page.run<boolean>(HAS_LOGIN_FORM))) return true
     formSince ??= Date.now()
     if (Date.now() - formSince > 1000) {
-      throw new SyncError('Login fehlgeschlagen. Bitte Zugangsdaten prüfen.')
+      throw new SyncError('login', 'Login fehlgeschlagen. Bitte Zugangsdaten prüfen.')
     }
     return false
   })
@@ -139,7 +156,7 @@ async function loadCalendar(
   const fromLink = link && (await tryAddress(withMonth(link.replaceAll('&amp;', '&'), folder)))
   if (fromLink) return fromLink
 
-  throw new SyncError('TraiNex hat keinen Kalender geliefert.')
+  throw new SyncError('unexpected', 'TraiNex hat keinen Kalender geliefert.')
 }
 
 type Download = { status: number; contentType: string | null; body: Buffer }
@@ -177,6 +194,7 @@ function openHiddenPage(origin: string): HiddenPage {
   const assertAvailable = (): void => {
     if (httpStatus >= 500) {
       throw new SyncError(
+        'unavailable',
         'TraiNex ist gerade nicht verfügbar, vermutlich wegen Wartung. Bitte später erneut versuchen.'
       )
     }
@@ -210,6 +228,7 @@ function openHiddenPage(origin: string): HiddenPage {
         // The page sent the window on before it was complete
         if (code !== 'ERR_ABORTED') {
           throw new SyncError(
+            'network',
             `TraiNex ist nicht erreichbar. Bitte die Internetverbindung prüfen. (${code})`
           )
         }
@@ -266,7 +285,7 @@ function stayOnOrigin(contents: WebContents, origin: string): void {
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 const timeoutError = (): SyncError =>
-  new SyncError('TraiNex antwortet zu langsam. Bitte später erneut versuchen.')
+  new SyncError('unavailable', 'TraiNex antwortet zu langsam. Bitte später erneut versuchen.')
 
 async function withTimeout<T>(work: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { SyncResultEvent, TrainexApi } from '../shared/api'
+import type { SyncProblem, SyncResultEvent, TrainexApi } from '../shared/api'
 
 function listen<T>(channel: string, callback: (payload: T) => void): () => void {
   const handler = (_event: IpcRendererEvent, payload: T): void => callback(payload)
@@ -18,6 +18,9 @@ const api: TrainexApi = {
   onSyncStatus: (callback) =>
     listen<{ text: string }>('sync-status', (payload) => callback(payload.text)),
   onSyncResult: (callback) => listen<SyncResultEvent>('sync-result', callback),
+  getSyncProblem: () => ipcRenderer.invoke('sync-problem:get'),
+  onSyncProblem: (callback) => listen<SyncProblem | null>('sync-problem', callback),
+  showLog: () => ipcRenderer.invoke('show-log'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (input) => ipcRenderer.invoke('settings:set', input),
   exportFile: (file) => ipcRenderer.invoke('export-file', file)

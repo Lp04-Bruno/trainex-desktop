@@ -11,6 +11,7 @@ import {
   formatTime,
   pickDayKey
 } from './lib/date'
+import type { SyncProblem } from '../../shared/api'
 import { eventsToCsv } from './lib/exportEvents'
 import { parseIcsToEvents, type TrainexEvent } from './lib/ics/parseIcs'
 
@@ -97,6 +98,7 @@ function App(): React.ReactElement {
   const [hasSavedPassword, setHasSavedPassword] = React.useState<boolean>(false)
   const [lastReloadSuccessMs, setLastReloadSuccessMs] = React.useState<number>(0)
   const [cooldownNowMs, setCooldownNowMs] = React.useState<number>(0)
+  const [syncProblem, setSyncProblem] = React.useState<SyncProblem | null>(null)
   const [troubleshooting, setTroubleshooting] = React.useState<boolean>(false)
   const [savedAt, setSavedAt] = React.useState<number | null>(null)
   // The current time for rendering, refreshed every minute (render itself must not read the clock)
@@ -330,6 +332,11 @@ function App(): React.ReactElement {
     }
   }, [applyIcsContent])
 
+  React.useEffect(() => {
+    void window.api.getSyncProblem().then(setSyncProblem)
+    return window.api.onSyncProblem(setSyncProblem)
+  }, [])
+
   const openFile = async (): Promise<void> => {
     const content = await window.api.openIcsFile()
     if (!content) return
@@ -365,6 +372,10 @@ function App(): React.ReactElement {
       console.error(e)
       showErrorToast('Es konnten nicht alle Daten gelöscht werden.')
     }
+  }
+
+  const showLog = async (): Promise<void> => {
+    if (!(await window.api.showLog())) showInfoToast('Es gibt noch kein Log.')
   }
 
   const changeTroubleshooting = async (enabled: boolean): Promise<void> => {
@@ -414,7 +425,7 @@ function App(): React.ReactElement {
           })
 
       if (!res.ok) {
-        setStatus(res.hint ? `${res.error} (${res.hint})` : res.error)
+        setStatus(res.error)
         showErrorToast(res.error)
         return
       }
@@ -455,7 +466,7 @@ function App(): React.ReactElement {
       })
 
       if (!res.ok) {
-        setStatus(res.hint ? `${res.error} (${res.hint})` : res.error)
+        setStatus(res.error)
         showErrorToast(res.error)
         return
       }
@@ -948,6 +959,9 @@ function App(): React.ReactElement {
             <div className="settings__section">
               <div className="settings__sectionTitle">Lokale Daten</div>
               <div className="settings__row">
+                <button className="btn btn--ghost" onClick={showLog}>
+                  Log anzeigen
+                </button>
                 <button className="btn btn--ghost" onClick={clearCache} disabled={syncBusy}>
                   Stundenplan und Log löschen
                 </button>
@@ -1084,6 +1098,28 @@ function App(): React.ReactElement {
                 </button>
               </div>
             </div>
+
+            {syncProblem && (
+              <div className="notice" role="status">
+                <div>
+                  <b>Der Stundenplan ist nicht auf dem neuesten Stand.</b> {syncProblem.error}
+                  {savedAt !== null &&
+                    ` Du siehst den Stand von ${formatSavedAt(savedAt, new Date(nowMs))}.`}
+                  {autoRefreshEnabled &&
+                    syncProblem.reason !== 'login' &&
+                    ' Die App versucht es von selbst noch einmal.'}
+                </div>
+                {syncProblem.reason === 'login' ? (
+                  <button className="btn" onClick={() => setActiveView('settings')}>
+                    Zur Anmeldung
+                  </button>
+                ) : (
+                  <button className="btn" onClick={syncSavedNow} disabled={syncBusy}>
+                    Erneut versuchen
+                  </button>
+                )}
+              </div>
+            )}
 
             {selectedBucket && selectedBucket.events.length > 0 ? (
               <div className="event-list" role="list">

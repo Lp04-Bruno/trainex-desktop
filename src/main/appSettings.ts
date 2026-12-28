@@ -9,6 +9,8 @@ export type AppSettings = {
   encryptedPasswordBase64?: string
   autoRefreshEnabled: boolean
   troubleshooting?: boolean
+  /** TraiNex refused the saved password; it is not tried again on its own. */
+  loginRejected?: boolean
 }
 
 export const emptySettings = (): AppSettings => ({
@@ -46,7 +48,8 @@ export function loadSettings(): AppSettings {
           ? parsed.encryptedPasswordBase64
           : undefined,
       autoRefreshEnabled: Boolean(parsed.autoRefreshEnabled),
-      troubleshooting: Boolean(parsed.troubleshooting)
+      troubleshooting: Boolean(parsed.troubleshooting),
+      loginRejected: Boolean(parsed.loginRejected)
     }
   } catch {
     return emptySettings()
@@ -81,7 +84,7 @@ export function setAutoRefreshEnabled(settings: AppSettings, enabled: boolean): 
 }
 
 export function clearSavedPassword(settings: AppSettings): AppSettings {
-  return { ...settings, encryptedPasswordBase64: undefined }
+  return { ...settings, encryptedPasswordBase64: undefined, loginRejected: false }
 }
 
 export async function encryptAndStorePassword(password: string): Promise<string> {

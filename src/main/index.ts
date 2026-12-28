@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron'
 import { z } from 'zod'
 import { join } from 'path'
 import fs from 'fs'
@@ -14,9 +14,11 @@ import type {
   SettingsView,
   SyncLogin,
   SyncOutcome,
+  SyncProblem,
   SyncResultEvent,
   SyncSource
 } from '../shared/api'
+import { nextRefreshAt } from './autoRefresh'
 import { berlinNowParts, inBerlinAutoWindow } from './berlinTime'
 import {
   loadSettings,
@@ -49,11 +51,17 @@ if (process.platform === 'win32') {
 let mainWindow: BrowserWindow | null = null
 
 let settings: AppSettings = emptySettings()
+const REJECTED: SyncProblem = {
+  reason: 'login',
+  error: 'TraiNex hat das gespeicherte Passwort abgelehnt.'
+}
 // Counts up when all data is deleted, so that a sync still running does not bring it back
 let dataGeneration = 0
 let autoRefreshTimer: NodeJS.Timeout | null = null
 let autoRefreshRunning = false
-let lastAutoRefreshAtMs = 0
+let nextAutoRefreshAtMs = 0
+// Kept here as well as sent, since it can come up before the window listens
+let syncProblem: SyncProblem | null = null
 let lastVerifiedCredentialsHash: string | null = null
 
 function credentialsHash(username: string, password: string): string {
@@ -92,23 +100,18 @@ function startOrStopAutoRefresh(): void {
   if (!settings.autoRefreshEnabled) return
   if (!settings.encryptedPasswordBase64) return
 
-  autoRefreshTimer = setInterval(
-    () => {
-      void runAutoRefreshTick()
-    },
-    5 * 60 * 1000
-  )
+  autoRefreshTimer = setInterval(() => void runAutoRefreshTick(), 60 * 1000)
   void runAutoRefreshTick()
 }
 
 async function runAutoRefreshTick(): Promise<void> {
   if (autoRefreshRunning) return
   if (!settings.autoRefreshEnabled) return
-  if (!settings.encryptedPasswordBase64) return
+  if (!settings.encryptedPasswordBase64 || settings.loginRejected) return
 
   const now = new Date()
   if (!inBerlinAutoWindow(now)) return
-  if (Date.now() - lastAutoRefreshAtMs < 2 * 60 * 60 * 1000) return
+  if (Date.now() < nextAutoRefreshAtMs) return
 
   const username = settings.username
   if (!username) return
@@ -119,25 +122,27 @@ async function runAutoRefreshTick(): Promise<void> {
     const password = await decryptStoredPassword(settings.encryptedPasswordBase64).catch(() => null)
     if (password === null) return
 
-    await runSyncWithCredentials(
-      {
-        username,
-        password,
-        year,
-        month,
-        day
-      },
-      'auto'
-    )
-    lastAutoRefreshAtMs = Date.now()
+    await runSyncWithCredentials({ username, password, year, month, day }, 'auto')
   } finally {
     autoRefreshRunning = false
   }
 }
 
+function setSyncProblem(problem: SyncProblem | null): void {
+  syncProblem = problem
+  mainWindow?.webContents.send('sync-problem', problem)
+}
+
+/** Remembers whether the saved login works. What the user typed in by hand says nothing about it. */
+function setLoginRejected(rejected: boolean): void {
+  if (Boolean(settings.loginRejected) === rejected) return
+  settings = { ...settings, loginRejected: rejected }
+  saveSettings(settings)
+}
+
 async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Promise<SyncOutcome> {
   const generation = dataGeneration
-  const { log, logPath } = createSyncLogger(app.getPath('userData'))
+  const { log } = createSyncLogger(app.getPath('userData'))
   log('sync:start', { month: args.month, year: args.year, day: args.day, source })
 
   const sendStatus = (text: string): void => {
@@ -170,13 +175,20 @@ async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Prom
   }
 
   if (!res.ok) {
-    log('sync:fail', { error: res.error, hasHint: Boolean(res.hint) })
-    const hint = res.hint ? `${res.hint} | Log: ${logPath}` : `Log: ${logPath}`
-    sendStatus(`Sync fehlgeschlagen. Log: ${logPath}`)
-    const out = { ...res, hint }
-    sendResult({ ...out, source })
-    return out
+    log('sync:fail', { error: res.error, reason: res.reason, hint: res.hint })
+    if (source !== 'manual') {
+      setLoginRejected(res.reason === 'login')
+      setSyncProblem({ reason: res.reason, error: res.error })
+      nextAutoRefreshAtMs = nextRefreshAt(Date.now(), res.reason)
+    }
+    sendResult({ ...res, source })
+    return res
   }
+
+  if (source !== 'manual') setLoginRejected(false)
+  // A login typed in by hand does not repair a saved one that was refused
+  if (!settings.loginRejected) setSyncProblem(null)
+  nextAutoRefreshAtMs = nextRefreshAt(Date.now(), null)
 
   const decoded = res.icsText
 
@@ -197,10 +209,6 @@ async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Prom
       settings = setUsername(settings, args.username)
       saveSettings(settings)
     }
-  }
-
-  if (source !== 'auto' && settings.autoRefreshEnabled && settings.encryptedPasswordBase64) {
-    lastAutoRefreshAtMs = Date.now()
   }
 
   return { ok: true, icsText: decoded }
@@ -263,6 +271,7 @@ app.whenReady().then(() => {
   // Up to 0.1.4 the sync kept a browser profile of its own there
   fs.rm(join(app.getPath('userData'), 'playwright'), { recursive: true, force: true }, () => {})
   settings = loadSettings()
+  if (settings.loginRejected) setSyncProblem(REJECTED)
   // Up to 0.1.4 every sync left this copy behind
   if (!settings.troubleshooting) fs.rmSync(getDebugCopyPath(), { force: true })
   startOrStopAutoRefresh()
@@ -357,7 +366,8 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
   settings = emptySettings()
   startOrStopAutoRefresh()
   lastVerifiedCredentialsHash = null
-  lastAutoRefreshAtMs = 0
+  nextAutoRefreshAtMs = 0
+  setSyncProblem(null)
   deleteSettings()
   deleteScheduleFiles()
 
@@ -418,6 +428,15 @@ handle(
   { ok: false, error: 'Bitte das Datum prüfen.' }
 )
 
+handle('sync-problem:get', noInput, async (): Promise<SyncProblem | null> => syncProblem)
+
+handle('show-log', noInput, async (): Promise<boolean> => {
+  const log = getLogPath()
+  if (!fs.existsSync(log)) return false
+  shell.showItemInFolder(log)
+  return true
+})
+
 handle('settings:get', noInput, (): Promise<SettingsView> => toPublicSettings(settings))
 
 handle(
@@ -450,7 +469,8 @@ handle(
 
         next = {
           ...next,
-          encryptedPasswordBase64: await encryptAndStorePassword(args.password)
+          encryptedPasswordBase64: await encryptAndStorePassword(args.password),
+          loginRejected: false
         }
       } else if (!next.encryptedPasswordBase64) {
         return { ok: false, error: 'Bitte ein Passwort eingeben, um es zu speichern.' }
@@ -464,6 +484,7 @@ handle(
 
     settings = next
     saveSettings(settings)
+    if (!settings.loginRejected && syncProblem?.reason === 'login') setSyncProblem(null)
     startOrStopAutoRefresh()
     return { ok: true, settings: await toPublicSettings(settings) }
   },
@@ -482,9 +503,12 @@ function getDebugCopyPath(): string {
   return join(app.getPath('userData'), 'logs', 'last-sync.ics')
 }
 
+function getLogPath(): string {
+  return join(app.getPath('userData'), 'logs', 'trainex-sync.log')
+}
+
 function deleteScheduleFiles(): void {
-  const log = join(app.getPath('userData'), 'logs', 'trainex-sync.log')
-  for (const file of [getLastIcsCachePath(), getDebugCopyPath(), log]) {
+  for (const file of [getLastIcsCachePath(), getDebugCopyPath(), getLogPath()]) {
     fs.rmSync(file, { force: true })
   }
 }

@@ -6,6 +6,8 @@ export type ServerMode = {
   maintenance: boolean
   /** The calendar is only served after its page was opened */
   needsVisit: boolean
+  /** Every password is refused, as after a change on the TraiNex side */
+  passwordChanged: boolean
 }
 
 export type TrainexServer = {
@@ -29,7 +31,7 @@ const loginPage = `<html><body>
 
 /** A stand-in for TraiNex: form login, session cookie and calendar export. */
 export async function startTrainexServer(calendar: string): Promise<TrainexServer> {
-  const mode: ServerMode = { maintenance: false, needsVisit: false }
+  const mode: ServerMode = { maintenance: false, needsVisit: false, passwordChanged: false }
   const requests: string[] = []
   let session = 0
   let visited = false
@@ -52,7 +54,10 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
         Domaene: '0',
         einloggen: 'Anmelden'
       }
-      if (Object.entries(expected).some(([name, value]) => form.get(name) !== value)) {
+      if (
+        mode.passwordChanged ||
+        Object.entries(expected).some(([name, value]) => form.get(name) !== value)
+      ) {
         return html(loginPage)
       }
       session++

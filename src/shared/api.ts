@@ -5,7 +5,11 @@ export type SyncDate = { day: number; month: number; year: number }
 export type SyncLogin = SyncDate & { username: string; password: string }
 export type SyncSource = 'manual' | 'saved' | 'auto'
 
-export type Failure = { ok: false; error: string; hint?: string }
+/** network: no connection, unavailable: TraiNex is down or slow, login: password rejected */
+export type FailureReason = 'network' | 'unavailable' | 'login' | 'unexpected'
+export type Failure = { ok: false; error: string; hint?: string; reason?: FailureReason }
+/** Why the saved login could not refresh the schedule the last time. */
+export type SyncProblem = { reason: FailureReason; error: string }
 export type SyncOutcome = { ok: true; icsText: string } | Failure
 export type SyncResultEvent = SyncOutcome & { source: SyncSource }
 
@@ -42,6 +46,10 @@ export type TrainexApi = {
   syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
   onSyncStatus: (callback: (text: string) => void) => () => void
   onSyncResult: (callback: (result: SyncResultEvent) => void) => () => void
+  getSyncProblem: () => Promise<SyncProblem | null>
+  onSyncProblem: (callback: (problem: SyncProblem | null) => void) => () => void
+  /** Shows the sync log in the file manager. False if there is none yet. */
+  showLog: () => Promise<boolean>
   getSettings: () => Promise<SettingsView>
   setSettings: (input: SettingsInput) => Promise<SettingsOutcome>
   exportFile: (file: ExportFile) => Promise<ExportOutcome>

@@ -100,6 +100,54 @@ test('deletes everything personal on request, and keeps no second copy before', 
   expect(filesWith(dir, 'sync:')).toEqual([])
 })
 
+test('says when the automatic refresh fails and does not repeat a refused password', async ({
+  start
+}) => {
+  const noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).toISOString()
+  const env = { TRAINEX_BASE_URL: server.url, TRAINEX_TEST_NOW: noon }
+
+  // Save the login and switch the automatic refresh on
+  let app = await start(env)
+  let page = await app.firstWindow()
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await load(page, LOGIN.password)
+  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
+  await page.getByLabel(/verschlüsselt speichern/).check()
+  await page.getByLabel(/Automatisch aktualisieren/).check()
+  // By keyboard, since the button pulses and never holds still for a click
+  await page.getByRole('button', { name: 'Einstellungen speichern' }).press('Enter')
+  await expect(page.getByRole('alert')).toContainText('Einstellungen gespeichert')
+  await app.close()
+
+  // TraiNex is down when the app starts: the old schedule stays, with a notice
+  server.mode.maintenance = true
+  app = await start(env)
+  page = await app.firstWindow()
+  const notice = page.locator('.notice')
+  await expect(notice).toContainText('Wartung')
+  await expect(notice).toContainText('Stand von heute')
+  await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
+
+  server.mode.maintenance = false
+  await notice.getByRole('button', { name: 'Erneut versuchen' }).click()
+  await expect(notice).toBeHidden()
+  await app.close()
+
+  // The password was changed: asked once, then never again, not even after a restart
+  server.mode.passwordChanged = true
+  app = await start(env)
+  await expect((await app.firstWindow()).locator('.notice')).toContainText('Login fehlgeschlagen')
+  await app.close()
+  const attempts = (): number => server.requests.filter((r) => r.startsWith('POST')).length
+  const before = attempts()
+
+  page = await (await start(env)).firstWindow()
+  await expect(page.locator('.notice')).toContainText('abgelehnt')
+  await expect(page.locator('.notice')).toContainText('Zur Anmeldung')
+  await page.waitForTimeout(1500) // long enough for an attempt that must not happen
+  expect(attempts()).toBe(before)
+})
+
 /** Names of the files in the profile that contain the text, however Chromium stored it. */
 function filesWith(dir: string, text: string): string[] {
   const needles = [Buffer.from(text, 'utf-8'), Buffer.from(text, 'utf16le')]

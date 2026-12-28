@@ -456,6 +456,29 @@ code {
   background-color: color-mix(in srgb, var(--ev-tint-info) 12%, var(--color-background-mute));
 }
 
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 14px 16px 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ev-tint-error) 70%, var(--ev-c-gray-3));
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--ev-tint-error) 18%, var(--color-background-soft));
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.notice > div {
+  flex: 1 1 280px;
+}
+
+.notice b {
+  font-weight: 700;
+}
+
 .agenda__nav {
   display: flex;
   gap: 8px;
