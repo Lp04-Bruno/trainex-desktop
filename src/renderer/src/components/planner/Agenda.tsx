@@ -1,47 +1,41 @@
 import type { ReactElement } from 'react'
-import type { TrainexEvent } from '../../lib/ics/parseIcs'
+import type { Lesson } from '../../lib/lessons'
 import { timelineOf } from '../../lib/schedule'
 import { hasTrainexCheckNote } from '../../lib/trainexEvent'
 import { useNow } from '../../stores/clock'
-import { EventCard } from './EventCard'
+import { LessonCard } from './LessonCard'
 import { LoginNotice } from './LoginNotice'
 
-type Props = { dayKey: string | null; events: TrainexEvent[] }
+type Props = { dayKey: string | null; lessons: Lesson[] }
 
-export function Agenda({ dayKey, events }: Props): ReactElement {
-  const timeline = timelineOf(events, useNow())
+export function Agenda({ dayKey, lessons }: Props): ReactElement {
+  const timeline = timelineOf(lessons, useNow())
 
   return (
     <section className="agenda">
       <LoginNotice />
 
-      {events.length > 0 && (
+      {lessons.length > 0 && (
         <div className="agenda__header">
-          {timeline.currentEventId && (
+          {timeline.currentId && (
             <span className="pill pill--live">{timeline.currentPillText}</span>
           )}
-          {!timeline.currentEventId && timeline.nextEventId && (
+          {!timeline.currentId && timeline.nextId && (
             <span className="pill">{timeline.nextPillText}</span>
           )}
-          {events.some((ev) => hasTrainexCheckNote(ev.description)) && (
+          {lessons.some((l) => hasTrainexCheckNote(l.parts[0].description)) && (
             <div className="agenda__hint">Aktuelle Termine immer in TraiNex prüfen.</div>
           )}
         </div>
       )}
 
-      {events.length > 0 ? (
+      {lessons.length > 0 ? (
         <div className="event-list" role="list">
-          {events.map((ev) => (
-            <EventCard
-              key={ev.id}
-              event={ev}
-              state={
-                ev.id === timeline.currentEventId
-                  ? 'current'
-                  : ev.id === timeline.nextEventId
-                    ? 'next'
-                    : null
-              }
+          {lessons.map((lesson) => (
+            <LessonCard
+              key={lesson.id}
+              lesson={lesson}
+              current={lesson.id === timeline.currentId}
             />
           ))}
         </div>

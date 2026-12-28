@@ -25,6 +25,24 @@
   --success: light-dark(#0a5f5a, #86d9d2);
   --success-soft: light-dark(#d9f0ee, #113d3a);
 
+  /* Subjects: text and area, see .subject-… */
+  --subject-1: light-dark(#0b5394, #9ccbf5);
+  --subject-1-soft: light-dark(#e1eefa, #17324c);
+  --subject-2: light-dark(#0a5f5a, #86d9d2);
+  --subject-2-soft: light-dark(#d9f0ee, #113d3a);
+  --subject-3: light-dark(#84306c, #f1b0dc);
+  --subject-3-soft: light-dark(#f8e6f2, #46233d);
+  --subject-4: light-dark(#714800, #ebc680);
+  --subject-4-soft: light-dark(#faeed6, #423112);
+  --subject-5: light-dark(#55399c, #c9baf6);
+  --subject-5-soft: light-dark(#ece7f9, #322852);
+  --subject-6: light-dark(#963519, #f7b29c);
+  --subject-6-soft: light-dark(#fce8e1, #4b251b);
+  --subject-7: light-dark(#3f6212, #c3e08b);
+  --subject-7-soft: light-dark(#e6f2cc, #2c3b14);
+  --subject-8: light-dark(#435260, #c2cdd8);
+  --subject-8-soft: light-dark(#e0e6ec, #2f3e4d);
+
   --shadow: 0 6px 18px light-dark(rgb(16 32 47 / 18%), rgb(0 0 0 / 45%));
 
   --radius: 12px;

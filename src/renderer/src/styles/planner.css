@@ -142,6 +142,10 @@
   padding: 14px var(--gap-l) 0;
 }
 
+.agenda__header:empty {
+  display: none;
+}
+
 .agenda__hint {
   color: var(--text-muted);
   font-size: 13px;
@@ -171,45 +175,92 @@
   overflow: auto;
 }
 
-.event-card {
+/* One entry, in the colours of its subject */
+.lesson {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 92px minmax(0, 1fr);
   gap: var(--gap);
   padding: var(--gap) 16px;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--soft);
 }
 
-.event-card--current {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  outline: 1px solid var(--accent);
-}
-
-.event-card__time {
+.lesson__time {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
-.event-card__title {
+.lesson__subject {
+  color: var(--ink);
   font-size: 15px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.event-card__location {
+.lesson__more {
   color: var(--text-muted);
 }
 
-.event-card--cancelled {
-  border-color: var(--line);
+.lesson__more b {
+  color: var(--text);
+}
+
+.lesson--current {
+  border-color: var(--accent);
+}
+
+.lesson--cancelled {
+  border: 1px solid var(--line);
+  padding: 13px 17px;
   background: none;
 }
 
-.event-card--cancelled .event-card__time,
-.event-card--cancelled .event-card__title {
+.lesson--cancelled .lesson__time,
+.lesson--cancelled .lesson__subject,
+.lesson--cancelled b {
   color: var(--text-muted);
   text-decoration: line-through;
+}
+
+.subject-1 {
+  --ink: var(--subject-1);
+  --soft: var(--subject-1-soft);
+}
+
+.subject-2 {
+  --ink: var(--subject-2);
+  --soft: var(--subject-2-soft);
+}
+
+.subject-3 {
+  --ink: var(--subject-3);
+  --soft: var(--subject-3-soft);
+}
+
+.subject-4 {
+  --ink: var(--subject-4);
+  --soft: var(--subject-4-soft);
+}
+
+.subject-5 {
+  --ink: var(--subject-5);
+  --soft: var(--subject-5-soft);
+}
+
+.subject-6 {
+  --ink: var(--subject-6);
+  --soft: var(--subject-6-soft);
+}
+
+.subject-7 {
+  --ink: var(--subject-7);
+  --soft: var(--subject-7-soft);
+}
+
+.subject-8 {
+  --ink: var(--subject-8);
+  --soft: var(--subject-8-soft);
 }
 
 .empty {

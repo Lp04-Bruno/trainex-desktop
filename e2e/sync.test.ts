@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { Page } from 'playwright/test'
-import { expect, test } from './testApp'
+import { appWindow, expect, test } from './testApp'
 import { LOGIN, startTrainexServer, type TrainexServer } from './trainexServer'
 
 const now = new Date()
@@ -35,7 +35,7 @@ test('loads the schedule from TraiNex and starts logged out the next time', asyn
   dir
 }) => {
   const app = await start({ TRAINEX_BASE_URL: server.url })
-  const page = await app.firstWindow()
+  const page = await appWindow(app)
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
 
   await load(page, LOGIN.password)
@@ -59,7 +59,7 @@ test('names maintenance and falls back to the page with the calendar link', asyn
   start,
   dir
 }) => {
-  const page = await (await start({ TRAINEX_BASE_URL: server.url })).firstWindow()
+  const page = await appWindow(await start({ TRAINEX_BASE_URL: server.url }))
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
 
   server.mode.maintenance = true
@@ -81,7 +81,7 @@ test('deletes everything personal on request, and keeps no second copy before', 
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = () => Promise.resolve({ response: 1, checkboxChecked: false })
   })
-  const page = await app.firstWindow()
+  const page = await appWindow(app)
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
 
   await load(page, LOGIN.password)
@@ -108,7 +108,7 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
 
   // Save the login and switch the automatic refresh on
   let app = await start(env)
-  let page = await app.firstWindow()
+  let page = await appWindow(app)
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await load(page, LOGIN.password)
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
@@ -121,7 +121,7 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   // TraiNex is down when the app starts: the old schedule stays, the button for it says why
   server.mode.maintenance = true
   app = await start(env)
-  page = await app.firstWindow()
+  page = await appWindow(app)
   const age = page.locator('.btn--danger')
   await expect(age).toContainText('Stand')
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
@@ -140,12 +140,12 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   // The password was changed: asked once, then never again, not even after a restart
   server.mode.passwordChanged = true
   app = await start(env)
-  await expect((await app.firstWindow()).locator('.notice')).toContainText('Login fehlgeschlagen')
+  await expect((await appWindow(app)).locator('.notice')).toContainText('Login fehlgeschlagen')
   await app.close()
   const attempts = (): number => server.requests.filter((r) => r.startsWith('POST')).length
   const before = attempts()
 
-  page = await (await start(env)).firstWindow()
+  page = await appWindow(await start(env))
   await expect(page.locator('.notice')).toContainText('abgelehnt')
   await expect(page.locator('.notice')).toContainText('Zur Anmeldung')
   await page.waitForTimeout(1500) // long enough for an attempt that must not happen

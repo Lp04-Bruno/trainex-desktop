@@ -29,7 +29,7 @@ export function Sidebar({ days, selectedDayKey }: Props): ReactElement {
                 <div className="day-item__label">{formatDayLabel(day.date)}</div>
                 {day.key === todayKey && <span className="pill pill--tiny">Heute</span>}
               </div>
-              <div className="day-item__meta">{formatTermineCount(day.events.length)}</div>
+              <div className="day-item__meta">{formatTermineCount(day.lessons.length)}</div>
             </button>
           ))}
         </div>

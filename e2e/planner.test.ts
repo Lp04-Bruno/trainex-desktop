@@ -5,7 +5,7 @@ import path from 'path'
 import { pathToFileURL } from 'url'
 import iconv from 'iconv-lite'
 import type { Page } from 'playwright/test'
-import { expect, mainScript, test } from './testApp'
+import { appWindow, expect, mainScript, test } from './testApp'
 
 function inDays(days: number): { ics: string; label: string } {
   const now = new Date()
@@ -44,7 +44,7 @@ test('opens on today, browses across a free day and shows the saved plan after a
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] })
   }, file)
 
-  let page = await first.firstWindow()
+  let page = await appWindow(first)
   await page.getByRole('button', { name: 'ICS importieren' }).click()
   const agenda = page.locator('.agenda')
   const title = page.getByRole('heading', { level: 1 })
@@ -63,7 +63,7 @@ test('opens on today, browses across a free day and shows the saved plan after a
   await expect(title).toContainText(today.label)
 
   await first.close()
-  page = await (await start()).firstWindow()
+  page = await appWindow(await start())
   await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
   await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
@@ -74,7 +74,7 @@ test('a second start brings the open window back instead of opening another one'
   testEnv
 }) => {
   const first = await start()
-  await first.firstWindow()
+  await appWindow(first)
   await first.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
 
   const electron = await first.evaluate(() => process.execPath)
@@ -101,7 +101,7 @@ test('the chosen theme applies at once and after a restart, with the built-in fo
   const [white, navy] = ['rgb(255, 255, 255)', 'rgb(15, 26, 38)']
 
   let app = await start()
-  let page = await app.firstWindow()
+  let page = await appWindow(app)
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await page.getByRole('radio', { name: 'Hell' }).click()
   await expect.poll(() => background(page)).toBe(white)
@@ -111,7 +111,7 @@ test('the chosen theme applies at once and after a restart, with the built-in fo
   await app.close()
 
   app = await start()
-  page = await app.firstWindow()
+  page = await appWindow(app)
   await expect.poll(() => background(page)).toBe(navy)
 })
 
@@ -119,7 +119,7 @@ test('invalid requests and dropped files do not get through', async ({ start, di
   const file = path.join(dir, 'fremd.html')
   fs.writeFileSync(file, '<h1>Fremde Seite</h1>')
   const electronApp = await start()
-  const page = await electronApp.firstWindow()
+  const page = await appWindow(electronApp)
   await expect(page.locator('.agenda')).toBeVisible()
 
   // Requests with invalid input never reach the save dialog
@@ -165,7 +165,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
   )
 
   const app = await start()
-  const page = await app.firstWindow()
+  const page = await appWindow(app)
   await expect(page.locator('.btn--danger')).toBeVisible()
   for (const width of [1100, 861, 860, 100]) {
     await app.evaluate(

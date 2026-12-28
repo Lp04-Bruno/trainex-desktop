@@ -1,11 +1,25 @@
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { _electron, test as base, type ElectronApplication } from 'playwright/test'
+import {
+  _electron,
+  expect,
+  test as base,
+  type ElectronApplication,
+  type Page
+} from 'playwright/test'
 
-export { expect } from 'playwright/test'
+export { expect }
 
 export const mainScript = path.join(__dirname, 'main.cjs')
+
+/** The window of the app. firstWindow() may also be the hidden one that a sync opens and closes. */
+export async function appWindow(app: ElectronApplication): Promise<Page> {
+  const find = (): Page | undefined =>
+    app.windows().find((page) => page.url().endsWith('/out/renderer/index.html'))
+  await expect.poll(find).toBeTruthy()
+  return find()!
+}
 
 type Fixtures = {
   /** An empty folder for this test, the profile of the app lies in it. */
@@ -49,8 +63,9 @@ export const test = base.extend<Fixtures>({
     const lastApp = app as ElectronApplication | null
     // Keep what the app showed and printed when a test fails, for runs without a screen
     if (testInfo.status !== testInfo.expectedStatus) {
-      const page = lastApp?.windows()[0]
-      if (page) await page.screenshot({ path: testInfo.outputPath('window.png') }).catch(() => {})
+      for (const [i, page] of (lastApp?.windows() ?? []).entries()) {
+        await page.screenshot({ path: testInfo.outputPath(`window-${i}.png`) }).catch(() => {})
+      }
       await testInfo.attach('app-output', { body: output.join(''), contentType: 'text/plain' })
     }
     await lastApp?.close()

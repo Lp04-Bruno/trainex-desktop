@@ -1,21 +1,21 @@
 import { create } from 'zustand'
-import {
-  addDays,
-  dateFromDayKey,
-  dayKeyFromDate,
-  dayKeyFromIso,
-  formatStamp,
-  pickDayKey
-} from '../lib/date'
+import { addDays, dateFromDayKey, dayKeyFromDate, formatStamp, pickDayKey } from '../lib/date'
 import { eventsToCsv } from '../lib/exportEvents'
 import { parseIcsToEvents, type TrainexEvent } from '../lib/ics/parseIcs'
+import { toLessons } from '../lib/lessons'
+import { groupByDay, type DayBucket } from '../lib/schedule'
+import { withColors, type SubjectColors } from '../lib/subjectColors'
 import { formatTermineCount } from '../lib/trainexEvent'
 import { showToast } from './toast'
 
 type Source = 'import' | 'cache' | 'sync' | 'reload' | 'auto'
 
 type ScheduleState = {
+  /** Every entry of TraiNex, as they are exported */
   events: TrainexEvent[]
+  /** The same for reading: by day, double lessons joined */
+  days: DayBucket[]
+  colors: SubjectColors
   /** Where the shown schedule came from, null while there is none */
   source: Source | null
   savedAt: number | null
@@ -24,6 +24,8 @@ type ScheduleState = {
 
 export const useSchedule = create<ScheduleState>(() => ({
   events: [],
+  days: [],
+  colors: {},
   source: null,
   savedAt: null,
   selectedDayKey: null
@@ -39,17 +41,44 @@ export function goRelativeDay(delta: number): void {
 
 export const goToday = (): void => selectDay(dayKeyFromDate(new Date()))
 
+/** "12 Termine", counted the way the planner shows them */
+export function shownCount(): string {
+  const { days } = useSchedule.getState()
+  return formatTermineCount(days.reduce((sum, day) => sum + day.lessons.length, 0))
+}
+
+const COLORS_KEY = 'subject-colors'
+
+/** Kept across refreshes and restarts, so that a subject never changes its colour. */
+function rememberColors(days: DayBucket[]): SubjectColors {
+  let known: SubjectColors = {}
+  try {
+    known = JSON.parse(window.localStorage.getItem(COLORS_KEY) ?? '{}')
+  } catch {
+    /* start over */
+  }
+  const colors = withColors(
+    days.map((day) => day.lessons.map((lesson) => lesson.subject)),
+    known
+  )
+  window.localStorage.setItem(COLORS_KEY, JSON.stringify(colors))
+  return colors
+}
+
 /** Shows a calendar. Throws if it cannot be read. */
 export function showCalendar(icsText: string, source: Source, savedAt = Date.now()): void {
   const events = parseIcsToEvents(icsText)
+  const days = groupByDay(toLessons(events))
   // A refresh of the same schedule keeps the day the user is looking at
   const keepDay = source === 'sync' || source === 'reload' || source === 'auto'
   const dayKey = pickDayKey(
-    events.map((ev) => dayKeyFromIso(ev.start)),
+    days.map((day) => day.key),
     dayKeyFromDate(new Date())
   )
   useSchedule.setState((s) => ({
     events,
+    days,
+    colors: rememberColors(days),
     source,
     savedAt,
     selectedDayKey: keepDay && s.selectedDayKey ? s.selectedDayKey : dayKey
@@ -61,7 +90,7 @@ export async function importFile(): Promise<void> {
   if (!icsText) return
   try {
     showCalendar(icsText, 'import')
-    showToast('success', `Importiert: ${formatTermineCount(useSchedule.getState().events.length)}.`)
+    showToast('success', `Importiert: ${shownCount()}.`)
   } catch (e) {
     console.error(e)
     showToast('error', 'Die ICS-Datei konnte nicht gelesen werden.')
@@ -83,6 +112,14 @@ export async function deleteSchedule(): Promise<void> {
     showToast('error', 'Der Stundenplan konnte nicht gelöscht werden.')
     return
   }
-  useSchedule.setState({ events: [], source: null, savedAt: null, selectedDayKey: null })
+  window.localStorage.removeItem(COLORS_KEY)
+  useSchedule.setState({
+    events: [],
+    days: [],
+    colors: {},
+    source: null,
+    savedAt: null,
+    selectedDayKey: null
+  })
   showToast('success', 'Stundenplan und Log gelöscht.')
 }

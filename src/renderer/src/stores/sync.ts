@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import type { SyncDate, SyncOutcome, SyncProblem } from '../../../shared/api'
-import { formatTermineCount } from '../lib/trainexEvent'
-import { showCalendar, useSchedule } from './schedule'
+import { showCalendar, shownCount } from './schedule'
 import { hasSavedPassword, markVerified, useSettings } from './settings'
 import { showToast } from './toast'
 
@@ -58,8 +57,7 @@ export async function syncNow(): Promise<void> {
 
     showCalendar(res.icsText, 'sync')
     if (password) markVerified(username, password)
-    const count = formatTermineCount(useSchedule.getState().events.length)
-    showToast('success', `Stundenplan geladen: ${count}.`)
+    showToast('success', `Stundenplan geladen: ${shownCount()}.`)
     return res
   })
 }

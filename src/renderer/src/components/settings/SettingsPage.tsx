@@ -92,7 +92,8 @@ function Files(): ReactElement {
         </button>
       </div>
       <div className="settings__hint">
-        Der Import ersetzt den angezeigten Stundenplan, der Export enthält alle geladenen Termine.
+        Der Import ersetzt den angezeigten Stundenplan, der Export enthält jede Stunde einzeln wie
+        in TraiNex.
       </div>
     </>
   )
