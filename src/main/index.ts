@@ -19,6 +19,10 @@ import {
   type AppSettings
 } from './appSettings'
 
+// A second start only brings the running window to the front, see 'second-instance'
+const isFirstInstance = app.requestSingleInstanceLock()
+if (!isFirstInstance) app.quit()
+
 const chromiumCacheDir = join(app.getPath('userData'), 'chromium-cache')
 fs.mkdirSync(chromiumCacheDir, { recursive: true })
 app.commandLine.appendSwitch('disk-cache-dir', chromiumCacheDir)
@@ -210,6 +214,15 @@ async function runSyncWithCredentials(
   return { ok: true as const, icsText: decoded }
 }
 
+/** The window only ever shows the app: no links, no pop-ups, no files dropped onto it. */
+function keepOnOwnPage(contents: Electron.WebContents): void {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-navigate', (event) => {
+    // The dev server reloads the page it already shows
+    if (event.url !== contents.getURL()) event.preventDefault()
+  })
+}
+
 function createWindow(): void {
   const iconPath = resolveWindowIconPath()
   mainWindow = new BrowserWindow({
@@ -226,6 +239,11 @@ function createWindow(): void {
     }
   })
 
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
+  keepOnOwnPage(mainWindow.webContents)
+
   if (process.platform !== 'darwin') {
     mainWindow.setAutoHideMenuBar(true)
     mainWindow.setMenuBarVisibility(false)
@@ -239,7 +257,15 @@ function createWindow(): void {
   }
 }
 
+app.on('second-instance', () => {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+})
+
 app.whenReady().then(() => {
+  if (!isFirstInstance) return
   settings = loadSettings()
   startOrStopAutoRefresh()
   createWindow()

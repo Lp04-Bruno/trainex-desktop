@@ -1,6 +1,9 @@
+import { spawn } from 'child_process'
+import { once } from 'events'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { pathToFileURL } from 'url'
 import iconv from 'iconv-lite'
 import { _electron, expect, test, type ElectronApplication } from 'playwright/test'
 
@@ -27,12 +30,12 @@ test.afterEach(async ({}, testInfo) => {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
+const mainScript = path.join(__dirname, 'main.cjs')
+const testEnv = (): Record<string, string> =>
+  ({ ...process.env, TRAINEX_TEST_PROFILE: path.join(dir, 'profile') }) as Record<string, string>
+
 async function start(): Promise<ElectronApplication> {
-  const env = { ...process.env, TRAINEX_TEST_PROFILE: path.join(dir, 'profile') } as Record<
-    string,
-    string
-  >
-  app = await _electron.launch({ args: [path.join(__dirname, 'main.cjs')], env })
+  app = await _electron.launch({ args: [mainScript], env: testEnv() })
   app.process().stdout?.on('data', (d) => output.push(String(d)))
   app.process().stderr?.on('data', (d) => output.push(String(d)))
   app.on('console', (m) => output.push(`[${m.type()}] ${m.text()}\n`))
@@ -91,4 +94,47 @@ test('opens on today, browses across a free day and shows the saved plan after a
   await expect(page.locator('.agenda')).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
   await expect(page.locator('.status')).toContainText('Stand: heute')
+})
+
+test('a second start brings the open window back instead of opening another one', async () => {
+  const first = await start()
+  await first.firstWindow()
+  await first.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
+
+  const electron = await first.evaluate(() => process.execPath)
+  const [code] = await once(
+    spawn(electron, [mainScript], { env: testEnv(), timeout: 15_000 }),
+    'exit'
+  )
+
+  expect(code).toBe(0)
+  await expect
+    .poll(() =>
+      first.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().map((w) => (w.isMinimized() ? 'minimized' : 'open'))
+      )
+    )
+    .toEqual(['open'])
+})
+
+test('a file dropped onto the window does not replace the app', async () => {
+  const file = path.join(dir, 'fremd.html')
+  fs.writeFileSync(file, '<h1>Fremde Seite</h1>')
+  const electronApp = await start()
+  const page = await electronApp.firstWindow()
+  await expect(page.locator('.agenda')).toBeVisible()
+
+  // Dropping a file makes Chromium navigate to it
+  await page.evaluate(`location.href = ${JSON.stringify(pathToFileURL(file).href)}`)
+  expect(await page.evaluate(`window.open('about:blank')`)).toBeNull()
+
+  // Asked through Electron, since Playwright keeps waiting for the page that was turned away
+  const shown = await electronApp.evaluate(async ({ BrowserWindow }) => {
+    const { webContents } = BrowserWindow.getAllWindows()[0]
+    return {
+      url: webContents.getURL(),
+      agenda: await webContents.executeJavaScript(`Boolean(document.querySelector('.agenda'))`)
+    }
+  })
+  expect(shown).toEqual({ url: expect.stringContaining('/out/renderer/index.html'), agenda: true })
 })
