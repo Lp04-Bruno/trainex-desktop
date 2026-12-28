@@ -20,9 +20,9 @@ function settingsPath(): string {
   return join(app.getPath('userData'), 'settings.json')
 }
 
-export function canUseEncryption(): boolean {
+export async function canUseEncryption(): Promise<boolean> {
   try {
-    return safeStorage.isEncryptionAvailable()
+    return await safeStorage.isAsyncEncryptionAvailable()
   } catch {
     return false
   }
@@ -56,12 +56,12 @@ export function saveSettings(next: AppSettings): void {
   fs.writeFileSync(p, JSON.stringify(next, null, 2), 'utf-8')
 }
 
-export function toPublicSettings(settings: AppSettings): AppSettingsPublic {
+export async function toPublicSettings(settings: AppSettings): Promise<AppSettingsPublic> {
   return {
     username: settings.username,
     hasSavedPassword: Boolean(settings.encryptedPasswordBase64),
     autoRefreshEnabled: settings.autoRefreshEnabled,
-    canEncrypt: canUseEncryption()
+    canEncrypt: await canUseEncryption()
   }
 }
 
@@ -77,12 +77,13 @@ export function clearSavedPassword(settings: AppSettings): AppSettings {
   return { ...settings, encryptedPasswordBase64: undefined }
 }
 
-export function encryptAndStorePassword(password: string): string {
-  const buf = safeStorage.encryptString(password)
+export async function encryptAndStorePassword(password: string): Promise<string> {
+  const buf = await safeStorage.encryptStringAsync(password)
   return buf.toString('base64')
 }
 
-export function decryptStoredPassword(base64: string): string {
+export async function decryptStoredPassword(base64: string): Promise<string> {
   const buf = Buffer.from(base64, 'base64')
-  return safeStorage.decryptString(buf)
+  const { result } = await safeStorage.decryptStringAsync(buf)
+  return result
 }

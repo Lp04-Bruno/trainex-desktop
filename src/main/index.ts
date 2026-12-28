@@ -109,16 +109,12 @@ async function runAutoRefreshTick(): Promise<void> {
   const username = settings.username
   if (!username) return
 
-  let password: string
-  try {
-    password = decryptStoredPassword(settings.encryptedPasswordBase64)
-  } catch {
-    return
-  }
-
   const { year, month, day } = berlinNowParts(now)
   autoRefreshRunning = true
   try {
+    const password = await decryptStoredPassword(settings.encryptedPasswordBase64).catch(() => null)
+    if (password === null) return
+
     await runSyncWithCredentials(
       {
         username,
@@ -339,7 +335,7 @@ ipcMain.handle(
 
     let password: string
     try {
-      password = decryptStoredPassword(settings.encryptedPasswordBase64)
+      password = await decryptStoredPassword(settings.encryptedPasswordBase64)
     } catch {
       return {
         ok: false as const,
@@ -385,7 +381,7 @@ ipcMain.handle(
     }
 
     if (args.savePassword) {
-      if (!canUseEncryption()) {
+      if (!(await canUseEncryption())) {
         return {
           ok: false as const,
           error: 'Verschlüsselung ist auf diesem System nicht verfügbar.'
@@ -404,7 +400,7 @@ ipcMain.handle(
 
         next = {
           ...next,
-          encryptedPasswordBase64: encryptAndStorePassword(args.password)
+          encryptedPasswordBase64: await encryptAndStorePassword(args.password)
         }
       } else if (!next.encryptedPasswordBase64) {
         return { ok: false as const, error: 'Bitte ein Passwort eingeben, um es zu speichern.' }
@@ -419,7 +415,7 @@ ipcMain.handle(
     settings = next
     saveSettings(settings)
     startOrStopAutoRefresh()
-    return { ok: true as const, settings: toPublicSettings(settings) }
+    return { ok: true as const, settings: await toPublicSettings(settings) }
   }
 )
 

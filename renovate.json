@@ -26,10 +26,10 @@
       "labels": ["dependencies", "major"]
     },
     {
-      "description": "Electron and the tools that package it; checked with the app test and a test install",
+      "description": "Electron and the tools that package it; checked with the app test and a test install. @types/node follows the Node.js inside Electron",
       "groupName": "electron",
       "groupSlug": "electron",
-      "matchPackageNames": ["electron", "electron-builder", "electron-updater"]
+      "matchPackageNames": ["electron", "electron-builder", "electron-updater", "@types/node"]
     },
     {
       "description": "Build tools for the app's code; Vite plugins follow Vite",
@@ -75,10 +75,10 @@
       "semanticCommitType": "ci"
     },
     {
-      "description": "One Node.js version for development and CI: .nvmrc and @types/node",
+      "description": "The Node.js version for development and CI from .nvmrc",
       "groupName": "node.js",
       "groupSlug": "node",
-      "matchPackageNames": ["node", "@types/node"]
+      "matchPackageNames": ["node"]
     },
     {
       "description": "A new Node.js major is a planned upgrade, started from the dashboard",
