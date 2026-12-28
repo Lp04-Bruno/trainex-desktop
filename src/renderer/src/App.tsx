@@ -636,6 +636,7 @@ function App(): React.ReactElement {
     let nextStartMs = Number.POSITIVE_INFINITY
 
     for (const ev of selectedBucket.events) {
+      if (ev.cancelled) continue
       const startMs = new Date(ev.start).getTime()
       const endMs = new Date(ev.end).getTime()
       if (startMs <= nowMs && nowMs < endMs) {
@@ -1061,7 +1062,9 @@ function App(): React.ReactElement {
                         ? 'event-card event-card--current'
                         : ev.id === timeline.nextEventId
                           ? 'event-card event-card--next'
-                          : 'event-card'
+                          : ev.cancelled
+                            ? 'event-card event-card--cancelled'
+                            : 'event-card'
                     }
                     role="listitem"
                   >
@@ -1075,6 +1078,7 @@ function App(): React.ReactElement {
                         const title = prof ? `${parsed.subject} — ${prof}` : parsed.subject
                         return (
                           <>
+                            {ev.cancelled && <span className="pill pill--tiny">Abgesagt</span>}
                             <div className="event-card__title">{title}</div>
                             {parsed.room && (
                               <div className="event-card__location">{parsed.room}</div>

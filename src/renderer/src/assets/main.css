@@ -487,6 +487,12 @@ code {
   border-color: color-mix(in srgb, var(--ev-tint-info) 50%, var(--ev-c-gray-3));
 }
 
+.event-card--cancelled .event-card__time,
+.event-card--cancelled .event-card__title {
+  color: var(--ev-c-text-2);
+  text-decoration: line-through;
+}
+
 .event-card__time {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   font-weight: 700;

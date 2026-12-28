@@ -1,3 +1,5 @@
+import ICAL from 'ical.js'
+
 export type TrainexEvent = {
   id: string
   summary: string
@@ -6,166 +8,143 @@ export type TrainexEvent = {
   location?: string
   description?: string
   categories?: string[]
+  cancelled?: boolean
 }
 
-export function parseIcsToEvents(icsText: string): TrainexEvent[] {
-  const unfolded = unfoldIcsLines(icsText)
-  const lines = unfolded.split(/\r?\n/)
+// Recurring events without an end are shown this far ahead
+const HORIZON_DAYS = 400
+const MAX_OCCURRENCES = 1000
 
-  const events: TrainexEvent[] = []
-  let inEvent = false
-  let current: (Partial<TrainexEvent> & { duration?: string }) | null = null
+export function parseIcsToEvents(icsText: string, now = new Date()): TrainexEvent[] {
+  const lines = toContentLines(icsText)
+  // For example a login page that was saved in place of the calendar
+  if (!lines.some((line) => /^BEGIN:VCALENDAR$/i.test(line))) return []
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
-    if (!line) continue
-
-    if (line === 'BEGIN:VEVENT') {
-      inEvent = true
-      current = {}
-      continue
-    }
-    if (line === 'END:VEVENT') {
-      if (inEvent && current) {
-        const summary = (current.summary ?? '').trim()
-        const start = (current.start ?? '').trim()
-        const end = (current.end ?? '').trim()
-
-        if (summary && start) {
-          const computedEnd = end || computeEndFromDuration(start, current.duration) || start
-          const id = makeId(summary, start, computedEnd, current.location ?? '')
-          events.push({
-            id,
-            summary,
-            start,
-            end: computedEnd,
-            location: current.location?.trim() || undefined,
-            description: current.description?.trim() || undefined,
-            categories: current.categories
-          })
-        }
-      }
-      inEvent = false
-      current = null
-      continue
-    }
-
-    if (!inEvent || !current) continue
-
-    const { key, value } = splitIcsLine(line)
-    if (!key) continue
-
-    switch (key) {
-      case 'SUMMARY':
-        current.summary = value
-        break
-      case 'DESCRIPTION':
-        current.description = value
-        break
-      case 'LOCATION':
-        current.location = value
-        break
-      case 'CATEGORIES':
-        current.categories = value
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-        break
-      case 'DTSTART':
-        current.start = icsDateToIso(value)
-        break
-      case 'DTEND':
-        current.end = icsDateToIso(value)
-        break
-      case 'DURATION':
-        current.duration = value
-        break
-      default:
-        break
-    }
-  }
+  const parsed = ICAL.parse(lines.join('\r\n'))
+  const calendars = Array.isArray(parsed[0]) ? parsed : [parsed]
+  const events = calendars.flatMap((calendar) => readCalendar(new ICAL.Component(calendar), now))
 
   events.sort((a, b) => a.start.localeCompare(b.start))
+  return withUniqueIds(events)
+}
+
+/** Unfolds long lines and drops everything that is not a property, which ical.js would reject. */
+function toContentLines(input: string): string[] {
+  return input
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n[ \t]/g, '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => /^[\w-]+(;[^:]*)?:/.test(line))
+}
+
+function readCalendar(calendar: ICAL.Component, now: Date): TrainexEvent[] {
+  const all = calendar
+    .getAllSubcomponents('vevent')
+    .filter((c) => c.hasProperty('dtstart') && c.getFirstPropertyValue('summary'))
+  const uidOf = (c: ICAL.Component): string => String(c.getFirstPropertyValue('uid') ?? '')
+
+  // A changed date of a series is its own entry with the UID of the series
+  const isSeries = (c: ICAL.Component): boolean =>
+    !c.hasProperty('recurrence-id') && (c.hasProperty('rrule') || c.hasProperty('rdate'))
+  const seriesUids = new Set(all.filter((c) => isSeries(c) && uidOf(c)).map(uidOf))
+  const changesSeries = (c: ICAL.Component): boolean =>
+    c.hasProperty('recurrence-id') && seriesUids.has(uidOf(c))
+
+  return all
+    .filter((c) => !changesSeries(c))
+    .flatMap((component) => {
+      if (!isSeries(component)) {
+        const event = new ICAL.Event(component, { exceptions: [] })
+        return [toTrainexEvent(event, event.startDate, event.endDate)]
+      }
+      const exceptions = all.filter((c) => changesSeries(c) && uidOf(c) === uidOf(component))
+      return expandSeries(new ICAL.Event(component, { exceptions }), now)
+    })
+}
+
+function expandSeries(series: ICAL.Event, now: Date): TrainexEvent[] {
+  const horizon = now.getTime() + HORIZON_DAYS * 24 * 60 * 60 * 1000
+  const events: TrainexEvent[] = []
+  const dates = series.iterator()
+  for (let i = 0; i < MAX_OCCURRENCES; i++) {
+    const date = dates.next()
+    if (!date || date.toJSDate().getTime() > horizon) break
+    const { item, startDate, endDate } = series.getOccurrenceDetails(date)
+    events.push(toTrainexEvent(item, startDate, endDate))
+  }
   return events
 }
 
-function computeEndFromDuration(startIso: string, duration: string | undefined): string | null {
-  if (!duration) return null
-  const ms = parseIcsDurationToMs(duration)
-  if (ms === null) return null
-  const start = new Date(startIso)
-  if (Number.isNaN(start.getTime())) return null
-  return new Date(start.getTime() + ms).toISOString()
-}
+function toTrainexEvent(event: ICAL.Event, start: ICAL.Time, end: ICAL.Time): TrainexEvent {
+  const { component } = event
+  const text = (name: string): string | undefined =>
+    String(component.getFirstPropertyValue(name) ?? '').trim() || undefined
+  const tzid = (name: string): string | undefined =>
+    component.getFirstProperty(name)?.getFirstParameter('tzid')
+  const categories = component
+    .getAllProperties('categories')
+    .flatMap((property) => property.getValues().map((value) => String(value).trim()))
+    .filter(Boolean)
 
-function parseIcsDurationToMs(duration: string): number | null {
-  const d = duration.trim().toUpperCase()
-  if (!d.startsWith('P')) return null
-
-  const re = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/
-  const m = d.match(re)
-  if (!m) return null
-
-  const days = m[1] ? Number(m[1]) : 0
-  const hours = m[2] ? Number(m[2]) : 0
-  const minutes = m[3] ? Number(m[3]) : 0
-  const seconds = m[4] ? Number(m[4]) : 0
-
-  if ([days, hours, minutes, seconds].some((n) => Number.isNaN(n))) return null
-  return (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000
-}
-
-function unfoldIcsLines(input: string): string {
-  const normalized = input.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
-  return normalized.replace(/\n[ \t]/g, '')
-}
-
-function splitIcsLine(line: string): { key: string | null; value: string } {
-  const idx = line.indexOf(':')
-  if (idx === -1) return { key: null, value: '' }
-
-  const left = line.slice(0, idx)
-  const value = line.slice(idx + 1)
-
-  const key = left.split(';')[0]?.trim() ?? null
-  return { key, value: unescapeIcsText(value) }
-}
-
-function unescapeIcsText(value: string): string {
-  return value
-    .replace(/\\n/gi, '\n')
-    .replace(/\\,/g, ',')
-    .replace(/\\;/g, ';')
-    .replace(/\\\\/g, '\\')
-}
-
-function icsDateToIso(dt: string): string {
-  const zulu = dt.endsWith('Z')
-  const raw = zulu ? dt.slice(0, -1) : dt
-
-  if (/^\d{8}$/.test(raw)) {
-    const y = raw.slice(0, 4)
-    const m = raw.slice(4, 6)
-    const d = raw.slice(6, 8)
-    return new Date(Number(y), Number(m) - 1, Number(d), 0, 0, 0).toISOString()
+  return {
+    id: '',
+    summary: text('summary') ?? '',
+    start: toIso(start, tzid('dtstart')),
+    end: toIso(end, tzid('dtend') ?? tzid('dtstart')),
+    location: text('location'),
+    description: text('description'),
+    ...(categories.length > 0 ? { categories } : {}),
+    ...(text('status')?.toUpperCase() === 'CANCELLED' ? { cancelled: true } : {})
   }
+}
 
-  if (/^\d{8}T\d{6}$/.test(raw)) {
-    const y = Number(raw.slice(0, 4))
-    const m = Number(raw.slice(4, 6))
-    const d = Number(raw.slice(6, 8))
-    const hh = Number(raw.slice(9, 11))
-    const mm = Number(raw.slice(11, 13))
-    const ss = Number(raw.slice(13, 15))
-
-    const date = zulu
-      ? new Date(Date.UTC(y, m - 1, d, hh, mm, ss))
-      : new Date(y, m - 1, d, hh, mm, ss)
-
-    return date.toISOString()
+function toIso(time: ICAL.Time, tzid: string | undefined): string {
+  // ical.js knows UTC and the zones described in the file; other zones only have a name
+  if (tzid && !time.isDate && time.zone === ICAL.Timezone.localTimezone) {
+    const wall = Date.UTC(time.year, time.month - 1, time.day, time.hour, time.minute, time.second)
+    const utc = wallTimeToUtc(wall, tzid)
+    if (utc !== null) return new Date(utc).toISOString()
   }
+  return time.toJSDate().toISOString()
+}
 
-  return dt
+/** Null for names the system does not know; those times are read as local time. */
+function wallTimeToUtc(wall: number, timeZone: string): number | null {
+  try {
+    const format = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric'
+    })
+    const offset = (utc: number): number => {
+      const parts = Object.fromEntries(
+        format.formatToParts(utc).map((part) => [part.type, Number(part.value)])
+      )
+      const { year, month, day, hour, minute, second } = parts
+      return Date.UTC(year, month - 1, day, hour, minute, second) - utc
+    }
+    // The second step corrects times close to a clock change
+    return wall - offset(wall - offset(wall))
+  } catch {
+    return null
+  }
+}
+
+/** Stable across refreshes; identical events are told apart by their position. */
+function withUniqueIds(events: TrainexEvent[]): TrainexEvent[] {
+  const seen = new Map<string, number>()
+  return events.map((event) => {
+    const base = makeId(event.summary, event.start, event.end, event.location ?? '')
+    const count = (seen.get(base) ?? 0) + 1
+    seen.set(base, count)
+    return { ...event, id: count === 1 ? base : `${base}_${count}` }
+  })
 }
 
 function makeId(summary: string, startIso: string, endIso: string, location: string): string {

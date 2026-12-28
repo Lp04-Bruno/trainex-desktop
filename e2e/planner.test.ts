@@ -65,7 +65,7 @@ test('opens on today, browses across a free day and shows the saved plan after a
     'BEGIN:VCALENDAR',
     ...event(yesterday.ics, 'Rechnungswesen', 'Raum 112'),
     ...event(today.ics, 'Qualitätsprüfung', 'Raum 204'),
-    ...event(later.ics, 'Datenbanken', 'Labor 1'),
+    ...event(later.ics, 'Datenbanken', 'Labor 1').toSpliced(-1, 0, 'STATUS:CANCELLED'),
     'END:VCALENDAR'
   ]
   fs.writeFileSync(file, iconv.encode(lines.join('\r\n'), 'win1252'))
@@ -88,6 +88,7 @@ test('opens on today, browses across a free day and shows the saved plan after a
   await page.getByRole('button', { name: '→' }).click()
   await expect(agenda).toContainText(later.label)
   await expect(agenda).toContainText('Datenbanken')
+  await expect(agenda).toContainText('Abgesagt')
 
   await first.close()
   page = await (await start()).firstWindow()
