@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import iconv from 'iconv-lite'
+import type { Page } from 'playwright/test'
 import { expect, mainScript, test } from './testApp'
 
 function inDays(days: number): { ics: string; label: string } {
@@ -86,6 +87,28 @@ test('a second start brings the open window back instead of opening another one'
       )
     )
     .toEqual(['open'])
+})
+
+test('the chosen theme applies at once and after a restart, with the built-in font', async ({
+  start
+}) => {
+  const background = (page: Page): Promise<string> =>
+    page.evaluate(`getComputedStyle(document.body).backgroundColor`)
+  const [white, navy] = ['rgb(255, 255, 255)', 'rgb(15, 26, 38)']
+
+  let app = await start()
+  let page = await app.firstWindow()
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByRole('radio', { name: 'Hell' }).click()
+  await expect.poll(() => background(page)).toBe(white)
+  await page.getByRole('radio', { name: 'Dunkel' }).click()
+  await expect.poll(() => background(page)).toBe(navy)
+  expect(await page.evaluate(`document.fonts.load('600 14px Inter').then((f) => f.length)`)).toBe(1)
+  await app.close()
+
+  app = await start()
+  page = await app.firstWindow()
+  await expect.poll(() => background(page)).toBe(navy)
 })
 
 test('invalid requests and dropped files do not get through', async ({ start, dir }) => {

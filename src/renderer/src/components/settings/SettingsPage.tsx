@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react'
 import { exportEvents, useSchedule } from '../../stores/schedule'
+import { setTheme, useSettings } from '../../stores/settings'
 import { setSyncDate, useSync } from '../../stores/sync'
+import { Segments } from '../Segments'
 import { LocalData } from './LocalData'
 import { LoginForm } from './LoginForm'
 
@@ -15,6 +17,9 @@ export function SettingsPage(): ReactElement {
 
         <Section title="Login & Sync">
           <LoginForm />
+        </Section>
+        <Section title="Design">
+          <ThemeChoice />
         </Section>
         <Section title="Export">
           <Export />
@@ -44,6 +49,21 @@ function Section({ title, children }: { title: string; children: ReactNode }): R
     <div className="settings__section">
       <div className="settings__sectionTitle">{title}</div>
       {children}
+    </div>
+  )
+}
+
+const THEMES = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Hell' },
+  { value: 'dark', label: 'Dunkel' }
+] as const
+
+function ThemeChoice(): ReactElement {
+  const theme = useSettings((s) => s.theme)
+  return (
+    <div>
+      <Segments label="Design" value={theme} options={THEMES} onChange={setTheme} />
     </div>
   )
 }

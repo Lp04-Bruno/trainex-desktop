@@ -1,0 +1,60 @@
+.settings {
+  flex: 1;
+  padding: var(--gap-l);
+  overflow: auto;
+}
+
+.settings__panel {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.settings__title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.settings__subtitle,
+.settings__hint {
+  color: var(--text-muted);
+}
+
+.settings__hint {
+  font-size: 13px;
+}
+
+.settings__hint--warn,
+.settings__hint--dirty {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.settings__section {
+  display: grid;
+  gap: var(--gap-s);
+  margin-top: var(--gap-l);
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.settings__sectionTitle {
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings__grid {
+  display: grid;
+  gap: 10px;
+}
+
+.settings__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings__checkbox {
+  display: flex;
+  gap: 10px;
+}

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, nativeTheme, shell } from 'electron'
 import { z } from 'zod'
 import { join } from 'path'
 import fs from 'fs'
@@ -6,7 +6,13 @@ import { createHash } from 'crypto'
 import { syncTrainexIcs } from './trainexSync'
 import { createSyncLogger } from './syncLogger'
 import { decodeIcsText } from './icsEncoding'
-import { exportFileSchema, settingsInputSchema, syncDateSchema, syncLoginSchema } from './ipcInput'
+import {
+  exportFileSchema,
+  settingsInputSchema,
+  syncDateSchema,
+  syncLoginSchema,
+  themeSchema
+} from './ipcInput'
 import type {
   ExportOutcome,
   SavedSchedule,
@@ -228,6 +234,8 @@ function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1100,
     height: 700,
+    // The --page colour, seen until the page is drawn
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1a26' : '#ffffff',
     ...(process.platform !== 'darwin'
       ? {
           autoHideMenuBar: true
@@ -271,6 +279,7 @@ app.whenReady().then(() => {
   // Up to 0.1.4 the sync kept a browser profile of its own there
   fs.rm(join(app.getPath('userData'), 'playwright'), { recursive: true, force: true }, () => {})
   settings = loadSettings()
+  nativeTheme.themeSource = settings.theme ?? 'system'
   if (settings.loginRejected) setSyncProblem(REJECTED)
   // Up to 0.1.4 every sync left this copy behind
   if (!settings.troubleshooting) fs.rmSync(getDebugCopyPath(), { force: true })
@@ -364,6 +373,7 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
 
   dataGeneration++
   settings = emptySettings()
+  nativeTheme.themeSource = 'system'
   startOrStopAutoRefresh()
   lastVerifiedCredentialsHash = null
   nextAutoRefreshAtMs = 0
@@ -377,6 +387,13 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
   // After the answer has reached the page: start over like a new installation
   setImmediate(() => contents.reload())
   return true
+})
+
+handle('theme:set', themeSchema, async (theme): Promise<void> => {
+  settings = { ...settings, theme }
+  saveSettings(settings)
+  // Reaches the page as prefers-color-scheme and also covers title bar and dialogs
+  nativeTheme.themeSource = theme
 })
 
 handle('troubleshooting:set', z.boolean(), async (enabled): Promise<void> => {

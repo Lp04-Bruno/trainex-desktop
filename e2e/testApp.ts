@@ -34,7 +34,12 @@ export const test = base.extend<Fixtures>({
     const output: string[] = []
 
     await provide(async (env = {}) => {
-      app = await _electron.launch({ args: [mainScript], env: { ...testEnv, ...env } })
+      app = await _electron.launch({
+        args: [mainScript],
+        env: { ...testEnv, ...env },
+        // Otherwise Playwright pretends that every page is light
+        colorScheme: null
+      })
       app.process().stdout?.on('data', (d) => output.push(String(d)))
       app.process().stderr?.on('data', (d) => output.push(String(d)))
       app.on('console', (m) => output.push(`[${m.type()}] ${m.text()}\n`))

@@ -15,12 +15,16 @@ export type SyncResultEvent = SyncOutcome & { source: SyncSource }
 
 export type SavedSchedule = { text: string; savedAt: number }
 
+/** 'system' follows the Windows setting */
+export type Theme = 'system' | 'light' | 'dark'
+
 export type SettingsView = {
   username: string
   hasSavedPassword: boolean
   autoRefreshEnabled: boolean
   canEncrypt: boolean
   troubleshooting: boolean
+  theme: Theme
 }
 export type SettingsInput = {
   username: string
@@ -42,6 +46,7 @@ export type TrainexApi = {
   clearAllData: () => Promise<boolean>
   /** While on, the last schedule from TraiNex is also kept next to the log. */
   setTroubleshooting: (enabled: boolean) => Promise<void>
+  setTheme: (theme: Theme) => Promise<void>
   syncTrainexIcs: (login: SyncLogin) => Promise<SyncOutcome>
   syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
   onSyncStatus: (callback: (text: string) => void) => () => void

@@ -13,6 +13,7 @@ const api: TrainexApi = {
   clearCache: () => ipcRenderer.invoke('clear-cache'),
   clearAllData: () => ipcRenderer.invoke('clear-all-data'),
   setTroubleshooting: (enabled) => ipcRenderer.invoke('troubleshooting:set', enabled),
+  setTheme: (theme) => ipcRenderer.invoke('theme:set', theme),
   syncTrainexIcs: (login) => ipcRenderer.invoke('sync-trainex-ics', login),
   syncTrainexIcsSaved: (date) => ipcRenderer.invoke('sync-trainex-ics-saved', date),
   onSyncStatus: (callback) =>

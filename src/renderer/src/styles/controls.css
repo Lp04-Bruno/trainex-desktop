@@ -1,0 +1,143 @@
+/* Buttons: filled for the main action of an area, .btn--ghost for everything else */
+.btn {
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--fill);
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  border-color: var(--fill-hover);
+  background: var(--fill-hover);
+}
+
+.btn--ghost {
+  border-color: var(--line);
+  background: var(--page);
+  color: var(--text);
+}
+
+.btn--ghost:hover {
+  border-color: var(--text-muted);
+  background: var(--surface);
+}
+
+.btn:disabled {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.input {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--fill);
+}
+
+/* A choice between a few options, all visible */
+.segments {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
+.segments__item {
+  min-height: 34px;
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segments__item:hover {
+  color: var(--text);
+}
+
+.segments__item[data-state='on'] {
+  border-color: var(--text-muted);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pill--live {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+
+.pill--tiny {
+  padding: 1px 8px;
+}
+
+.toast {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  z-index: 10;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: var(--gap) 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  opacity: 0;
+  transform: translateX(120%);
+  transition:
+    transform 200ms ease,
+    opacity 200ms ease;
+}
+
+.toast--show {
+  opacity: 1;
+  transform: none;
+}
+
+.toast--error {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.toast--success {
+  border-color: var(--success);
+  background: var(--success-soft);
+}

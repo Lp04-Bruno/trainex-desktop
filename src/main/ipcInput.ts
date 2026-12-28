@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { ExportFile, SettingsInput, SyncDate, SyncLogin } from '../shared/api'
+import type { ExportFile, SettingsInput, SyncDate, SyncLogin, Theme } from '../shared/api'
 
 const username = z.string().max(200)
 const password = z.string().min(1).max(500)
@@ -24,6 +24,8 @@ export const settingsInputSchema: z.ZodType<SettingsInput> = z.strictObject({
   password: password.optional(),
   autoRefreshEnabled: z.boolean()
 })
+
+export const themeSchema: z.ZodType<Theme> = z.enum(['system', 'light', 'dark'])
 
 export const exportFileSchema: z.ZodType<ExportFile> = z.strictObject({
   format: z.enum(['json', 'csv']),

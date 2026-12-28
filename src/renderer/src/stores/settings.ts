@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SettingsView } from '../../../shared/api'
+import type { SettingsView, Theme } from '../../../shared/api'
 import { setStatus } from './schedule'
 import { showToast } from './toast'
 
@@ -10,6 +10,7 @@ type SettingsState = {
   saved: Saved | null
   canEncrypt: boolean
   troubleshooting: boolean
+  theme: Theme
   // The form. It is only stored with saveSettings().
   username: string
   password: string
@@ -25,6 +26,7 @@ export const useSettings = create<SettingsState>(() => ({
   saved: null,
   canEncrypt: false,
   troubleshooting: false,
+  theme: 'system',
   username: '',
   password: '',
   passwordEdited: false,
@@ -61,7 +63,7 @@ export async function loadSettings(): Promise<void> {
   try {
     const view = await window.api.getSettings()
     takeOver(view)
-    useSettings.setState({ troubleshooting: view.troubleshooting })
+    useSettings.setState({ troubleshooting: view.troubleshooting, theme: view.theme })
     if (view.username) useSettings.setState({ username: view.username })
   } catch {
     /* the form starts empty */
@@ -146,6 +148,11 @@ export function discardChanges(): void {
 export async function setTroubleshooting(troubleshooting: boolean): Promise<void> {
   useSettings.setState({ troubleshooting })
   await window.api.setTroubleshooting(troubleshooting)
+}
+
+export async function setTheme(theme: Theme): Promise<void> {
+  useSettings.setState({ theme })
+  await window.api.setTheme(theme)
 }
 
 export async function showLog(): Promise<void> {

@@ -114,8 +114,7 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   await page.getByLabel(/verschlüsselt speichern/).check()
   await page.getByLabel(/Automatisch aktualisieren/).check()
-  // By keyboard, since the button pulses and never holds still for a click
-  await page.getByRole('button', { name: 'Einstellungen speichern' }).press('Enter')
+  await page.getByRole('button', { name: 'Einstellungen speichern' }).click()
   await expect(page.getByRole('alert')).toContainText('Einstellungen gespeichert')
   await app.close()
 

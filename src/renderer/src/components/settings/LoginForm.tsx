@@ -75,11 +75,7 @@ export function LoginForm(): ReactElement {
         Passwort wird nicht gespeichert – außer du aktivierst verschlüsseltes Speichern.
       </div>
       <div className="settings__row">
-        <button
-          className={dirty ? 'btn btn--ghost btn--attention' : 'btn btn--ghost'}
-          onClick={saveSettings}
-          disabled={busy}
-        >
+        <button className={dirty ? 'btn' : 'btn btn--ghost'} onClick={saveSettings} disabled={busy}>
           Einstellungen speichern
         </button>
         <button className="btn btn--ghost" onClick={discardChanges} disabled={busy || !dirty}>

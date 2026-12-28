@@ -1,7 +1,8 @@
 import { app, safeStorage } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
-import type { SettingsView } from '../shared/api'
+import type { SettingsView, Theme } from '../shared/api'
+import { themeSchema } from './ipcInput'
 
 export type AppSettings = {
   version: 1
@@ -11,6 +12,7 @@ export type AppSettings = {
   troubleshooting?: boolean
   /** TraiNex refused the saved password; it is not tried again on its own. */
   loginRejected?: boolean
+  theme?: Theme
 }
 
 export const emptySettings = (): AppSettings => ({
@@ -49,7 +51,8 @@ export function loadSettings(): AppSettings {
           : undefined,
       autoRefreshEnabled: Boolean(parsed.autoRefreshEnabled),
       troubleshooting: Boolean(parsed.troubleshooting),
-      loginRejected: Boolean(parsed.loginRejected)
+      loginRejected: Boolean(parsed.loginRejected),
+      theme: themeSchema.safeParse(parsed.theme).data
     }
   } catch {
     return emptySettings()
@@ -71,7 +74,8 @@ export async function toPublicSettings(settings: AppSettings): Promise<SettingsV
     hasSavedPassword: Boolean(settings.encryptedPasswordBase64),
     autoRefreshEnabled: settings.autoRefreshEnabled,
     canEncrypt: await canUseEncryption(),
-    troubleshooting: Boolean(settings.troubleshooting)
+    troubleshooting: Boolean(settings.troubleshooting),
+    theme: settings.theme ?? 'system'
   }
 }
 

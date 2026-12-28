@@ -1,0 +1,36 @@
+/*
+ * Every colour, radius and distance of the app. light-dark() follows the theme, which the main
+ * process sets for the whole app (nativeTheme), so nothing here has to be switched by script.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces, from the window up */
+  --page: light-dark(#ffffff, #0f1a26);
+  --surface: light-dark(#f3f5f7, #172534);
+  --line: light-dark(#dce1e6, #2c3f52);
+
+  --text: light-dark(#18222c, #e8edf2);
+  --text-muted: light-dark(#56626e, #aab5c0);
+
+  /* PHWT blue: fills carry white text, the accent is for text, frames and focus */
+  --fill: light-dark(#0f2d4a, #1f5f9c);
+  --fill-hover: light-dark(#1b4268, #2a6fb0);
+  --on-fill: #ffffff;
+  --accent: light-dark(#0b5fa5, #8cc4f5);
+  --accent-soft: light-dark(#e1eefa, #17324c);
+
+  --danger: light-dark(#b3261e, #ff9d94);
+  --danger-soft: light-dark(#fdeceb, #46201f);
+  --success: light-dark(#0a5f5a, #86d9d2);
+  --success-soft: light-dark(#d9f0ee, #113d3a);
+
+  --shadow: 0 6px 18px light-dark(rgb(16 32 47 / 18%), rgb(0 0 0 / 45%));
+
+  --radius: 12px;
+  --radius-small: 8px;
+
+  --gap-s: 6px;
+  --gap: 12px;
+  --gap-l: 20px;
+}
