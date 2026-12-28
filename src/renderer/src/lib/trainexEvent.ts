@@ -40,26 +40,6 @@ export function lecturerOf(description: string | undefined): string | null {
   return flat?.match(/\/([^/]+?) ab \d{1,2}:\d{2}/i)?.[1].trim() || null
 }
 
-export function hasTrainexCheckNote(description: string | undefined): boolean {
-  if (!description) return false
-  return /Aktuelle\s+Termine\s+immer\s+im\s+TraiNex\s+prüfen\.?/i.test(description)
-}
-
-export function kindLabelFromEvent(ev: Pick<TrainexEvent, 'summary' | 'categories'>): {
-  noun: 'Termin' | 'Vorlesung'
-  nextPrefix: string
-} {
-  const summary = (ev.summary ?? '').toLowerCase()
-  const cats = (ev.categories ?? []).map((c) => c.toLowerCase())
-  const isVorlesung =
-    cats.some((c) => c.includes('vorlesung')) ||
-    summary.includes('vorlesung') ||
-    /\bvl\b/.test(summary)
-
-  if (isVorlesung) return { noun: 'Vorlesung', nextPrefix: 'Nächste Vorlesung' }
-  return { noun: 'Termin', nextPrefix: 'Nächster Termin' }
-}
-
 export function formatTermineCount(count: number): string {
   return count === 1 ? '1 Termin' : `${count} Termine`
 }

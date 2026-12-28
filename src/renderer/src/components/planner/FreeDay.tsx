@@ -1,0 +1,38 @@
+import type { ReactElement } from 'react'
+import { dayKeyFromIso, formatDayAndMonth, formatDayTitle, formatTime } from '../../lib/date'
+import { nextLessonAfter } from '../../lib/schedule'
+import { useNow } from '../../stores/clock'
+import { selectDay, useSchedule } from '../../stores/schedule'
+
+/** Says when it goes on, and leads there. */
+export function FreeDay({ dayKey }: { dayKey: string }): ReactElement {
+  const days = useSchedule((s) => s.days)
+  const now = useNow()
+  const next = nextLessonAfter(days, dayKey)
+
+  return (
+    <div className="empty">
+      <b>Keine Termine</b>
+      {next ? (
+        <>
+          <div>
+            Weiter geht es am {formatDayTitle(new Date(next.start), new Date(now))}, um{' '}
+            {formatTime(next.start)} Uhr mit {next.subject}
+            {next.room && (
+              <>
+                {' '}
+                in <b>{next.room.number}</b>
+              </>
+            )}
+            .
+          </div>
+          <button className="btn btn--ghost" onClick={() => selectDay(dayKeyFromIso(next.start))}>
+            Zum {formatDayAndMonth(new Date(next.start))}
+          </button>
+        </>
+      ) : (
+        <div>Danach ist kein weiterer Termin geladen.</div>
+      )}
+    </div>
+  )
+}

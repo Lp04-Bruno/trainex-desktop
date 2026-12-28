@@ -37,6 +37,11 @@ export function formatDayTitle(date: Date, now: Date): string {
   })
 }
 
+/** "28. Dezember" */
+export function formatDayAndMonth(date: Date): string {
+  return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+}
+
 /** "Mo., 28.12." */
 export function formatDayShort(date: Date): string {
   return date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })
@@ -86,28 +91,9 @@ export function formatAge(savedAtMs: number, now: Date): { long: string; short: 
   return { long, short: long.replace(/, \d\d:\d\d$/, '') }
 }
 
-function minutesCeil(diffMs: number): number {
-  return Math.max(0, Math.ceil(diffMs / 60_000))
-}
-
-export function formatRelativeInGerman(diffMs: number): string {
-  const totalMin = minutesCeil(diffMs)
-  if (totalMin <= 0) return 'jetzt'
-
-  if (totalMin < 60) {
-    return totalMin === 1 ? 'in 1 min' : `in ${totalMin} min`
-  }
-
-  const hours = Math.floor(totalMin / 60)
-  const mins = totalMin % 60
-
-  if (hours < 24) {
-    if (hours < 6 && mins !== 0) {
-      return `in ${hours} h ${mins} min`
-    }
-    return hours === 1 ? 'in 1 h' : `in ${hours} h`
-  }
-
-  const days = Math.ceil(totalMin / (60 * 24))
-  return days === 1 ? 'in 1 Tag' : `in ${days} Tagen`
+/** "50 min", "1 h 15 min", "2 h", rounded up to full minutes. */
+export function formatDuration(ms: number): string {
+  const total = Math.max(1, Math.ceil(ms / 60_000))
+  const [hours, minutes] = [Math.floor(total / 60), total % 60]
+  return [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ')
 }

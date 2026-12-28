@@ -21,7 +21,7 @@ test('opens on today, browses across a free day and shows the saved plan after a
   start,
   dir
 }) => {
-  const [yesterday, today, free, later] = [inDays(-1), inDays(0), inDays(1), inDays(2)]
+  const [yesterday, today, free, off, later] = [-1, 0, 1, 2, 3].map(inDays)
   const file = path.join(dir, 'stundenplan.ics')
   const event = (day: string, title: string, room: string): string[] => [
     'BEGIN:VEVENT',
@@ -34,7 +34,8 @@ test('opens on today, browses across a free day and shows the saved plan after a
     'BEGIN:VCALENDAR',
     ...event(yesterday.ics, 'Rechnungswesen', 'Raum 112'),
     ...event(today.ics, 'Qualitätsprüfung', 'Raum 204'),
-    ...event(later.ics, 'Datenbanken', 'Labor 1').toSpliced(-1, 0, 'STATUS:CANCELLED'),
+    ...event(off.ics, 'Datenbanken', 'Labor 1').toSpliced(-1, 0, 'STATUS:CANCELLED'),
+    ...event(later.ics, 'Statistik', 'Raum 9'),
     'END:VCALENDAR'
   ]
   fs.writeFileSync(file, iconv.encode(lines.join('\r\n'), 'win1252'))
@@ -54,9 +55,14 @@ test('opens on today, browses across a free day and shows the saved plan after a
 
   await page.getByRole('button', { name: 'Nächster Tag' }).click()
   await expect(title).toContainText(free.label)
+  // Leads on to the next lesson that takes place, past the cancelled one
   await expect(agenda).toContainText('Keine Termine')
-  await page.getByRole('button', { name: 'Nächster Tag' }).click()
+  await expect(agenda).toContainText('um 08:15 Uhr mit Statistik in Raum 9')
+  await page.getByRole('button', { name: `Zum ${later.label}` }).click()
   await expect(title).toContainText(later.label)
+  await expect(agenda).toContainText('Statistik')
+  await page.getByRole('button', { name: 'Vorheriger Tag' }).click()
+  await expect(title).toContainText(off.label)
   await expect(agenda).toContainText('Datenbanken')
   await expect(agenda).toContainText('Abgesagt')
   await page.getByRole('button', { name: 'Heute', exact: true }).click()

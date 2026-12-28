@@ -1,47 +1,44 @@
-import type { ReactElement } from 'react'
+import { Fragment, type ReactElement } from 'react'
+import { dayKeyFromDate, formatDuration } from '../../lib/date'
 import type { Lesson } from '../../lib/lessons'
-import { timelineOf } from '../../lib/schedule'
-import { hasTrainexCheckNote } from '../../lib/trainexEvent'
+import { pauseBefore, stateOf } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
+import { FreeDay } from './FreeDay'
 import { LessonCard } from './LessonCard'
 import { LoginNotice } from './LoginNotice'
 
 type Props = { dayKey: string | null; lessons: Lesson[] }
 
 export function Agenda({ dayKey, lessons }: Props): ReactElement {
-  const timeline = timelineOf(lessons, useNow())
-
   return (
     <section className="agenda">
       <LoginNotice />
-
-      {lessons.length > 0 && (
-        <div className="agenda__header">
-          {timeline.currentId && (
-            <span className="pill pill--live">{timeline.currentPillText}</span>
-          )}
-          {!timeline.currentId && timeline.nextId && (
-            <span className="pill">{timeline.nextPillText}</span>
-          )}
-          {lessons.some((l) => hasTrainexCheckNote(l.parts[0].description)) && (
-            <div className="agenda__hint">Aktuelle Termine immer in TraiNex prüfen.</div>
-          )}
-        </div>
-      )}
-
-      {lessons.length > 0 ? (
-        <div className="event-list" role="list">
-          {lessons.map((lesson) => (
-            <LessonCard
-              key={lesson.id}
-              lesson={lesson}
-              current={lesson.id === timeline.currentId}
-            />
-          ))}
-        </div>
-      ) : (
-        dayKey && <div className="empty">Keine Termine für diesen Tag.</div>
-      )}
+      {dayKey && lessons.length === 0 && <FreeDay dayKey={dayKey} />}
+      {dayKey && lessons.length > 0 && <Lessons dayKey={dayKey} lessons={lessons} />}
     </section>
+  )
+}
+
+function Lessons({ dayKey, lessons }: { dayKey: string; lessons: Lesson[] }): ReactElement {
+  const now = useNow()
+  // On other days there is nothing to tell apart
+  const isToday = dayKey === dayKeyFromDate(new Date(now))
+  const states = lessons.map((lesson) => (isToday ? stateOf(lesson, now) : 'later'))
+  const idle = !lessons.some((lesson, i) => states[i] === 'current' && !lesson.cancelled)
+  const next =
+    isToday && idle ? lessons.find((l, i) => states[i] === 'later' && !l.cancelled) : null
+
+  return (
+    <ul className="lessons">
+      {lessons.map((lesson, i) => {
+        const pause = pauseBefore(lessons, i)
+        return (
+          <Fragment key={lesson.id}>
+            {pause > 0 && <li className="lessons__pause">{formatDuration(pause)} Pause</li>}
+            <LessonCard lesson={lesson} state={lesson === next ? 'next' : states[i]} />
+          </Fragment>
+        )
+      })}
+    </ul>
   )
 }

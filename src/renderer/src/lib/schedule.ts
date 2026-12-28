@@ -1,6 +1,5 @@
-import { dateFromDayKey, dayKeyFromIso, formatRelativeInGerman } from './date'
+import { dateFromDayKey, dayKeyFromIso } from './date'
 import type { Lesson } from './lessons'
-import { kindLabelFromEvent } from './trainexEvent'
 
 export type DayBucket = {
   key: string
@@ -21,46 +20,26 @@ export function groupByDay(lessons: Lesson[]): DayBucket[] {
     .map(([key, list]) => ({ key, date: dateFromDayKey(key), lessons: list }))
 }
 
-export type Timeline = {
-  currentId: string | null
-  nextId: string | null
-  currentPillText: string
-  nextPillText: string
+export function stateOf(lesson: Lesson, nowMs: number): 'past' | 'current' | 'later' {
+  if (Date.parse(lesson.end) <= nowMs) return 'past'
+  return Date.parse(lesson.start) <= nowMs ? 'current' : 'later'
 }
 
-/** Which lesson of a day is running and which one is next. */
-export function timelineOf(lessons: Lesson[], nowMs: number): Timeline {
-  let current: Lesson | null = null
-  let next: Lesson | null = null
-  let nextStartMs = Number.POSITIVE_INFINITY
+const SHORTEST_PAUSE_MS = 30 * 60_000
 
-  for (const ev of lessons) {
-    if (ev.cancelled) continue
-    const startMs = new Date(ev.start).getTime()
-    const endMs = new Date(ev.end).getTime()
-    if (startMs <= nowMs && nowMs < endMs) {
-      current = ev
-    } else if (startMs > nowMs && startMs < nextStartMs) {
-      next = ev
-      nextStartMs = startMs
-    }
-  }
-
-  return {
-    currentId: current?.id ?? null,
-    nextId: next?.id ?? null,
-    currentPillText: current ? endsText(current, nowMs) : '',
-    nextPillText: next ? startsText(next, nowMs) : ''
-  }
+/** The free time before a lesson of a day, 0 if it is too short to mention. */
+export function pauseBefore(lessons: Lesson[], index: number): number {
+  if (index === 0) return 0
+  // Not only the one before: a longer lesson may run in parallel
+  const lastEnd = Math.max(...lessons.slice(0, index).map((lesson) => Date.parse(lesson.end)))
+  const pause = Date.parse(lessons[index].start) - lastEnd
+  return pause >= SHORTEST_PAUSE_MS ? pause : 0
 }
 
-function endsText(ev: Lesson, nowMs: number): string {
-  const rel = formatRelativeInGerman(new Date(ev.end).getTime() - nowMs)
-  return `${kindLabelFromEvent(ev.parts[0]).noun} endet ${rel}`
-}
-
-function startsText(ev: Lesson, nowMs: number): string {
-  const rel = formatRelativeInGerman(new Date(ev.start).getTime() - nowMs)
-  const { nextPrefix } = kindLabelFromEvent(ev.parts[0])
-  return rel === 'jetzt' ? `${nextPrefix} startet jetzt` : `${nextPrefix} ${rel}`
+/** The first lesson after a day that takes place. */
+export function nextLessonAfter(days: DayBucket[], dayKey: string): Lesson | undefined {
+  return days
+    .filter((day) => day.key > dayKey)
+    .flatMap((day) => day.lessons)
+    .find((lesson) => !lesson.cancelled)
 }

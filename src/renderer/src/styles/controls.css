@@ -154,11 +154,6 @@ input[type='checkbox'] {
   font-weight: 600;
 }
 
-.pill--live {
-  background: var(--fill);
-  color: var(--on-fill);
-}
-
 .pill--tiny {
   padding: 1px 8px;
 }

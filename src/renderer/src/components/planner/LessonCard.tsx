@@ -1,36 +1,77 @@
-import type { ReactElement } from 'react'
-import { formatTime } from '../../lib/date'
+import { useId, useState, type ReactElement } from 'react'
+import { formatDuration, formatTime } from '../../lib/date'
 import { breaksOf, type Lesson } from '../../lib/lessons'
 import { subjectKey } from '../../lib/subjectColors'
+import { useNow } from '../../stores/clock'
 import { useSchedule } from '../../stores/schedule'
+import { Icon } from '../Icon'
 
-type Props = { lesson: Lesson; current: boolean }
+type Props = { lesson: Lesson; state: 'past' | 'current' | 'next' | 'later' }
 
-export function LessonCard({ lesson, current }: Props): ReactElement {
+export function LessonCard({ lesson, state }: Props): ReactElement {
   const { subject, room, lecturer, start, end, cancelled } = lesson
+  const { description } = lesson.parts[0]
   const color = useSchedule((s) => s.colors[subjectKey(subject)])
-  const look = cancelled ? 'lesson--cancelled' : current ? 'lesson--current' : ''
+  const [open, setOpen] = useState(false)
+  const descriptionId = useId()
 
   return (
-    <div className={`lesson subject-${color} ${look}`} role="listitem">
+    <li className={`lesson subject-${color} lesson--${cancelled ? 'cancelled' : state}`}>
       <div className="lesson__time">
-        {formatTime(start)}–{formatTime(end)}
+        <b>{formatTime(start)}</b>
+        <span>{formatTime(end)}</span>
       </div>
-      <div>
-        <div className="lesson__subject">{subject}</div>
-        {cancelled && <div className="lesson__more">Abgesagt</div>}
+      <div className="lesson__body">
+        {description ? (
+          // The whole card can be clicked, see .lesson__toggle
+          <button
+            className="lesson__subject lesson__toggle"
+            aria-expanded={open}
+            aria-controls={descriptionId}
+            onClick={() => setOpen(!open)}
+          >
+            {subject}
+            <Icon name="down" />
+          </button>
+        ) : (
+          <div className="lesson__subject">{subject}</div>
+        )}
+        {cancelled && <div>Abgesagt</div>}
         {room && (
-          <div className="lesson__more">
+          <div className="lesson__room">
             <b>{room.number}</b> {room.building}
           </div>
         )}
-        {lecturer && <div className="lesson__more">{lecturer}</div>}
+        {lecturer && <div>{lecturer}</div>}
         {breaksOf(lesson).map((pause) => (
-          <div key={pause.start} className="lesson__more">
+          <div key={pause.start}>
             Pause {formatTime(pause.start)} bis {formatTime(pause.end)}
           </div>
         ))}
+        {!cancelled && state === 'current' && <Progress lesson={lesson} />}
+        {!cancelled && state === 'next' && <Countdown lesson={lesson} />}
+        <div id={descriptionId} className="lesson__description" hidden={!open}>
+          {description}
+        </div>
       </div>
-    </div>
+    </li>
   )
+}
+
+function Progress({ lesson }: { lesson: Lesson }): ReactElement {
+  const now = useNow()
+  const [start, end] = [Date.parse(lesson.start), Date.parse(lesson.end)]
+  return (
+    <>
+      <b>noch {formatDuration(end - now)}</b>
+      <div className="lesson__progress" aria-hidden="true">
+        <div style={{ width: `${((now - start) / (end - start)) * 100}%` }} />
+      </div>
+    </>
+  )
+}
+
+function Countdown({ lesson }: { lesson: Lesson }): ReactElement {
+  const now = useNow()
+  return <b>beginnt in {formatDuration(Date.parse(lesson.start) - now)}</b>
 }

@@ -3,8 +3,8 @@ import {
   addDays,
   dateFromDayKey,
   dayKeyFromDate,
-  formatRelativeInGerman,
   formatAge,
+  formatDuration,
   formatSavedAt,
   pickDayKey
 } from './date'
@@ -23,15 +23,12 @@ it.each([
 })
 
 it.each([
-  [0, 'jetzt'],
-  [30_000, 'in 1 min'],
-  [HOUR, 'in 1 h'],
-  [HOUR + 5 * MIN, 'in 1 h 5 min'],
-  [6 * HOUR + 5 * MIN, 'in 6 h'],
-  [24 * HOUR, 'in 1 Tag'],
-  [25 * HOUR, 'in 2 Tagen']
+  [20_000, '1 min'],
+  [50 * MIN, '50 min'],
+  [HOUR, '1 h'],
+  [HOUR + 14.2 * MIN, '1 h 15 min']
 ])('describes %i ms as "%s"', (ms, expected) => {
-  expect(formatRelativeInGerman(ms)).toBe(expected)
+  expect(formatDuration(ms)).toBe(expected)
 })
 
 // The day the app opens on
