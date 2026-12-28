@@ -27,6 +27,21 @@ export function formatDayLabel(date: Date): string {
   })
 }
 
+/** "Montag, 28. Dezember", with the year if it is not the current one. */
+export function formatDayTitle(date: Date, now: Date): string {
+  return date.toLocaleDateString('de-DE', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric'
+  })
+}
+
+/** "Mo., 28.12." */
+export function formatDayShort(date: Date): string {
+  return date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })
+}
+
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('de-DE', {
     hour: '2-digit',
@@ -62,12 +77,13 @@ export function formatSavedAt(savedAtMs: number, now: Date): string {
   const key = dayKeyFromDate(saved)
   if (key === dayKeyFromDate(now)) return `heute, ${time}`
   if (key === dayKeyFromDate(addDays(now, -1))) return `gestern, ${time}`
-  const day = saved.toLocaleDateString('de-DE', {
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit'
-  })
-  return `${day}, ${time}`
+  return `${formatDayShort(saved)}, ${time}`
+}
+
+/** The same for a button: today only the time, and without the time once space is short. */
+export function formatAge(savedAtMs: number, now: Date): { long: string; short: string } {
+  const long = formatSavedAt(savedAtMs, now).replace('heute, ', '')
+  return { long, short: long.replace(/, \d\d:\d\d$/, '') }
 }
 
 function minutesCeil(diffMs: number): number {

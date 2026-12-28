@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import type { SettingsView, Theme } from '../../../shared/api'
-import { setStatus } from './schedule'
 import { showToast } from './toast'
 
 type Saved = Pick<SettingsView, 'username' | 'hasSavedPassword' | 'autoRefreshEnabled'>
@@ -97,10 +96,7 @@ export const markVerified = (username: string, password: string): void =>
 
 export async function saveSettings(): Promise<void> {
   const s = useSettings.getState()
-  const refuse = (message: string): void => {
-    setStatus(message)
-    showToast('error', message)
-  }
+  const refuse = (message: string): void => showToast('error', message)
 
   if (s.savePassword && !s.canEncrypt) {
     return refuse('Verschlüsselung ist auf diesem System nicht verfügbar.')
@@ -111,7 +107,6 @@ export async function saveSettings(): Promise<void> {
     )
   }
 
-  setStatus('Einstellungen werden gespeichert…')
   try {
     const res = await window.api.setSettings({
       username: s.username,
@@ -123,7 +118,6 @@ export async function saveSettings(): Promise<void> {
 
     takeOver(res.settings)
     useSettings.setState({ password: '', passwordEdited: false })
-    setStatus('Einstellungen gespeichert.')
     showToast('success', 'Einstellungen gespeichert.')
   } catch (e) {
     console.error(e)

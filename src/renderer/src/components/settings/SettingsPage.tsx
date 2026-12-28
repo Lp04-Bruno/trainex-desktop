@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { exportEvents, useSchedule } from '../../stores/schedule'
+import { exportEvents, importFile, useSchedule } from '../../stores/schedule'
 import { setTheme, useSettings } from '../../stores/settings'
 import { setSyncDate, useSync } from '../../stores/sync'
 import { Segments } from '../Segments'
@@ -10,7 +10,6 @@ export function SettingsPage(): ReactElement {
   return (
     <main className="settings">
       <section className="settings__panel">
-        <div className="settings__title">Einstellungen</div>
         <div className="settings__subtitle">
           Melde dich an, um deinen Stundenplan direkt aus TraiNex zu laden.
         </div>
@@ -21,8 +20,8 @@ export function SettingsPage(): ReactElement {
         <Section title="Design">
           <ThemeChoice />
         </Section>
-        <Section title="Export">
-          <Export />
+        <Section title="Dateien">
+          <Files />
         </Section>
         <Section title="Datum">
           <SyncDateFields />
@@ -68,11 +67,15 @@ function ThemeChoice(): ReactElement {
   )
 }
 
-function Export(): ReactElement {
+function Files(): ReactElement {
   const empty = useSchedule((s) => s.events.length === 0)
+  const busy = useSync((s) => s.busy)
   return (
     <>
       <div className="settings__row">
+        <button className="btn btn--ghost" onClick={importFile} disabled={busy}>
+          ICS importieren
+        </button>
         <button
           className="btn btn--ghost"
           onClick={() => void exportEvents('json')}
@@ -88,7 +91,9 @@ function Export(): ReactElement {
           Export CSV
         </button>
       </div>
-      <div className="settings__hint">Exportiert die aktuell geladenen Termine.</div>
+      <div className="settings__hint">
+        Der Import ersetzt den angezeigten Stundenplan, der Export enthält alle geladenen Termine.
+      </div>
     </>
   )
 }

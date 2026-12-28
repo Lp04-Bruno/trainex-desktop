@@ -1,13 +1,16 @@
 import { create } from 'zustand'
 import type { SyncDate, SyncOutcome, SyncProblem } from '../../../shared/api'
-import { setStatus, showCalendar } from './schedule'
+import { formatTermineCount } from '../lib/trainexEvent'
+import { showCalendar, useSchedule } from './schedule'
 import { hasSavedPassword, markVerified, useSettings } from './settings'
 import { showToast } from './toast'
 
-export const RELOAD_COOLDOWN_MS = 5 * 60 * 1000
+const RELOAD_COOLDOWN_MS = 5 * 60 * 1000
 
 type SyncState = {
   busy: boolean
+  /** What a running sync is doing */
+  progress: string
   /** The month to load, chosen in the settings */
   date: SyncDate
   /** Why the saved login could not refresh the schedule the last time */
@@ -23,6 +26,7 @@ export function today(): SyncDate {
 
 export const useSync = create<SyncState>(() => ({
   busy: false,
+  progress: '',
   date: today(),
   problem: null,
   lastReloadAt: null,
@@ -36,10 +40,7 @@ export const setSyncDate = (change: Partial<SyncDate>): void =>
 export async function syncNow(): Promise<void> {
   const settings = useSettings.getState()
   const { username, password, saved } = settings
-  const refuse = (message: string): void => {
-    setStatus(message)
-    showToast('error', message)
-  }
+  const refuse = (message: string): void => showToast('error', message)
 
   if (!username) return refuse('Bitte Login eingeben.')
   const isSavedLogin = saved !== null && username.trim() === saved.username.trim()
@@ -49,7 +50,6 @@ export async function syncNow(): Promise<void> {
   if (!password && !hasSavedPassword(settings)) return refuse('Bitte Passwort eingeben.')
 
   const { date } = useSync.getState()
-  setStatus('Sync läuft…')
   await run('Sync fehlgeschlagen.', async () => {
     const res = password
       ? await window.api.syncTrainexIcs({ username, password, ...date })
@@ -58,7 +58,8 @@ export async function syncNow(): Promise<void> {
 
     showCalendar(res.icsText, 'sync')
     if (password) markVerified(username, password)
-    showToast('success', 'Stundenplan geladen. Du kannst ihn jetzt in der Startseite ansehen.')
+    const count = formatTermineCount(useSchedule.getState().events.length)
+    showToast('success', `Stundenplan geladen: ${count}.`)
     return res
   })
 }
@@ -70,11 +71,9 @@ export async function reload(): Promise<void> {
   const waitMs = lastReloadAt === null ? 0 : lastReloadAt + RELOAD_COOLDOWN_MS - now
   if (waitMs > 0) {
     const minutes = Math.ceil(waitMs / 60_000)
-    setStatus(`Bitte warte noch ${minutes} min, bevor du erneut neu lädst (5 Minuten Cooldown).`)
-    return
+    return showToast('info', `Gerade erst geladen. Neu laden geht wieder in ${minutes} min.`)
   }
 
-  setStatus('Stundenplan wird geladen…')
   await run('Aktualisierung fehlgeschlagen.', async () => {
     const res = await window.api.syncTrainexIcsSaved(date)
     if (!res.ok) return res
@@ -90,13 +89,9 @@ async function run(failure: string, work: () => Promise<SyncOutcome>): Promise<v
   useSync.setState({ busy: true })
   try {
     const res = await work()
-    if (!res.ok) {
-      setStatus(res.error)
-      showToast('error', res.error)
-    }
+    if (!res.ok) showToast('error', res.error)
   } catch (e) {
     console.error(e)
-    setStatus(`${failure} Siehe Konsole.`)
     showToast('error', failure)
   } finally {
     useSync.setState({ busy: false })

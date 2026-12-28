@@ -13,7 +13,8 @@ function inDays(days: number): { ics: string; label: string } {
   const [y, m, day] = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) =>
     String(n).padStart(2, '0')
   )
-  return { ics: `${y}${m}${day}`, label: `${day}.${m}.${y}` }
+  const label = d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+  return { ics: `${y}${m}${day}`, label }
 }
 
 test('opens on today, browses across a free day and shows the saved plan after a restart', async ({
@@ -46,23 +47,26 @@ test('opens on today, browses across a free day and shows the saved plan after a
   let page = await first.firstWindow()
   await page.getByRole('button', { name: 'ICS importieren' }).click()
   const agenda = page.locator('.agenda')
-  await expect(agenda).toContainText(today.label)
+  const title = page.getByRole('heading', { level: 1 })
+  await expect(title).toContainText(today.label)
   await expect(agenda).toContainText('Qualitätsprüfung')
   await expect(agenda).toContainText('Raum 204')
 
-  await page.getByRole('button', { name: '→' }).click()
-  await expect(agenda).toContainText(free.label)
+  await page.getByRole('button', { name: 'Nächster Tag' }).click()
+  await expect(title).toContainText(free.label)
   await expect(agenda).toContainText('Keine Termine')
-  await page.getByRole('button', { name: '→' }).click()
-  await expect(agenda).toContainText(later.label)
+  await page.getByRole('button', { name: 'Nächster Tag' }).click()
+  await expect(title).toContainText(later.label)
   await expect(agenda).toContainText('Datenbanken')
   await expect(agenda).toContainText('Abgesagt')
+  await page.getByRole('button', { name: 'Heute', exact: true }).click()
+  await expect(title).toContainText(today.label)
 
   await first.close()
   page = await (await start()).firstWindow()
-  await expect(page.locator('.agenda')).toContainText(today.label)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
-  await expect(page.locator('.status')).toContainText('Stand: heute')
+  await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
 })
 
 test('a second start brings the open window back instead of opening another one', async ({
@@ -139,3 +143,53 @@ test('invalid requests and dropped files do not get through', async ({ start, di
   })
   expect(shown).toEqual({ url: expect.stringContaining('/out/renderer/index.html'), agenda: true })
 })
+
+test('everything in the title bar stays clear of the window buttons, down to the smallest window', async ({
+  start,
+  testEnv
+}) => {
+  // The longest texts: a day in another year, a schedule from last week and a refused password
+  const profile = testEnv.TRAINEX_TEST_PROFILE
+  const old = new Date(Date.now() - 9 * 86_400_000)
+  const day = `${old.getFullYear() - 1}1231`
+  const cache = path.join(profile, 'cache', 'latest.ics')
+  fs.mkdirSync(path.dirname(cache), { recursive: true })
+  fs.writeFileSync(
+    cache,
+    `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Test\r\nDTSTART:${day}T081500\r\nDTEND:${day}T094500\r\nEND:VEVENT\r\nEND:VCALENDAR`
+  )
+  fs.utimesSync(cache, old, old)
+  fs.writeFileSync(
+    path.join(profile, 'settings.json'),
+    JSON.stringify({ version: 1, username: 'test', autoRefreshEnabled: false, loginRejected: true })
+  )
+
+  const app = await start()
+  const page = await app.firstWindow()
+  await expect(page.locator('.btn--danger')).toBeVisible()
+  for (const width of [1100, 861, 860, 100]) {
+    await app.evaluate(
+      ({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 500),
+      width
+    )
+    const expected = Math.max(width, 640)
+    await expect.poll(() => page.evaluate('innerWidth')).toBe(expected)
+    expect(await page.evaluate(TITLE_BAR_FAULTS), `${expected} pixels wide`).toEqual([])
+  }
+})
+
+/** Lists what is cut off, overlaps its neighbour or lies under the window buttons. */
+const TITLE_BAR_FAULTS = `(() => {
+  const free = navigator.windowControlsOverlay.getTitlebarAreaRect()
+  const items = [...document.querySelectorAll('.topbar h1, .topbar button')]
+  const faults = free.width > 0 && free.width < innerWidth ? [] : ['no window buttons']
+  let end = 0
+  for (const item of items) {
+    const { left, right, top, bottom } = item.getBoundingClientRect()
+    const name = item.textContent || item.ariaLabel
+    if (left < end || right > free.right || top < 0 || bottom > 48) faults.push(name)
+    if (item.scrollWidth > item.clientWidth) faults.push('cut off: ' + name)
+    end = right
+  }
+  return faults
+})()`

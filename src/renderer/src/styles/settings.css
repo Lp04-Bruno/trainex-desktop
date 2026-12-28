@@ -9,11 +9,6 @@
   margin: 0 auto;
 }
 
-.settings__title {
-  font-size: 20px;
-  font-weight: 600;
-}
-
 .settings__subtitle,
 .settings__hint {
   color: var(--text-muted);
@@ -57,4 +52,9 @@
 .settings__checkbox {
   display: flex;
   gap: 10px;
+}
+
+.sync__row {
+  display: flex;
+  gap: var(--gap-s);
 }

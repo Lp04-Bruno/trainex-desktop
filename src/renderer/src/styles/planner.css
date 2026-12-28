@@ -4,44 +4,56 @@
   height: 100vh;
 }
 
+/*
+ * The title bar of the window. Everything stands in one line from 640 pixels up; the window buttons
+ * lie on the right, Windows says how much room they take. Buttons must not move the window.
+ */
 .topbar {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--gap);
-  padding: var(--gap) var(--gap-l);
+  gap: 8px;
+  height: 48px;
+  padding: 0 calc(100vw - env(titlebar-area-width, 100vw) + 8px) 0 var(--gap-l);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+  white-space: nowrap;
+  user-select: none;
+  app-region: drag;
+}
+
+.topbar button {
+  flex: none;
+  app-region: no-drag;
 }
 
 .topbar__title {
-  min-width: 200px;
-}
-
-.topbar__h1 {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.topbar__sub {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.topbar__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--gap);
-}
-
-.status {
-  display: -webkit-box;
-  max-width: 360px;
+  min-width: 0;
+  margin: 0 4px 0 0;
   overflow: hidden;
-  color: var(--text-muted);
-  font-size: 13px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.topbar__end {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.narrow-only {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .wide-only {
+    display: none;
+  }
+
+  .narrow-only {
+    display: inline;
+  }
 }
 
 .planner {
@@ -49,6 +61,12 @@
   flex: 1;
   grid-template-columns: 270px minmax(0, 1fr);
   min-height: 0;
+}
+
+@media (max-width: 860px) {
+  .planner {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
 }
 
 .sidebar {
@@ -61,23 +79,6 @@
 .sidebar__header {
   padding: 14px var(--gap-l) 0;
   font-weight: 600;
-}
-
-.sync {
-  display: grid;
-  gap: var(--gap-s);
-  padding: var(--gap) var(--gap-l);
-  border-bottom: 1px solid var(--line);
-}
-
-.sync__row {
-  display: flex;
-  gap: var(--gap-s);
-}
-
-.sync__hint {
-  color: var(--text-muted);
-  font-size: 13px;
 }
 
 .day-list {
@@ -135,31 +136,15 @@
 
 .agenda__header {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--gap);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-s) var(--gap);
   padding: 14px var(--gap-l) 0;
-}
-
-.agenda__titleWrap {
-  display: grid;
-  gap: var(--gap-s);
-  justify-items: start;
-}
-
-.agenda__title {
-  font-size: 20px;
-  font-weight: 600;
 }
 
 .agenda__hint {
   color: var(--text-muted);
   font-size: 13px;
-}
-
-.agenda__nav {
-  display: flex;
-  gap: var(--gap-s);
 }
 
 .notice {
@@ -228,6 +213,8 @@
 }
 
 .empty {
+  display: grid;
+  gap: var(--gap);
   padding: 14px var(--gap-l);
   color: var(--text-muted);
 }

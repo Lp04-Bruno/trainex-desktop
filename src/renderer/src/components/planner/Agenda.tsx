@@ -1,12 +1,10 @@
 import type { ReactElement } from 'react'
-import { dateFromDayKey, formatDayLabel } from '../../lib/date'
 import type { TrainexEvent } from '../../lib/ics/parseIcs'
 import { timelineOf } from '../../lib/schedule'
 import { hasTrainexCheckNote } from '../../lib/trainexEvent'
 import { useNow } from '../../stores/clock'
-import { goRelativeDay } from '../../stores/schedule'
 import { EventCard } from './EventCard'
-import { SyncNotice } from './SyncNotice'
+import { LoginNotice } from './LoginNotice'
 
 type Props = { dayKey: string | null; events: TrainexEvent[] }
 
@@ -15,37 +13,21 @@ export function Agenda({ dayKey, events }: Props): ReactElement {
 
   return (
     <section className="agenda">
-      <div className="agenda__header">
-        <div className="agenda__titleWrap">
-          <div className="agenda__title">
-            {dayKey ? formatDayLabel(dateFromDayKey(dayKey)) : 'Agenda'}
-          </div>
+      <LoginNotice />
+
+      {events.length > 0 && (
+        <div className="agenda__header">
           {timeline.currentEventId && (
-            <div className="agenda__hint">
-              <span className="pill pill--live">{timeline.currentPillText}</span>
-            </div>
+            <span className="pill pill--live">{timeline.currentPillText}</span>
           )}
           {!timeline.currentEventId && timeline.nextEventId && (
-            <div className="agenda__hint">
-              <span className="pill pill--next">{timeline.nextPillText}</span>
-            </div>
+            <span className="pill">{timeline.nextPillText}</span>
           )}
           {events.some((ev) => hasTrainexCheckNote(ev.description)) && (
             <div className="agenda__hint">Aktuelle Termine immer in TraiNex prüfen.</div>
           )}
         </div>
-
-        <div className="agenda__nav">
-          <button className="btn btn--ghost" onClick={() => goRelativeDay(-1)} disabled={!dayKey}>
-            ←
-          </button>
-          <button className="btn btn--ghost" onClick={() => goRelativeDay(1)} disabled={!dayKey}>
-            →
-          </button>
-        </div>
-      </div>
-
-      <SyncNotice />
+      )}
 
       {events.length > 0 ? (
         <div className="event-list" role="list">
@@ -64,7 +46,7 @@ export function Agenda({ dayKey, events }: Props): ReactElement {
           ))}
         </div>
       ) : (
-        <div className="empty">Keine Termine für diesen Tag.</div>
+        dayKey && <div className="empty">Keine Termine für diesen Tag.</div>
       )}
     </section>
   )

@@ -4,6 +4,7 @@ import {
   dateFromDayKey,
   dayKeyFromDate,
   formatRelativeInGerman,
+  formatAge,
   formatSavedAt,
   pickDayKey
 } from './date'
@@ -47,4 +48,11 @@ it('names today and yesterday and gives older dates in full', () => {
   expect(formatSavedAt(new Date(2026, 11, 21, 8, 5).getTime(), now)).toBe('heute, 08:05')
   expect(formatSavedAt(new Date(2026, 11, 20, 23, 59).getTime(), now)).toBe('gestern, 23:59')
   expect(formatSavedAt(new Date(2026, 11, 19, 18, 5).getTime(), now)).toBe('Sa., 19.12., 18:05')
+
+  const ages = [21, 20, 19].map((day) => formatAge(new Date(2026, 11, day, 18, 5).getTime(), now))
+  expect(ages).toEqual([
+    { long: '18:05', short: '18:05' },
+    { long: 'gestern, 18:05', short: 'gestern' },
+    { long: 'Sa., 19.12., 18:05', short: 'Sa., 19.12.' }
+  ])
 })

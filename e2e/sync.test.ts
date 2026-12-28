@@ -118,18 +118,23 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await expect(page.getByRole('alert')).toContainText('Einstellungen gespeichert')
   await app.close()
 
-  // TraiNex is down when the app starts: the old schedule stays, with a notice
+  // TraiNex is down when the app starts: the old schedule stays, the button for it says why
   server.mode.maintenance = true
   app = await start(env)
   page = await app.firstWindow()
-  const notice = page.locator('.notice')
-  await expect(notice).toContainText('Wartung')
-  await expect(notice).toContainText('Stand von heute')
+  const age = page.locator('.btn--danger')
+  await expect(age).toContainText('Stand')
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
+  await expect(page.locator('.notice')).toBeHidden()
+  await age.click()
+  const reason = page.getByRole('dialog')
+  await expect(reason).toContainText('Wartung')
+  await expect(reason).toContainText('Stand von heute')
 
   server.mode.maintenance = false
-  await notice.getByRole('button', { name: 'Erneut versuchen' }).click()
-  await expect(notice).toBeHidden()
+  await reason.getByRole('button', { name: 'Jetzt versuchen' }).click()
+  await expect(age).toBeHidden()
+  await expect(page.getByRole('button', { name: /^Stand/ })).toBeVisible()
   await app.close()
 
   // The password was changed: asked once, then never again, not even after a restart

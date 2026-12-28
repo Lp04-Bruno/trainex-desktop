@@ -229,11 +229,25 @@ function keepOnOwnPage(contents: Electron.WebContents): void {
   })
 }
 
+/** The window buttons in the colours of the page, --surface and --text. */
+function windowButtons(): Electron.TitleBarOverlayOptions {
+  const [color, symbolColor] = nativeTheme.shouldUseDarkColors
+    ? ['#172534', '#e8edf2']
+    : ['#f3f5f7', '#18222c']
+  // One less than the bar of the page, whose bottom line goes on below the buttons
+  return { color, symbolColor, height: 47 }
+}
+
 function createWindow(): void {
   const iconPath = resolveWindowIconPath()
   mainWindow = new BrowserWindow({
     width: 1100,
     height: 700,
+    // Below that the title bar has no room for its buttons
+    minWidth: 640,
+    minHeight: 400,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: windowButtons(),
     // The --page colour, seen until the page is drawn
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1a26' : '#ffffff',
     ...(process.platform !== 'darwin'
@@ -289,6 +303,11 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+// Also when Windows changes its theme and the app follows it
+nativeTheme.on('updated', () => {
+  if (process.platform !== 'darwin') mainWindow?.setTitleBarOverlay(windowButtons())
 })
 
 app.on('window-all-closed', () => {

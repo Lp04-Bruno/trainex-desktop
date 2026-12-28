@@ -1,6 +1,6 @@
 import { dayKeyFromDate } from '../lib/date'
 import { useClock } from './clock'
-import { setStatus, showCalendar } from './schedule'
+import { showCalendar } from './schedule'
 import { loadSettings } from './settings'
 import { setSyncDate, today, useSync } from './sync'
 import { showToast } from './toast'
@@ -19,16 +19,14 @@ export function connect(): () => void {
       if (saved && !stopped) showCalendar(saved.text, 'cache', saved.savedAt)
     } catch (e) {
       console.error(e)
-      if (!stopped) setStatus('Gespeicherter Stundenplan konnte nicht gelesen werden.')
+      if (!stopped) showToast('error', 'Gespeicherter Stundenplan konnte nicht gelesen werden.')
     }
   }
   void showSaved()
 
   const stops = [
     window.api.onSyncProblem((problem) => useSync.setState({ problem })),
-    window.api.onSyncStatus((text) => {
-      if (useSync.getState().busy) setStatus(text)
-    }),
+    window.api.onSyncStatus((progress) => useSync.setState({ progress })),
     window.api.onSyncResult((result) => {
       if (!result.ok || result.source !== 'auto') return
       try {
@@ -36,7 +34,7 @@ export function connect(): () => void {
         useSync.setState({ lastAutoUpdateAt: new Date() })
       } catch (e) {
         console.error(e)
-        setStatus('Auto-Update: Fehler beim Parsen. Siehe Konsole.')
+        showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
       }
     })
   ]

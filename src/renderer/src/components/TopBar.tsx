@@ -1,48 +1,76 @@
 import type { ReactElement } from 'react'
-import { formatSavedAt } from '../lib/date'
+import { dateFromDayKey, formatDayShort, formatDayTitle } from '../lib/date'
 import { useNow } from '../stores/clock'
-import { importFile, useSchedule } from '../stores/schedule'
-import { useSync } from '../stores/sync'
+import { goRelativeDay, goToday, useSchedule } from '../stores/schedule'
 import { openPlanner, openSettings, useView } from '../stores/view'
+import { Icon } from './Icon'
+import { RefreshButton } from './RefreshButton'
 
+/** Stands in the title bar of the window, next to the window buttons that Windows draws. */
 export function TopBar(): ReactElement {
-  const busy = useSync((s) => s.busy)
   const inSettings = useView((s) => s.view === 'settings')
 
   return (
     <header className="topbar">
-      <div className="topbar__title">
-        <div className="topbar__h1">TraiNex Desktop</div>
-        <div className="topbar__sub">Dein Stundenplan aus TraiNex</div>
-      </div>
+      {inSettings ? (
+        <>
+          <button className="btn btn--ghost" onClick={openPlanner}>
+            <Icon name="left" />
+            Zum Plan
+          </button>
+          <h1 className="topbar__title">Einstellungen</h1>
+        </>
+      ) : (
+        <DayNavigation />
+      )}
 
-      <div className="topbar__actions">
-        <button className="btn btn--ghost" onClick={importFile} disabled={busy}>
-          ICS importieren
-        </button>
+      <div className="topbar__end">
+        <RefreshButton />
         <button
-          className={inSettings ? 'btn' : 'btn btn--ghost'}
+          className="btn btn--ghost btn--icon"
           onClick={inSettings ? openPlanner : openSettings}
+          aria-label="Einstellungen"
+          aria-pressed={inSettings}
+          title="Einstellungen"
         >
-          {inSettings ? 'Startseite' : 'Einstellungen'}
+          <Icon name="settings" />
         </button>
-        <Status />
       </div>
     </header>
   )
 }
 
-function Status(): ReactElement {
-  const status = useSchedule((s) => s.status)
-  const savedAt = useSchedule((s) => s.savedAt)
+function DayNavigation(): ReactElement {
+  const dayKey = useSchedule((s) => s.selectedDayKey)
   const now = useNow()
-  const text =
-    savedAt !== null && status.startsWith('Geladen:')
-      ? `${status}, Stand: ${formatSavedAt(savedAt, new Date(now))}`
-      : status
+  if (!dayKey) return <h1 className="topbar__title">TraiNex Desktop</h1>
+
+  const day = dateFromDayKey(dayKey)
   return (
-    <div className="status" title={text}>
-      {text}
-    </div>
+    <>
+      <h1 className="topbar__title">
+        <span className="wide-only">{formatDayTitle(day, new Date(now))}</span>
+        <span className="narrow-only">{formatDayShort(day)}</span>
+      </h1>
+      <button
+        className="btn btn--ghost btn--icon"
+        onClick={() => goRelativeDay(-1)}
+        aria-label="Vorheriger Tag"
+        title="Vorheriger Tag"
+      >
+        <Icon name="left" />
+      </button>
+      <button
+        className="btn btn--ghost btn--icon"
+        onClick={() => goRelativeDay(1)}
+        aria-label="Nächster Tag"
+        title="Nächster Tag"
+      >
+        <Icon name="right" />
+      </button>
+      <button className="btn btn--ghost" onClick={goToday}>
+        Heute
+      </button>
+    </>
   )
 }

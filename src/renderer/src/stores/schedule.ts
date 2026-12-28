@@ -20,19 +20,14 @@ type ScheduleState = {
   source: Source | null
   savedAt: number | null
   selectedDayKey: string | null
-  /** The line at the top right, also used for the progress of a sync */
-  status: string
 }
 
 export const useSchedule = create<ScheduleState>(() => ({
   events: [],
   source: null,
   savedAt: null,
-  selectedDayKey: null,
-  status: 'Noch keine Datei geladen.'
+  selectedDayKey: null
 }))
-
-export const setStatus = (status: string): void => useSchedule.setState({ status })
 
 export const selectDay = (selectedDayKey: string): void => useSchedule.setState({ selectedDayKey })
 
@@ -41,6 +36,8 @@ export function goRelativeDay(delta: number): void {
   if (!selectedDayKey) return
   selectDay(dayKeyFromDate(addDays(dateFromDayKey(selectedDayKey), delta)))
 }
+
+export const goToday = (): void => selectDay(dayKeyFromDate(new Date()))
 
 /** Shows a calendar. Throws if it cannot be read. */
 export function showCalendar(icsText: string, source: Source, savedAt = Date.now()): void {
@@ -55,11 +52,7 @@ export function showCalendar(icsText: string, source: Source, savedAt = Date.now
     events,
     source,
     savedAt,
-    selectedDayKey: keepDay && s.selectedDayKey ? s.selectedDayKey : dayKey,
-    status:
-      events.length === 0
-        ? 'Geladen: 0 Termine (ICS evtl. leer/inkompatibel – bitte erneut laden)'
-        : `Geladen: ${formatTermineCount(events.length)}`
+    selectedDayKey: keepDay && s.selectedDayKey ? s.selectedDayKey : dayKey
   }))
 }
 
@@ -68,37 +61,28 @@ export async function importFile(): Promise<void> {
   if (!icsText) return
   try {
     showCalendar(icsText, 'import')
+    showToast('success', `Importiert: ${formatTermineCount(useSchedule.getState().events.length)}.`)
   } catch (e) {
     console.error(e)
-    setStatus('Fehler beim Parsen der ICS-Datei. Siehe Konsole.')
-    showToast('error', 'Fehler beim Parsen der ICS-Datei.')
+    showToast('error', 'Die ICS-Datei konnte nicht gelesen werden.')
   }
 }
 
 export async function exportEvents(format: 'json' | 'csv'): Promise<void> {
   const { events } = useSchedule.getState()
-  if (events.length === 0) {
-    setStatus('Keine Termine zum Exportieren.')
-    return
-  }
   const res = await window.api.exportFile({
     format,
     suggestedName: `trainex-events-${formatStamp(new Date())}.${format}`,
     content: format === 'json' ? JSON.stringify(events, null, 2) : eventsToCsv(events)
   })
-  if (res.ok) setStatus(`Exportiert: ${res.path}`)
+  if (res.ok) showToast('success', `Exportiert: ${res.path}`)
 }
 
 export async function deleteSchedule(): Promise<void> {
   if (!(await window.api.clearCache())) {
-    setStatus('Cache konnte nicht gelöscht werden.')
-    showToast('error', 'Cache konnte nicht gelöscht werden.')
+    showToast('error', 'Der Stundenplan konnte nicht gelöscht werden.')
     return
   }
-  useSchedule.setState({
-    events: [],
-    source: null,
-    selectedDayKey: null,
-    status: 'Gespeicherter Stundenplan gelöscht.'
-  })
+  useSchedule.setState({ events: [], source: null, savedAt: null, selectedDayKey: null })
+  showToast('success', 'Stundenplan und Log gelöscht.')
 }

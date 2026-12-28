@@ -1,5 +1,9 @@
 /* Buttons: filled for the main action of an area, .btn--ghost for everything else */
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   min-height: 34px;
   padding: 6px 14px;
   border: 1px solid var(--fill);
@@ -26,11 +30,63 @@
   background: var(--surface);
 }
 
+.btn--icon {
+  padding: 6px 8px;
+}
+
+.btn--ghost[aria-pressed='true'] {
+  border-color: var(--text-muted);
+}
+
+.btn--danger,
+.btn--danger:hover {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 .btn:disabled {
   border-color: var(--line);
   background: var(--surface);
   color: var(--text-muted);
   cursor: default;
+}
+
+.icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:disabled .icon--refresh {
+    animation: turn 1s linear infinite;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Opens at a button and explains it */
+.popover {
+  z-index: 10;
+  display: grid;
+  gap: var(--gap);
+  justify-items: start;
+  width: 320px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+  box-shadow: var(--shadow);
 }
 
 .input {
@@ -109,7 +165,7 @@ input[type='checkbox'] {
 
 .toast {
   position: fixed;
-  top: 76px;
+  top: 60px;
   right: 16px;
   z-index: 10;
   width: 300px;

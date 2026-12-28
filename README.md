@@ -7,16 +7,18 @@ Version: 0.1.4 (siehe [CHANGELOG.md](CHANGELOG.md)).
 ## So benutzt du die App
 
 1. App starten
-2. Oben auf **Einstellungen** gehen
+2. Auf **Bei TraiNex anmelden** klicken (später: oben rechts **Einstellungen**)
 3. TraiNex‑Login + Passwort eingeben
 4. **Stundenplan laden** klicken
-5. Links einen Tag auswählen oder mit ←/→ wechseln
+5. **Zum Plan** wechseln, links einen Tag auswählen oder oben blättern
+
+Der Knopf **Stand** oben rechts zeigt, wie alt der Stundenplan ist, und lädt ihn neu. Ist er rot, nennt ein Klick den Grund.
 
 ### Wenn du schon eine ICS-Datei hast
 
 Du kannst auch eine Datei importieren:
 
-- Oben auf **ICS importieren** klicken und deine `.ics` auswählen
+- Auf der leeren Startseite oder in den **Einstellungen** auf **ICS importieren** klicken und deine `.ics` auswählen
 
 ### Export & Cache
 

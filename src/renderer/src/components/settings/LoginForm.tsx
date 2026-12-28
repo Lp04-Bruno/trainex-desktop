@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react'
-import { useSchedule } from '../../stores/schedule'
 import {
   discardChanges,
   editUsername,
@@ -15,8 +14,7 @@ import { PasswordInput } from './PasswordInput'
 export function LoginForm(): ReactElement {
   const settings = useSettings()
   const { saved, username, password, savePassword, autoRefreshEnabled, canEncrypt } = settings
-  const { busy, lastAutoUpdateAt } = useSync()
-  const status = useSchedule((s) => s.status)
+  const { busy, progress, lastAutoUpdateAt } = useSync()
 
   const passwordSaved = hasSavedPassword(settings)
   const dirty = isDirty(settings)
@@ -69,9 +67,9 @@ export function LoginForm(): ReactElement {
       )}
 
       <button className="btn" onClick={syncNow} disabled={busy}>
-        {busy ? `Stundenplan wird geladen: ${status}` : 'Stundenplan laden'}
+        {busy ? `Stundenplan wird geladen: ${progress}` : 'Stundenplan laden'}
       </button>
-      <div className="sync__hint">
+      <div className="settings__hint">
         Passwort wird nicht gespeichert – außer du aktivierst verschlüsseltes Speichern.
       </div>
       <div className="settings__row">
