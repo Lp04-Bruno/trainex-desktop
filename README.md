@@ -49,6 +49,12 @@ npm test
 npm run test:app
 ```
 
+Mit eigenem Login ausprobieren, ohne die installierte App zu berühren (leeres Testprofil):
+
+```bash
+npm run start:test
+```
+
 ## Build
 
 - `npm run build:win` erstellt den normalen Installer (inkl. gebündeltem Playwright Chromium). Das ist größer, funktioniert aber ohne zusätzlich installierten Browser.

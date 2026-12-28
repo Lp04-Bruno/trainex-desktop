@@ -40,22 +40,6 @@ fs.mkdirSync(chromiumCacheDir, { recursive: true })
 app.commandLine.appendSwitch('disk-cache-dir', chromiumCacheDir)
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
 
-function configurePlaywrightBrowsersPath(): void {
-  if (process.env.PLAYWRIGHT_BROWSERS_PATH) return
-
-  if (app.isPackaged) {
-    const bundled = join(process.resourcesPath, 'playwright-browsers')
-    if (fs.existsSync(bundled)) {
-      process.env.PLAYWRIGHT_BROWSERS_PATH = bundled
-      return
-    }
-  }
-
-  process.env.PLAYWRIGHT_BROWSERS_PATH = '0'
-}
-
-configurePlaywrightBrowsersPath()
-
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.lpreusker.trainexdesktop')
 }
@@ -165,21 +149,14 @@ async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Prom
     sendStatus('Sync läuft…')
   }
 
-  const profileDir = join(app.getPath('userData'), 'playwright', 'profile')
-  const cacheDir = join(app.getPath('userData'), 'playwright', 'cache')
-  fs.mkdirSync(profileDir, { recursive: true })
-  fs.mkdirSync(cacheDir, { recursive: true })
-
   const res = await syncTrainexIcs({
     username: args.username,
     password: args.password,
     year: args.year,
     month: args.month,
-    day: args.day,
     log,
-    profileDir,
-    cacheDir,
-    status: sendStatus
+    status: sendStatus,
+    baseUrl: app.isPackaged ? undefined : process.env.TRAINEX_BASE_URL
   })
 
   if (!res.ok) {
@@ -187,12 +164,11 @@ async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Prom
     const hint = res.hint ? `${res.hint} | Log: ${logPath}` : `Log: ${logPath}`
     sendStatus(`Sync fehlgeschlagen. Log: ${logPath}`)
     const out = { ...res, hint }
-    sendResult({ ok: false, source, error: out.error, hint: out.hint })
+    sendResult({ ...out, source })
     return out
   }
 
-  const buffer = Buffer.from(res.icsBytesBase64, 'base64')
-  const decoded = decodeIcsText(buffer)
+  const decoded = res.icsText
 
   try {
     const debugIcsPath = join(app.getPath('userData'), 'logs', 'last-sync.ics')
@@ -204,7 +180,7 @@ async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Prom
   }
 
   writeLastIcsCache(decoded)
-  log('sync:ok', { bytes: buffer.length, decodedChars: decoded.length })
+  log('sync:ok', { decodedChars: decoded.length })
   sendStatus(source === 'auto' ? 'Stundenplan automatisch aktualisiert.' : 'Sync abgeschlossen.')
   sendResult({ ok: true, source, icsText: decoded })
 
@@ -246,6 +222,8 @@ function createWindow(): void {
 
   mainWindow.on('closed', () => {
     mainWindow = null
+    // A sync may still be using its hidden window, which would keep the app running
+    app.quit()
   })
   keepOnOwnPage(mainWindow.webContents)
 

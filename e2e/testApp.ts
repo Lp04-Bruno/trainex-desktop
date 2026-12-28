@@ -1,0 +1,53 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { _electron, test as base, type ElectronApplication } from 'playwright/test'
+
+export { expect } from 'playwright/test'
+
+export const mainScript = path.join(__dirname, 'main.cjs')
+
+type Fixtures = {
+  /** An empty folder for this test, the profile of the app lies in it. */
+  dir: string
+  testEnv: Record<string, string>
+  /** Starts the built app with the test's own profile; it is closed after the test. */
+  start: (env?: Record<string, string>) => Promise<ElectronApplication>
+}
+
+export const test = base.extend<Fixtures>({
+  // Playwright requires the fixtures argument as a destructuring pattern, even when it is empty
+  // eslint-disable-next-line no-empty-pattern
+  dir: async ({}, provide) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trainex-app-'))
+    await provide(dir)
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  },
+
+  testEnv: async ({ dir }, provide) => {
+    const env = { ...process.env, TRAINEX_TEST_PROFILE: path.join(dir, 'profile') }
+    await provide(env as Record<string, string>)
+  },
+
+  start: async ({ testEnv }, provide, testInfo) => {
+    let app: ElectronApplication | null = null
+    const output: string[] = []
+
+    await provide(async (env = {}) => {
+      app = await _electron.launch({ args: [mainScript], env: { ...testEnv, ...env } })
+      app.process().stdout?.on('data', (d) => output.push(String(d)))
+      app.process().stderr?.on('data', (d) => output.push(String(d)))
+      app.on('console', (m) => output.push(`[${m.type()}] ${m.text()}\n`))
+      return app
+    })
+
+    const lastApp = app as ElectronApplication | null
+    // Keep what the app showed and printed when a test fails, for runs without a screen
+    if (testInfo.status !== testInfo.expectedStatus) {
+      const page = lastApp?.windows()[0]
+      if (page) await page.screenshot({ path: testInfo.outputPath('window.png') }).catch(() => {})
+      await testInfo.attach('app-output', { body: output.join(''), contentType: 'text/plain' })
+    }
+    await lastApp?.close()
+  }
+})

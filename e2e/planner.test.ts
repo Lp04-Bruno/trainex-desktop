@@ -1,46 +1,10 @@
 import { spawn } from 'child_process'
 import { once } from 'events'
 import fs from 'fs'
-import os from 'os'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import iconv from 'iconv-lite'
-import { _electron, expect, test, type ElectronApplication } from 'playwright/test'
-
-let dir = ''
-let app: ElectronApplication | null = null
-let output: string[] = []
-
-test.beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trainex-app-'))
-  output = []
-})
-
-// Playwright requires the fixtures argument as a destructuring pattern, even when it is empty
-// eslint-disable-next-line no-empty-pattern
-test.afterEach(async ({}, testInfo) => {
-  // Keep what the app showed and printed when a test fails, for runs without a screen
-  if (testInfo.status !== testInfo.expectedStatus) {
-    const page = app?.windows()[0]
-    if (page) await page.screenshot({ path: testInfo.outputPath('window.png') }).catch(() => {})
-    await testInfo.attach('app-output', { body: output.join(''), contentType: 'text/plain' })
-  }
-  await app?.close()
-  app = null
-  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-})
-
-const mainScript = path.join(__dirname, 'main.cjs')
-const testEnv = (): Record<string, string> =>
-  ({ ...process.env, TRAINEX_TEST_PROFILE: path.join(dir, 'profile') }) as Record<string, string>
-
-async function start(): Promise<ElectronApplication> {
-  app = await _electron.launch({ args: [mainScript], env: testEnv() })
-  app.process().stdout?.on('data', (d) => output.push(String(d)))
-  app.process().stderr?.on('data', (d) => output.push(String(d)))
-  app.on('console', (m) => output.push(`[${m.type()}] ${m.text()}\n`))
-  return app
-}
+import { expect, mainScript, test } from './testApp'
 
 function inDays(days: number): { ics: string; label: string } {
   const now = new Date()
@@ -51,7 +15,10 @@ function inDays(days: number): { ics: string; label: string } {
   return { ics: `${y}${m}${day}`, label: `${day}.${m}.${y}` }
 }
 
-test('opens on today, browses across a free day and shows the saved plan after a restart', async () => {
+test('opens on today, browses across a free day and shows the saved plan after a restart', async ({
+  start,
+  dir
+}) => {
   const [yesterday, today, free, later] = [inDays(-1), inDays(0), inDays(1), inDays(2)]
   const file = path.join(dir, 'stundenplan.ics')
   const event = (day: string, title: string, room: string): string[] => [
@@ -97,14 +64,17 @@ test('opens on today, browses across a free day and shows the saved plan after a
   await expect(page.locator('.status')).toContainText('Stand: heute')
 })
 
-test('a second start brings the open window back instead of opening another one', async () => {
+test('a second start brings the open window back instead of opening another one', async ({
+  start,
+  testEnv
+}) => {
   const first = await start()
   await first.firstWindow()
   await first.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
 
   const electron = await first.evaluate(() => process.execPath)
   const [code] = await once(
-    spawn(electron, [mainScript], { env: testEnv(), timeout: 15_000 }),
+    spawn(electron, [mainScript], { env: testEnv, timeout: 15_000 }),
     'exit'
   )
 
@@ -118,7 +88,7 @@ test('a second start brings the open window back instead of opening another one'
     .toEqual(['open'])
 })
 
-test('invalid requests and dropped files do not get through', async () => {
+test('invalid requests and dropped files do not get through', async ({ start, dir }) => {
   const file = path.join(dir, 'fremd.html')
   fs.writeFileSync(file, '<h1>Fremde Seite</h1>')
   const electronApp = await start()

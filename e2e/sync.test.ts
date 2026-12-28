@@ -1,0 +1,74 @@
+import fs from 'fs'
+import path from 'path'
+import type { Page } from 'playwright/test'
+import { expect, test } from './testApp'
+import { LOGIN, startTrainexServer, type TrainexServer } from './trainexServer'
+
+const now = new Date()
+const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+  .map((n) => String(n).padStart(2, '0'))
+  .join('')
+const calendar = [
+  'BEGIN:VCALENDAR',
+  'BEGIN:VEVENT',
+  'SUMMARY:Qualitätsprüfung - Raum 204 - phwt_trainex',
+  `DTSTART:${today}T081500`,
+  `DTEND:${today}T094500`,
+  'END:VEVENT',
+  'END:VCALENDAR'
+].join('\r\n')
+
+let server: TrainexServer
+test.beforeEach(async () => {
+  server = await startTrainexServer(calendar)
+})
+test.afterEach(() => server.close())
+
+async function load(page: Page, password: string): Promise<void> {
+  await page.getByPlaceholder('TraiNex Login').fill(LOGIN.username)
+  await page.getByPlaceholder('TraiNex Passwort').fill(password)
+  await page.getByRole('button', { name: 'Stundenplan laden' }).click()
+}
+
+test('loads the schedule from TraiNex and starts logged out the next time', async ({
+  start,
+  dir
+}) => {
+  const app = await start({ TRAINEX_BASE_URL: server.url })
+  const page = await app.firstWindow()
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+
+  await load(page, LOGIN.password)
+  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
+  expect(server.requests.slice(0, 2)).toEqual(['GET ', 'POST start.cfm'])
+  // The address that works is asked first, without a detour
+  expect(server.requests.join()).not.toContain('listenansicht_kt')
+
+  // A leftover session would let a wrong password through
+  await load(page, 'falsch')
+  await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
+
+  const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
+  expect(windows).toBe(1)
+  const log = fs.readFileSync(path.join(dir, 'profile', 'logs', 'trainex-sync.log'), 'utf-8')
+  expect(log).toContain('sync:fetch-ok')
+  for (const secret of [LOGIN.username, 'Geheim', 'falsch']) expect(log).not.toContain(secret)
+})
+
+test('names maintenance and falls back to the page with the calendar link', async ({
+  start,
+  dir
+}) => {
+  const page = await (await start({ TRAINEX_BASE_URL: server.url })).firstWindow()
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+
+  server.mode.maintenance = true
+  await load(page, LOGIN.password)
+  await expect(page.getByRole('alert')).toContainText('Wartung')
+
+  server.mode.maintenance = false
+  server.mode.needsVisit = true
+  await load(page, LOGIN.password)
+  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
+  expect(fs.readFileSync(path.join(dir, 'profile', 'cache', 'latest.ics'), 'utf-8')).toBe(calendar)
+})

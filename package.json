@@ -15,6 +15,7 @@
     "test": "vitest run src",
     "test:app": "electron-vite build && playwright test",
     "start": "electron-vite preview",
+    "start:test": "electron-vite build && node scripts/start-test.cjs",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps && node scripts/install-playwright-browsers.cjs",
