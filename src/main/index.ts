@@ -28,6 +28,8 @@ import {
   clearSavedPassword,
   setAutoRefreshEnabled,
   setUsername,
+  deleteSettings,
+  emptySettings,
   type AppSettings
 } from './appSettings'
 
@@ -46,7 +48,9 @@ if (process.platform === 'win32') {
 
 let mainWindow: BrowserWindow | null = null
 
-let settings: AppSettings = { version: 1, username: '', autoRefreshEnabled: false }
+let settings: AppSettings = emptySettings()
+// Counts up when all data is deleted, so that a sync still running does not bring it back
+let dataGeneration = 0
 let autoRefreshTimer: NodeJS.Timeout | null = null
 let autoRefreshRunning = false
 let lastAutoRefreshAtMs = 0
@@ -132,6 +136,7 @@ async function runAutoRefreshTick(): Promise<void> {
 }
 
 async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Promise<SyncOutcome> {
+  const generation = dataGeneration
   const { log, logPath } = createSyncLogger(app.getPath('userData'))
   log('sync:start', { month: args.month, year: args.year, day: args.day, source })
 
@@ -159,6 +164,11 @@ async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Prom
     baseUrl: app.isPackaged ? undefined : process.env.TRAINEX_BASE_URL
   })
 
+  if (generation !== dataGeneration) {
+    deleteScheduleFiles()
+    return { ok: false, error: 'Abgebrochen, weil alle Daten gelöscht wurden.' }
+  }
+
   if (!res.ok) {
     log('sync:fail', { error: res.error, hasHint: Boolean(res.hint) })
     const hint = res.hint ? `${res.hint} | Log: ${logPath}` : `Log: ${logPath}`
@@ -170,13 +180,9 @@ async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Prom
 
   const decoded = res.icsText
 
-  try {
-    const debugIcsPath = join(app.getPath('userData'), 'logs', 'last-sync.ics')
-    fs.mkdirSync(join(app.getPath('userData'), 'logs'), { recursive: true })
-    fs.writeFileSync(debugIcsPath, decoded, 'utf-8')
-    log('sync:wrote-debug-ics', { path: debugIcsPath, decodedChars: decoded.length })
-  } catch {
-    /* ignore */
+  if (settings.troubleshooting) {
+    fs.writeFileSync(getDebugCopyPath(), decoded, 'utf-8')
+    log('sync:wrote-debug-ics')
   }
 
   writeLastIcsCache(decoded)
@@ -186,6 +192,11 @@ async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Prom
 
   if (source === 'manual') {
     lastVerifiedCredentialsHash = credentialsHash(args.username, args.password)
+    // Filled in at the next start. A saved login stays as it is until the user saves another one.
+    if (!settings.encryptedPasswordBase64 && settings.username !== args.username) {
+      settings = setUsername(settings, args.username)
+      saveSettings(settings)
+    }
   }
 
   if (source !== 'auto' && settings.autoRefreshEnabled && settings.encryptedPasswordBase64) {
@@ -252,6 +263,8 @@ app.whenReady().then(() => {
   // Up to 0.1.4 the sync kept a browser profile of its own there
   fs.rm(join(app.getPath('userData'), 'playwright'), { recursive: true, force: true }, () => {})
   settings = loadSettings()
+  // Up to 0.1.4 every sync left this copy behind
+  if (!settings.troubleshooting) fs.rmSync(getDebugCopyPath(), { force: true })
   startOrStopAutoRefresh()
   createWindow()
 
@@ -318,11 +331,48 @@ handle('load-last-ics', noInput, async (): Promise<SavedSchedule | null> => {
 
 handle('clear-cache', noInput, async (): Promise<boolean> => {
   try {
-    fs.rmSync(getLastIcsCachePath(), { force: true })
+    deleteScheduleFiles()
     return true
   } catch {
     return false
   }
+})
+
+handle('clear-all-data', noInput, async (): Promise<boolean> => {
+  if (!mainWindow) return false
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: 'warning',
+    message: 'Alle lokalen Daten löschen?',
+    detail:
+      'Gelöscht werden der gespeicherte Stundenplan, die Anmeldung, alle Einstellungen und das Log. ' +
+      'Exportierte Dateien bleiben erhalten. Das lässt sich nicht rückgängig machen.',
+    buttons: ['Abbrechen', 'Löschen'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  })
+  if (response !== 1) return false
+
+  dataGeneration++
+  settings = emptySettings()
+  startOrStopAutoRefresh()
+  lastVerifiedCredentialsHash = null
+  lastAutoRefreshAtMs = 0
+  deleteSettings()
+  deleteScheduleFiles()
+
+  const contents = mainWindow.webContents
+  await contents.session.clearStorageData()
+  await contents.session.clearCache()
+  // After the answer has reached the page: start over like a new installation
+  setImmediate(() => contents.reload())
+  return true
+})
+
+handle('troubleshooting:set', z.boolean(), async (enabled): Promise<void> => {
+  settings = { ...settings, troubleshooting: enabled }
+  saveSettings(settings)
+  if (!enabled) fs.rmSync(getDebugCopyPath(), { force: true })
 })
 
 handle(
@@ -426,6 +476,17 @@ function getCacheDir(): string {
 
 function getLastIcsCachePath(): string {
   return join(getCacheDir(), 'latest.ics')
+}
+
+function getDebugCopyPath(): string {
+  return join(app.getPath('userData'), 'logs', 'last-sync.ics')
+}
+
+function deleteScheduleFiles(): void {
+  const log = join(app.getPath('userData'), 'logs', 'trainex-sync.log')
+  for (const file of [getLastIcsCachePath(), getDebugCopyPath(), log]) {
+    fs.rmSync(file, { force: true })
+  }
 }
 
 function writeLastIcsCache(icsText: string): void {

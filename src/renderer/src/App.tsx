@@ -97,6 +97,7 @@ function App(): React.ReactElement {
   const [hasSavedPassword, setHasSavedPassword] = React.useState<boolean>(false)
   const [lastReloadSuccessMs, setLastReloadSuccessMs] = React.useState<number>(0)
   const [cooldownNowMs, setCooldownNowMs] = React.useState<number>(0)
+  const [troubleshooting, setTroubleshooting] = React.useState<boolean>(false)
   const [savedAt, setSavedAt] = React.useState<number | null>(null)
   // The current time for rendering, refreshed every minute (render itself must not read the clock)
   const [nowMs, setNowMs] = React.useState<number>(() => Date.now())
@@ -224,7 +225,7 @@ function App(): React.ReactElement {
       setEvents(parsed)
       setStatus(
         parsed.length === 0
-          ? 'Geladen: 0 Termine (ICS evtl. leer/inkompatibel – siehe Log/last-sync.ics)'
+          ? 'Geladen: 0 Termine (ICS evtl. leer/inkompatibel – bitte erneut laden)'
           : `Geladen: ${formatTermineCount(parsed.length)}`
       )
       setSavedAt(loadedAt)
@@ -252,6 +253,7 @@ function App(): React.ReactElement {
         setAutoRefreshEnabled(s.autoRefreshEnabled)
         setHasSavedPassword(s.hasSavedPassword)
         setSavePassword(s.hasSavedPassword)
+        setTroubleshooting(s.troubleshooting)
         setLoadedSettings({
           username: s.username ?? '',
           hasSavedPassword: s.hasSavedPassword,
@@ -265,10 +267,11 @@ function App(): React.ReactElement {
         /* ignore */
       }
 
-      if (didSet) return
+      // Up to 0.1.4 the name was kept here, now it is part of the settings
       try {
         const saved = window.localStorage.getItem('trainex.sync.username')
-        if (saved) setSyncUsername(saved)
+        window.localStorage.removeItem('trainex.sync.username')
+        if (saved && !didSet) setSyncUsername(saved)
       } catch {
         /* ignore */
       }
@@ -347,7 +350,26 @@ function App(): React.ReactElement {
       showErrorToast('Cache konnte nicht gelöscht werden.')
       return
     }
-    setStatus('Cache gelöscht.')
+    setEvents([])
+    setSelectedDayKey(null)
+    setHasLoadedOnce(false)
+    setLastLoadSource('none')
+    setStatus('Gespeicherter Stundenplan gelöscht.')
+  }
+
+  const clearAllData = async (): Promise<void> => {
+    try {
+      // The window starts over afterwards
+      await window.api.clearAllData()
+    } catch (e) {
+      console.error(e)
+      showErrorToast('Es konnten nicht alle Daten gelöscht werden.')
+    }
+  }
+
+  const changeTroubleshooting = async (enabled: boolean): Promise<void> => {
+    setTroubleshooting(enabled)
+    await window.api.setTroubleshooting(enabled)
   }
 
   const syncNow = async (): Promise<void> => {
@@ -374,12 +396,6 @@ function App(): React.ReactElement {
       return
     }
 
-    try {
-      window.localStorage.setItem('trainex.sync.username', syncUsername)
-    } catch {
-      /* ignore */
-    }
-
     setSyncBusy(true)
     setStatus('Sync läuft…')
     try {
@@ -404,7 +420,10 @@ function App(): React.ReactElement {
       }
 
       applyIcsContent(res.icsText, 'sync')
-      if (!shouldUseSaved) setVerifiedCredKey(currentCredKey)
+      if (!shouldUseSaved) {
+        setVerifiedCredKey(currentCredKey)
+        setLoadedSettings((s) => (s && !s.hasSavedPassword ? { ...s, username: syncUsername } : s))
+      }
       showSuccessToast('Stundenplan geladen. Du kannst ihn jetzt in der Startseite ansehen.')
     } catch (e) {
       console.error(e)
@@ -927,13 +946,27 @@ function App(): React.ReactElement {
             </div>
 
             <div className="settings__section">
-              <div className="settings__sectionTitle">Cache</div>
+              <div className="settings__sectionTitle">Lokale Daten</div>
               <div className="settings__row">
-                <button className="btn btn--ghost" onClick={clearCache}>
-                  Cache löschen
+                <button className="btn btn--ghost" onClick={clearCache} disabled={syncBusy}>
+                  Stundenplan und Log löschen
+                </button>
+                <button className="btn btn--ghost" onClick={clearAllData}>
+                  Alle lokalen Daten löschen
                 </button>
               </div>
-              <div className="settings__hint">Der Cache ist die zuletzt geladene ICS-Datei.</div>
+              <div className="settings__hint">
+                „Alle lokalen Daten löschen“ entfernt auch die gespeicherte Anmeldung und alle
+                Einstellungen. Exportierte Dateien bleiben erhalten.
+              </div>
+              <label className="settings__checkbox">
+                <input
+                  type="checkbox"
+                  checked={troubleshooting}
+                  onChange={(e) => void changeTroubleshooting(e.target.checked)}
+                />
+                Fehlersuche: den geladenen Kalender zusätzlich neben dem Log ablegen
+              </label>
             </div>
 
             <div className="settings__section">

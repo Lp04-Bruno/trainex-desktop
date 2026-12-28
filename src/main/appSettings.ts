@@ -8,7 +8,14 @@ export type AppSettings = {
   username: string
   encryptedPasswordBase64?: string
   autoRefreshEnabled: boolean
+  troubleshooting?: boolean
 }
+
+export const emptySettings = (): AppSettings => ({
+  version: 1,
+  username: '',
+  autoRefreshEnabled: false
+})
 
 function settingsPath(): string {
   return join(app.getPath('userData'), 'settings.json')
@@ -26,7 +33,7 @@ export function loadSettings(): AppSettings {
   try {
     const p = settingsPath()
     if (!fs.existsSync(p)) {
-      return { version: 1, username: '', autoRefreshEnabled: false }
+      return emptySettings()
     }
     const raw = fs.readFileSync(p, 'utf-8')
     const parsed = JSON.parse(raw) as Partial<AppSettings>
@@ -38,10 +45,11 @@ export function loadSettings(): AppSettings {
         typeof parsed.encryptedPasswordBase64 === 'string'
           ? parsed.encryptedPasswordBase64
           : undefined,
-      autoRefreshEnabled: Boolean(parsed.autoRefreshEnabled)
+      autoRefreshEnabled: Boolean(parsed.autoRefreshEnabled),
+      troubleshooting: Boolean(parsed.troubleshooting)
     }
   } catch {
-    return { version: 1, username: '', autoRefreshEnabled: false }
+    return emptySettings()
   }
 }
 
@@ -50,12 +58,17 @@ export function saveSettings(next: AppSettings): void {
   fs.writeFileSync(p, JSON.stringify(next, null, 2), 'utf-8')
 }
 
+export function deleteSettings(): void {
+  fs.rmSync(settingsPath(), { force: true })
+}
+
 export async function toPublicSettings(settings: AppSettings): Promise<SettingsView> {
   return {
     username: settings.username,
     hasSavedPassword: Boolean(settings.encryptedPasswordBase64),
     autoRefreshEnabled: settings.autoRefreshEnabled,
-    canEncrypt: await canUseEncryption()
+    canEncrypt: await canUseEncryption(),
+    troubleshooting: Boolean(settings.troubleshooting)
   }
 }
 

@@ -21,8 +21,11 @@ Depending on how you use the app, it may store:
 
 - A local cache of the last loaded schedule.
 - Export files you create (JSON/CSV) in a folder you choose.
-- Diagnostic logs to help with troubleshooting Auto‑Sync.
+- A diagnostic log to help with troubleshooting Auto‑Sync, at most about 1 MB. Session tokens are masked.
+- A copy of the last schedule next to the log, only while “Fehlersuche” is switched on in Settings.
 - Your Settings (e.g. username, auto‑refresh preference).
+
+“Alle lokalen Daten löschen” in Settings removes everything above except your export files.
 
 ## Auto refresh
 

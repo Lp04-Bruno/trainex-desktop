@@ -23,7 +23,8 @@ Du kannst auch eine Datei importieren:
 In **Einstellungen** findest du:
 
 - **Export JSON** / **Export CSV** (exportiert die aktuell geladenen Termine)
-- **Cache löschen** (löscht die zuletzt geladene Datei)
+- **Stundenplan und Log löschen** (die Anmeldung bleibt gespeichert)
+- **Alle lokalen Daten löschen** (auch Anmeldung und Einstellungen)
 
 ## Datenschutz
 

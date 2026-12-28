@@ -72,3 +72,48 @@ test('names maintenance and falls back to the page with the calendar link', asyn
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   expect(fs.readFileSync(path.join(dir, 'profile', 'cache', 'latest.ics'), 'utf-8')).toBe(calendar)
 })
+
+test('deletes everything personal on request, and keeps no second copy before', async ({
+  start,
+  dir
+}) => {
+  const app = await start({ TRAINEX_BASE_URL: server.url })
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = () => Promise.resolve({ response: 1, checkboxChecked: false })
+  })
+  const page = await app.firstWindow()
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+
+  await load(page, LOGIN.password)
+  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
+  expect(filesWith(dir, 'Raum 204')).toEqual(['latest.ics'])
+  expect(filesWith(dir, LOGIN.username)).toEqual(['settings.json'])
+
+  await page.getByLabel(/Fehlersuche/).check()
+  await load(page, LOGIN.password)
+  await expect.poll(() => filesWith(dir, 'Raum 204')).toEqual(['last-sync.ics', 'latest.ics'])
+
+  await page.getByRole('button', { name: 'Alle lokalen Daten löschen' }).click()
+  await expect(page.locator('.sidebar')).toContainText('Lade deinen Stundenplan')
+  expect(filesWith(dir, 'Raum 204')).toEqual([])
+  expect(filesWith(dir, LOGIN.username)).toEqual([])
+  expect(filesWith(dir, 'sync:')).toEqual([])
+})
+
+/** Names of the files in the profile that contain the text, however Chromium stored it. */
+function filesWith(dir: string, text: string): string[] {
+  const needles = [Buffer.from(text, 'utf-8'), Buffer.from(text, 'utf16le')]
+  return fs
+    .readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile())
+    .filter((entry) => {
+      try {
+        const bytes = fs.readFileSync(path.join(entry.parentPath, entry.name))
+        return needles.some((needle) => bytes.includes(needle))
+      } catch {
+        return false // locked by the running app
+      }
+    })
+    .map((entry) => entry.name)
+    .sort()
+}

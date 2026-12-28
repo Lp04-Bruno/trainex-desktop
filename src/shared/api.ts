@@ -16,6 +16,7 @@ export type SettingsView = {
   hasSavedPassword: boolean
   autoRefreshEnabled: boolean
   canEncrypt: boolean
+  troubleshooting: boolean
 }
 export type SettingsInput = {
   username: string
@@ -31,7 +32,12 @@ export type ExportOutcome = { ok: true; path: string } | { ok: false; canceled: 
 export type TrainexApi = {
   openIcsFile: () => Promise<string | null>
   loadLastIcs: () => Promise<SavedSchedule | null>
+  /** Removes the saved schedule, the log and other traces of past syncs. */
   clearCache: () => Promise<boolean>
+  /** Asks first, then also removes the login and all settings. False if cancelled. */
+  clearAllData: () => Promise<boolean>
+  /** While on, the last schedule from TraiNex is also kept next to the log. */
+  setTroubleshooting: (enabled: boolean) => Promise<void>
   syncTrainexIcs: (login: SyncLogin) => Promise<SyncOutcome>
   syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
   onSyncStatus: (callback: (text: string) => void) => () => void
