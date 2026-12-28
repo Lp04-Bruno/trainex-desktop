@@ -173,7 +173,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
   const app = await start()
   const page = await appWindow(app)
   await expect(page.locator('.btn--danger')).toBeVisible()
-  for (const width of [1100, 861, 860, 100]) {
+  for (const width of [1100, 1011, 1010, 781, 780, 100]) {
     await app.evaluate(
       ({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 500),
       width
@@ -188,6 +188,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
 const TITLE_BAR_FAULTS = `(() => {
   const free = navigator.windowControlsOverlay.getTitlebarAreaRect()
   const items = [...document.querySelectorAll('.topbar h1, .topbar button')]
+    .filter((item) => item.getClientRects().length > 0)
   const faults = free.width > 0 && free.width < innerWidth ? [] : ['no window buttons']
   let end = 0
   for (const item of items) {
@@ -198,4 +199,80 @@ const TITLE_BAR_FAULTS = `(() => {
     end = right
   }
   return faults
+})()`
+
+test('the week shows every name in full, with parallel lessons side by side', async ({
+  start,
+  testEnv
+}) => {
+  const now = new Date()
+  const monday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - ((now.getDay() + 6) % 7)
+  )
+  const day = (i: number): Date =>
+    new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)
+  const event = (i: number, from: string, to: string, title: string): string[] => {
+    const [y, m, d] = [day(i).getFullYear(), day(i).getMonth() + 1, day(i).getDate()]
+    const date = [y, m, d].map((n) => String(n).padStart(2, '0')).join('')
+    const times = [`DTSTART:${date}T${from}00`, `DTEND:${date}T${to}00`]
+    return ['BEGIN:VEVENT', `SUMMARY:${title} - SEM 1.12`, ...times, 'END:VEVENT']
+  }
+  const long = 'Betriebswirtschaftslehre und Personalwesen 2'
+  const cache = path.join(testEnv.TRAINEX_TEST_PROFILE, 'cache', 'latest.ics')
+  fs.mkdirSync(path.dirname(cache), { recursive: true })
+  fs.writeFileSync(
+    cache,
+    [
+      'BEGIN:VCALENDAR',
+      ...event(0, '0815', '0945', long),
+      ...event(0, '0900', '1900', 'Projekttag'),
+      ...event(1, '1000', '1130', long),
+      ...event(1, '1030', '1200', 'Wirtschaftsenglisch'),
+      ...event(2, '0815', '0900', 'Kurztest'),
+      ...event(3, '0815', '0945', 'Mathematik'),
+      ...event(5, '0815', '0945', 'Blockseminar'),
+      'END:VCALENDAR'
+    ].join('\r\n')
+  )
+
+  const app = await start()
+  const page = await appWindow(app)
+  await page.getByRole('radio', { name: 'Woche' }).click()
+  await expect(page.locator('.week__day')).toHaveCount(6)
+  await expect(page.locator('.week__column', { hasText: 'frei' })).toHaveCount(1)
+  // The entry over ten hours stands above the axis and does not stretch it into the evening
+  await expect(page.locator('.week__long', { hasText: 'Projekttag' })).toContainText('09:00–19:00')
+  await expect(page.locator('.week__hour').last()).toHaveText('10')
+
+  for (const width of [1100, 640]) {
+    await app.evaluate(
+      ({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 500),
+      width
+    )
+    await expect.poll(() => page.evaluate('innerWidth')).toBe(width)
+    expect(await page.evaluate(WEEK_FAULTS), `${width} pixels wide`).toEqual([])
+  }
+
+  await page.locator('.week__day').nth(1).click()
+  await expect(page.locator('.agenda')).toContainText('Wirtschaftsenglisch')
+  const tuesday = day(1).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(tuesday)
+})
+
+/** Lists lessons whose text does not fit and lessons that cover each other. */
+const WEEK_FAULTS = `(() => {
+  const lessons = [...document.querySelectorAll('.week__lesson')]
+  const boxes = lessons.map((lesson) => lesson.getBoundingClientRect())
+  const cut = lessons.filter((lesson) =>
+    [lesson, ...lesson.children].some((e) =>
+      e.scrollHeight > lesson.clientHeight + 1 || e.getBoundingClientRect().right > lesson.getBoundingClientRect().right
+    )
+  )
+  const covered = lessons.filter((_, i) =>
+    boxes.some((b, j) => j !== i &&
+      b.left < boxes[i].right && boxes[i].left < b.right && b.top < boxes[i].bottom && boxes[i].top < b.bottom)
+  )
+  return [...cut.map((e) => 'cut off: ' + e.innerText), ...covered.map((e) => 'covered: ' + e.innerText)]
 })()`

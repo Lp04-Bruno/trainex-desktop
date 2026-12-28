@@ -5,14 +5,14 @@ import { useNow } from '../../stores/clock'
 import { selectDay, useSchedule } from '../../stores/schedule'
 
 /** Says when it goes on, and leads there. */
-export function FreeDay({ dayKey }: { dayKey: string }): ReactElement {
+export function FreeDays({ title, after }: { title: string; after: string }): ReactElement {
   const days = useSchedule((s) => s.days)
   const now = useNow()
-  const next = nextLessonAfter(days, dayKey)
+  const next = nextLessonAfter(days, after)
 
   return (
     <div className="empty">
-      <b>Keine Termine</b>
+      <b>{title}</b>
       {next ? (
         <>
           <div>

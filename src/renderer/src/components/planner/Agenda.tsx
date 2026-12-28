@@ -3,9 +3,10 @@ import { dayKeyFromDate, formatDuration } from '../../lib/date'
 import type { Lesson } from '../../lib/lessons'
 import { pauseBefore, stateOf } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
-import { FreeDay } from './FreeDay'
+import { FreeDays } from './FreeDays'
 import { LessonCard } from './LessonCard'
 import { LoginNotice } from './LoginNotice'
+import { PeriodHeading } from './PeriodHeading'
 
 type Props = { dayKey: string | null; lessons: Lesson[] }
 
@@ -13,7 +14,8 @@ export function Agenda({ dayKey, lessons }: Props): ReactElement {
   return (
     <section className="agenda">
       <LoginNotice />
-      {dayKey && lessons.length === 0 && <FreeDay dayKey={dayKey} />}
+      <PeriodHeading />
+      {dayKey && lessons.length === 0 && <FreeDays title="Keine Termine" after={dayKey} />}
       {dayKey && lessons.length > 0 && <Lessons dayKey={dayKey} lessons={lessons} />}
     </section>
   )

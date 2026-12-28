@@ -1,10 +1,22 @@
 import { create } from 'zustand'
+import { selectDay } from './schedule'
 import { isDirty, useSettings } from './settings'
 import { showToast } from './toast'
 
 type View = 'planner' | 'settings'
+type Period = 'day' | 'week'
 
-export const useView = create<{ view: View }>(() => ({ view: 'planner' }))
+export const useView = create<{ view: View; period: Period }>(() => ({
+  view: 'planner',
+  period: 'day'
+}))
+
+export const showPeriod = (period: Period): void => useView.setState({ period })
+
+export function openDay(dayKey: string): void {
+  selectDay(dayKey)
+  showPeriod('day')
+}
 
 export const openSettings = (): void => useView.setState({ view: 'settings' })
 

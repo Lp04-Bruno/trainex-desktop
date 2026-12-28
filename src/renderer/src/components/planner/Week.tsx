@@ -1,0 +1,192 @@
+import type { CSSProperties, ReactElement } from 'react'
+import { dayKeyFromDate, formatDayTitle, formatTime } from '../../lib/date'
+import type { Lesson } from '../../lib/lessons'
+import { stateOf, type DayBucket } from '../../lib/schedule'
+import { subjectKey } from '../../lib/subjectColors'
+import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
+import { useNow } from '../../stores/clock'
+import { useSchedule } from '../../stores/schedule'
+import { openDay } from '../../stores/view'
+import { FreeDays } from './FreeDays'
+import { LoginNotice } from './LoginNotice'
+import { PeriodHeading } from './PeriodHeading'
+
+/** Minutes per row of the time axis */
+const STEP = 5
+/** Height of an hour in pixels, before the window scrolls */
+const SMALLEST_HOUR = 38
+/** Below the names of the days and the lessons that fill a day */
+const FIRST_ROW = 3
+
+export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): ReactElement {
+  const week = weekOf(days, dayKey)
+  return (
+    <section className="week">
+      <LoginNotice />
+      <PeriodHeading />
+      {week.some((day) => day.lessons.length > 0) ? (
+        <WeekGrid week={week} dayKey={dayKey} />
+      ) : (
+        <FreeDays title="Keine Termine in dieser Woche" after={week[week.length - 1].key} />
+      )}
+    </section>
+  )
+}
+
+function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): ReactElement {
+  const now = new Date(useNow())
+  const today = week.findIndex((day) => day.key === dayKeyFromDate(now))
+  const blocks = week.map((day) => blocksOf(day.lessons))
+  const axis = axisOf(blocks.flat())
+  const rows = axis ? (axis.to - axis.from) / STEP : 1
+  const rowAt = (minute: number): number =>
+    FIRST_ROW + Math.round((minute - (axis?.from ?? 0)) / STEP)
+
+  // A line every two hours, the last one may only have one left
+  const hours = axis
+    ? range(axis.from / 60, axis.to / 60)
+        .filter((hour) => hour % 2 === 0)
+        .map((hour) => ({ hour, span: Math.min(2, axis.to / 60 - hour) }))
+    : []
+  const nowMinute = now.getHours() * 60 + now.getMinutes()
+  const showNow = axis && today >= 0 && nowMinute >= axis.from && nowMinute < axis.to
+  // In other weeks there is nothing to tell apart
+  const look = (lesson: Lesson): string =>
+    lesson.cancelled ? 'cancelled' : today >= 0 ? stateOf(lesson, now.getTime()) : 'later'
+
+  const style = {
+    '--rows': rows,
+    gridTemplateColumns: `40px ${week
+      .map((day) => (day.lessons.length > 0 ? 'minmax(0, 1fr)' : '54px'))
+      .join(' ')}`
+  } as CSSProperties
+
+  return (
+    <div className="week__scroll">
+      <div className="week__grid" style={style}>
+        <div className="week__corner" />
+        {hours.map(({ hour, span }) => (
+          <div
+            key={hour}
+            className="week__hour"
+            style={{
+              gridRow: `${rowAt(hour * 60)} / span ${(span * 60) / STEP}`,
+              minHeight: span * SMALLEST_HOUR
+            }}
+          >
+            <span>{hour}</span>
+          </div>
+        ))}
+
+        {week.map((day, i) => (
+          <DayColumn
+            key={day.key}
+            day={day}
+            column={i + 2}
+            isToday={i === today}
+            isSelected={day.key === dayKey}
+          />
+        ))}
+        {week.map((day, i) => (
+          <div key={day.key} className="week__long" style={{ gridColumn: i + 2 }}>
+            {day.lessons.filter(isLong).map((lesson) => (
+              <WeekLesson key={lesson.id} lesson={lesson} dayKey={day.key} look={look(lesson)}>
+                <span>
+                  {formatTime(lesson.start)}–{formatTime(lesson.end)}
+                </span>
+              </WeekLesson>
+            ))}
+          </div>
+        ))}
+        {week.map((day, i) =>
+          blocks[i].map((block) => (
+            <WeekLesson
+              key={block.lesson.id}
+              lesson={block.lesson}
+              dayKey={day.key}
+              look={`${look(block.lesson)}${sizeOf(block)}`}
+              style={{
+                gridColumn: i + 2,
+                gridRow: `${rowAt(block.from)} / ${rowAt(block.to)}`,
+                marginLeft: `calc(${(block.lane / block.lanes) * 100}% + 3px)`,
+                width: `calc(${100 / block.lanes}% - 6px)`
+              }}
+            >
+              <span>
+                {block.lesson.cancelled ? 'Abgesagt' : <b>{block.lesson.room?.number}</b>}
+              </span>
+            </WeekLesson>
+          ))
+        )}
+        {showNow && (
+          <div
+            className="week__now"
+            style={{ gridColumn: today + 2, gridRow: rowAt(nowMinute) }}
+            aria-hidden="true"
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+const range = (from: number, to: number): number[] =>
+  Array.from({ length: to - from }, (_, i) => from + i)
+
+/** Two lines need about an hour. What is even shorter must not stretch the whole axis. */
+function sizeOf({ from, to }: Block): string {
+  if (to - from < 40) return ' week__lesson--line week__lesson--tiny'
+  return to - from < 60 ? ' week__lesson--line' : ''
+}
+
+type DayColumnProps = { day: DayBucket; column: number; isToday: boolean; isSelected: boolean }
+
+function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactElement {
+  const free = day.lessons.length === 0
+  return (
+    <>
+      <button
+        className={isSelected ? 'week__day week__day--selected' : 'week__day'}
+        style={{ gridColumn: column }}
+        aria-current={isToday ? 'date' : undefined}
+        title={formatDayTitle(day.date, new Date())}
+        onClick={() => openDay(day.key)}
+      >
+        {day.date.toLocaleDateString('de-DE', { weekday: 'short' })} <b>{day.date.getDate()}</b>
+      </button>
+      <div
+        className={free ? 'week__column week__column--free' : 'week__column'}
+        style={{ gridColumn: column }}
+      >
+        {free && 'frei'}
+      </div>
+    </>
+  )
+}
+
+type WeekLessonProps = {
+  lesson: Lesson
+  dayKey: string
+  look: string
+  style?: CSSProperties
+  children: ReactElement
+}
+
+function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps): ReactElement {
+  const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
+  const { subject, room, lecturer } = lesson
+  const place = room && (room.building ? `${room.number} (${room.building})` : room.number)
+  const time = `${formatTime(lesson.start)} bis ${formatTime(lesson.end)}`
+
+  return (
+    <button
+      className={`week__lesson subject-${color} week__lesson--${look}`}
+      style={style}
+      title={[time, subject, place, lecturer].filter(Boolean).join('\n')}
+      onClick={() => openDay(dayKey)}
+    >
+      <span className="week__subject">{subject}</span>
+      {children}
+    </button>
+  )
+}

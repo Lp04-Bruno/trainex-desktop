@@ -46,13 +46,32 @@
   display: none;
 }
 
-@media (max-width: 860px) {
+.period-heading {
+  display: none;
+  margin: 0;
+  padding: 14px var(--gap-l) 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* Room for the longest day, an old schedule and all buttons next to the window buttons */
+@media (max-width: 1010px) {
   .wide-only {
     display: none;
   }
 
   .narrow-only {
     display: inline;
+  }
+}
+
+@media (max-width: 780px) {
+  .topbar__title--period {
+    display: none;
+  }
+
+  .period-heading {
+    display: block;
   }
 }
 
@@ -63,10 +82,14 @@
   min-height: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 780px) {
   .planner {
     grid-template-columns: 240px minmax(0, 1fr);
   }
+}
+
+.planner--week {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .sidebar {
@@ -345,4 +368,209 @@
   justify-items: start;
   padding: 14px var(--gap-l);
   color: var(--text-muted);
+}
+
+.week {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.week__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/*
+ * One grid for everything: a row for the days, one for lessons that fill a day, then one per five
+ * minutes. All of those are 1fr, so the lesson that needs the most room sets the scale of the whole
+ * axis and no name is ever cut off. With room to spare the axis fills the window.
+ */
+.week__grid {
+  display: grid;
+  grid-template-rows: auto auto repeat(var(--rows), 1fr);
+  min-height: 100%;
+  padding: 0 14px 12px 8px;
+}
+
+.week__corner,
+.week__day {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  grid-row: 1;
+  background: var(--page);
+}
+
+.week__corner {
+  grid-column: 1;
+}
+
+.week__day {
+  padding: 10px 8px 7px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  box-shadow: 0 1px 0 var(--line);
+  color: var(--text-muted);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.week__day b {
+  color: var(--text);
+}
+
+.week__day:hover {
+  background: var(--surface);
+}
+
+.week__day[aria-current],
+.week__day[aria-current] b {
+  color: var(--accent);
+}
+
+.week__day--selected {
+  border-bottom-color: var(--accent);
+}
+
+.week__day:focus-visible {
+  outline-offset: -2px;
+}
+
+.week__column {
+  grid-row: 2 / -1;
+  border-left: 1px solid var(--line);
+}
+
+.week__column--free {
+  padding-top: 12px;
+  background: var(--surface);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.week__long {
+  display: grid;
+  grid-row: 2;
+  gap: 3px;
+  align-content: start;
+  padding: 3px 3px 3px 4px;
+}
+
+.week__long:empty {
+  padding: 4px 0 0;
+}
+
+.week__hour {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.week__hour span {
+  display: block;
+  width: 30px;
+  padding-top: 1px;
+  text-align: right;
+}
+
+.week__lesson {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-block: 2px;
+  padding: 3px 6px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.week__lesson:hover {
+  border-color: var(--ink);
+}
+
+.week__long .week__lesson {
+  margin-block: 0;
+}
+
+.week__lesson b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.week__subject {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.week__lesson--line {
+  flex-direction: row;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.week__lesson--line .week__subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.week__lesson--tiny {
+  padding-block: 0;
+  contain: size;
+}
+
+.week__lesson--current {
+  border-color: var(--accent);
+}
+
+.week__lesson--past {
+  background: color-mix(in srgb, var(--soft) 45%, var(--page));
+}
+
+.week__lesson--past .week__subject,
+.week__lesson--past b {
+  color: var(--text-muted);
+}
+
+.week__lesson--cancelled {
+  border: 1px solid var(--line);
+  background: var(--page);
+}
+
+.week__lesson--cancelled .week__subject {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* The time now: a dot on the left edge of today and a line, behind lessons to keep them readable */
+.week__now {
+  position: relative;
+  height: 0;
+  border-top: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+.week__now::before {
+  position: absolute;
+  top: -6px;
+  left: -5px;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
 }

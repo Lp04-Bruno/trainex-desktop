@@ -42,6 +42,18 @@ export function formatDayAndMonth(date: Date): string {
   return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
 }
 
+/** "11. bis 15. Januar" or "28. Dezember bis 1. Januar 2027", in short "28.12. bis 01.01." */
+export function formatWeek(from: Date, to: Date, now: Date): { long: string; short: string } {
+  const sameMonth = from.getMonth() === to.getMonth()
+  const start = sameMonth ? `${from.getDate()}.` : formatDayAndMonth(from)
+  const year = to.getFullYear() === now.getFullYear() ? '' : ` ${to.getFullYear()}`
+  const short = (date: Date): string => formatDayShort(date).split(', ')[1]
+  return {
+    long: `${start} bis ${formatDayAndMonth(to)}${year}`,
+    short: `${short(from)} bis ${short(to)}`
+  }
+}
+
 /** "Mo., 28.12." */
 export function formatDayShort(date: Date): string {
   return date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })
@@ -85,10 +97,10 @@ export function formatSavedAt(savedAtMs: number, now: Date): string {
   return `${formatDayShort(saved)}, ${time}`
 }
 
-/** The same for a button: today only the time, and without the time once space is short. */
+/** The same for a button: today only the time, and once space is short only time or day. */
 export function formatAge(savedAtMs: number, now: Date): { long: string; short: string } {
   const long = formatSavedAt(savedAtMs, now).replace('heute, ', '')
-  return { long, short: long.replace(/, \d\d:\d\d$/, '') }
+  return { long, short: long.replace(/^\D+, (?=\d+\.)|, \d\d:\d\d$/g, '') }
 }
 
 /** "50 min", "1 h 15 min", "2 h", rounded up to full minutes. */

@@ -6,6 +6,7 @@ import {
   formatAge,
   formatDuration,
   formatSavedAt,
+  formatWeek,
   pickDayKey
 } from './date'
 
@@ -50,6 +51,15 @@ it('names today and yesterday and gives older dates in full', () => {
   expect(ages).toEqual([
     { long: '18:05', short: '18:05' },
     { long: 'gestern, 18:05', short: 'gestern' },
-    { long: 'Sa., 19.12., 18:05', short: 'Sa., 19.12.' }
+    { long: 'Sa., 19.12., 18:05', short: '19.12.' }
   ])
+})
+
+it.each([
+  ['2027-01-11', '2027-01-15', '11. bis 15. Januar'],
+  ['2027-03-29', '2027-04-02', '29. März bis 2. April'],
+  ['2025-12-29', '2026-01-02', '29. Dezember bis 2. Januar 2026']
+])('names the week from %s to %s', (from, to, expected) => {
+  const week = formatWeek(dateFromDayKey(from), dateFromDayKey(to), new Date(2027, 0, 13))
+  expect(week.long).toBe(expected)
 })
