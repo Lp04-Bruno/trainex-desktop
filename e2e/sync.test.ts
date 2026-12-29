@@ -13,7 +13,8 @@ const calendar = [
   'BEGIN:VEVENT',
   'SUMMARY:Qualitätsprüfung - Raum 204 - phwt_trainex',
   `DTSTART:${today}T081500`,
-  `DTEND:${today}T094500`,
+  // Until midnight, because the app does not announce changes of a lesson that is over
+  `DTEND:${today}T235900`,
   'END:VEVENT',
   'END:VCALENDAR'
 ].join('\r\n')
