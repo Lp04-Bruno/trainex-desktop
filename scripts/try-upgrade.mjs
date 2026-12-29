@@ -24,6 +24,7 @@ fs.writeFileSync(oldSetup, download)
 const profile = path.join(process.env.APPDATA, 'trainex-desktop')
 const allUsers = path.join(process.env.ProgramFiles, 'TraiNexDesktop')
 const isListed = (root) => powershell(`Test-Path '${root}:\\${KEY}'`) === 'True'
+const listed = (root) => powershell(`(Get-ItemProperty '${root}:\\${KEY}').DisplayVersion`)
 
 async function uninstall(root) {
   const command = powershell(`(Get-ItemProperty '${root}:\\${KEY}').QuietUninstallString`)
@@ -63,7 +64,7 @@ fs.writeFileSync(
 
 execFileSync(oldSetup, ['/S', '/currentuser'])
 let exe = findExe(programs)
-assert.equal(versionOf(exe), '0.1.4')
+assert.equal(listed('HKCU'), '0.1.4')
 await start(exe, (_page, app) =>
   app.evaluate(({ app, safeStorage }, { username, password }) => {
     const { writeFileSync } = process.getBuiltinModule('fs')
@@ -80,6 +81,7 @@ await start(exe, (_page, app) =>
 execFileSync(newSetup, ['/S', '/currentuser'])
 exe = findExe(programs)
 assert.equal(versionOf(exe), newVersion)
+assert.equal(listed('HKCU'), newVersion)
 await start(exe, async (page, app) => {
   await page.locator('.agenda').getByText('Umstieg').waitFor()
   await page.getByRole('button', { name: 'Einstellungen' }).click()
@@ -97,10 +99,12 @@ console.log(`0.1.4 was replaced by ${newVersion}, schedule and login are still t
 
 await uninstall('HKCU')
 execFileSync(oldSetup, ['/S', '/allusers'])
-assert.equal(versionOf(findExe(allUsers)), '0.1.4')
+assert.equal(listed('HKLM'), '0.1.4')
+assert(findExe(allUsers), '0.1.4 is not where all users would have it')
 execFileSync(newSetup, ['/S', '/currentuser'])
 exe = findExe(programs)
 assert.equal(versionOf(exe), newVersion)
+assert.equal(listed('HKCU'), newVersion)
 assert(isListed('HKLM'), '0.1.4 for all users is no longer there')
 await start(exe, async (page) => {
   await page.getByRole('button', { name: 'alte Version noch installiert' }).click()
@@ -110,4 +114,5 @@ await start(exe, async (page) => {
   await page.getByText(`Version ${newVersion}`).waitFor()
 })
 assert.equal(versionOf(exe), newVersion)
+assert.equal(listed('HKCU'), newVersion)
 assert(fs.existsSync(path.join(profile, 'cache', 'latest.ics')))
