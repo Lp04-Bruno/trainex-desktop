@@ -1,10 +1,5 @@
 import { expect, it } from 'vitest'
-import { berlinNowParts, inBerlinAutoWindow } from './berlinTime'
-
-it('asks for the Berlin month, not the UTC month', () => {
-  const parts = berlinNowParts(new Date('2026-12-31T23:30:00Z'))
-  expect(parts).toMatchObject({ year: 2027, month: 1, day: 1 })
-})
+import { inBerlinAutoWindow } from './berlinTime'
 
 it.each([
   ['winter, 05:59', '2026-12-19T04:59:00Z', false],

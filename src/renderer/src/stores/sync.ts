@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SyncDate, SyncOutcome, SyncProblem } from '../../../shared/api'
+import type { SyncOutcome, SyncProblem } from '../../../shared/api'
 import { showCalendar, shownCount } from './schedule'
 import { loadSettings } from './settings'
 import { showToast } from './toast'
@@ -11,28 +11,17 @@ type SyncState = {
   busy: boolean
   /** What a running sync is doing */
   progress: string
-  /** The month to load, chosen in the settings */
-  date: SyncDate
   /** Why the saved login could not refresh the schedule the last time */
   problem: SyncProblem | null
   lastReloadAt: number | null
 }
 
-export function today(): SyncDate {
-  const d = new Date()
-  return { day: d.getDate(), month: d.getMonth() + 1, year: d.getFullYear() }
-}
-
 export const useSync = create<SyncState>(() => ({
   busy: false,
   progress: '',
-  date: today(),
   problem: null,
   lastReloadAt: null
 }))
-
-export const setSyncDate = (change: Partial<SyncDate>): void =>
-  useSync.setState((s) => ({ date: { ...s.date, ...change } }))
 
 /**
  * Logs in and loads the schedule. The password is only kept if the user wants to stay logged in and
@@ -44,10 +33,9 @@ export async function signIn(login: {
   stay: boolean
 }): Promise<string | null> {
   if (!login.username || !login.password) return 'Bitte Benutzername und Passwort eingeben.'
-  const { date } = useSync.getState()
 
   return run('Anmeldung fehlgeschlagen.', async () => {
-    const res = await window.api.syncTrainexIcs({ ...login, ...date })
+    const res = await window.api.syncTrainexIcs(login)
     if (!res.ok) return res
 
     await loadSettings()
@@ -60,7 +48,7 @@ export async function signIn(login: {
 /** Loads the schedule again with the saved login, at most every five minutes. */
 export async function reload(): Promise<void> {
   const now = Date.now()
-  const { busy, lastReloadAt, date } = useSync.getState()
+  const { busy, lastReloadAt } = useSync.getState()
   if (busy) return
   const waitMs = lastReloadAt === null ? 0 : lastReloadAt + RELOAD_COOLDOWN_MS - now
   if (waitMs > 0) {
@@ -69,7 +57,7 @@ export async function reload(): Promise<void> {
   }
 
   const error = await run('Aktualisierung fehlgeschlagen.', async () => {
-    const res = await window.api.syncTrainexIcsSaved(date)
+    const res = await window.api.syncTrainexIcsSaved()
     if (!res.ok) return res
 
     showCalendar(res, 'reload')

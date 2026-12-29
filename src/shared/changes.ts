@@ -1,7 +1,7 @@
 import { addDays, dayKeyFromDate, dayKeyFromIso, formatTime } from './date'
 import { subjectAndRoom, type Change, type Room, type TrainexEvent } from './trainexEvent'
 
-/** A schedule as TraiNex delivered it for a month, such as "2027-01". It may go on after that. */
+/** A schedule as TraiNex delivered it in a month, such as "2027-01": the rest of it and what follows. */
 export type LoadedPlan = { month: string; events: TrainexEvent[] }
 
 /** Changes are announced this far ahead. */

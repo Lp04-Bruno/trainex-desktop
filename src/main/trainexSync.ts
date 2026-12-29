@@ -6,8 +6,6 @@ import type { Failure, FailureReason } from '../shared/api'
 type TrainexSyncArgs = {
   username: string
   password: string
-  month: number
-  year: number
   log: SyncLogFn
   status: (text: string) => void
   baseUrl?: string
@@ -36,7 +34,7 @@ const SCRIPT_WORLD = 1001
 
 let lastSync: Promise<unknown> = Promise.resolve()
 
-/** Logs in to TraiNex in a hidden window and returns the calendar of one month. */
+/** Logs in to TraiNex in a hidden window and returns the calendar. */
 export function syncTrainexIcs(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
   // One after the other, since they share the session
   const sync = lastSync.then(() => runSync(args))
@@ -57,7 +55,7 @@ async function runSync(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
     log('sync:login-ok', { url: page.url() })
 
     status('Stundenplan wird geladen…')
-    const icsText = await loadCalendar(page, baseUrl, args)
+    const icsText = await loadCalendar(page, baseUrl, log)
     return { ok: true, icsText }
   } catch (e) {
     if (e instanceof SyncError) return { ok: false, error: e.message, reason: e.reason }
@@ -113,11 +111,7 @@ async function login(
   })
 }
 
-async function loadCalendar(
-  page: HiddenPage,
-  baseUrl: string,
-  { month, year, log }: TrainexSyncArgs
-): Promise<string> {
+async function loadCalendar(page: HiddenPage, baseUrl: string, log: SyncLogFn): Promise<string> {
   const folder = new URL('cfm/einsatzplan/', baseUrl)
   // TraiNex hands out as a calendar what this page has listed before: every lesson from today on. Not
   // opened, since the page after the login may still be sending the window on.
@@ -126,6 +120,9 @@ async function loadCalendar(
   assertAvailable(list.status)
 
   const url = new URL('einsatzplan_listenansicht_iCal.cfm', folder)
+  // The month is part of the address, but makes no difference
+  const now = new Date()
+  const [month, year] = [now.getMonth() + 1, now.getFullYear()]
   const params = { ics: '1', utag: '', umonat: String(month), ujahr: String(year) }
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value)
   const answer = await page.download(url.toString())

@@ -142,10 +142,6 @@ input[type='checkbox'] {
   accent-color: var(--fill);
 }
 
-.input--month {
-  width: 190px;
-}
-
 /* On or off, applies at once */
 .switch {
   position: relative;

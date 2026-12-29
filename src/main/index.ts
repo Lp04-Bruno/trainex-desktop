@@ -16,7 +16,7 @@ import { createHash } from 'crypto'
 import { syncTrainexIcs } from './trainexSync'
 import { createSyncLogger } from './syncLogger'
 import { decodeIcsText } from './icsEncoding'
-import { exportFileSchema, signInSchema, syncDateSchema, themeSchema } from './ipcInput'
+import { exportFileSchema, signInSchema, themeSchema } from './ipcInput'
 import type {
   ExportOutcome,
   SavedSchedule,
@@ -35,7 +35,7 @@ import { nextRefreshAt } from './autoRefresh'
 import { noticeFor } from './changeNotice'
 import { deletePlan, planSavedAt, readPlan, storeImport, storePlan } from './savedPlan'
 import { placeOnScreen } from './windowPlace'
-import { berlinNowParts, inBerlinAutoWindow } from './berlinTime'
+import { inBerlinAutoWindow } from './berlinTime'
 import {
   loadSettings,
   saveSettings,
@@ -117,19 +117,17 @@ async function refreshIfDue(atAnyTime = false): Promise<void> {
   if (!settings.autoRefreshEnabled) return
   if (!settings.encryptedPasswordBase64 || settings.loginRejected) return
 
-  const now = new Date()
-  if (!atAnyTime && !inBerlinAutoWindow(now)) return
+  if (!atAnyTime && !inBerlinAutoWindow(new Date())) return
 
   const username = settings.username
   if (!username) return
 
-  const { year, month, day } = berlinNowParts(now)
   mainWindow?.webContents.send('refreshing', true)
   try {
     const password = await decryptStoredPassword(settings.encryptedPasswordBase64).catch(() => null)
     if (password === null) return
 
-    await runSyncWithCredentials({ username, password, year, month, day }, 'auto')
+    await runSyncWithCredentials({ username, password }, 'auto')
   } finally {
     mainWindow?.webContents.send('refreshing', false)
   }
@@ -226,7 +224,7 @@ async function syncAndStore(
 ): Promise<SyncOutcome> {
   const generation = dataGeneration
   const { log } = createSyncLogger(app.getPath('userData'))
-  log('sync:start', { month: args.month, year: args.year, day: args.day, source })
+  log('sync:start', { source })
 
   const sendStatus = (text: string): void => {
     mainWindow?.webContents.send('sync-status', { text })
@@ -245,8 +243,6 @@ async function syncAndStore(
   const res = await syncTrainexIcs({
     username: args.username,
     password: args.password,
-    year: args.year,
-    month: args.month,
     log,
     status: sendStatus,
     baseUrl: app.isPackaged ? undefined : process.env.TRAINEX_BASE_URL
@@ -282,10 +278,7 @@ async function syncAndStore(
     log('sync:wrote-debug-ics')
   }
 
-  const { changed, earlier, news } = storePlan(getCacheDir(), decoded, {
-    login: sha256(args.username),
-    month: `${args.year}-${String(args.month).padStart(2, '0')}`
-  })
+  const { changed, earlier, news } = storePlan(getCacheDir(), decoded, sha256(args.username))
   log('sync:ok', {
     decodedChars: decoded.length,
     changed: changed.length,
@@ -638,25 +631,20 @@ handle<SignIn, SyncOutcome>(
   { ok: false, error: 'Bitte Benutzername und Passwort prüfen.' }
 )
 
-handle(
-  'sync-trainex-ics-saved',
-  syncDateSchema,
-  async (date): Promise<SyncOutcome> => {
-    if (!settings.username || !settings.encryptedPasswordBase64) {
-      return { ok: false, error: 'Keine gespeicherten Login-Daten gefunden.' }
-    }
+handle('sync-trainex-ics-saved', noInput, async (): Promise<SyncOutcome> => {
+  if (!settings.username || !settings.encryptedPasswordBase64) {
+    return { ok: false, error: 'Keine gespeicherten Login-Daten gefunden.' }
+  }
 
-    let password: string
-    try {
-      password = await decryptStoredPassword(settings.encryptedPasswordBase64)
-    } catch {
-      return { ok: false, error: 'Gespeichertes Passwort konnte nicht entschlüsselt werden.' }
-    }
+  let password: string
+  try {
+    password = await decryptStoredPassword(settings.encryptedPasswordBase64)
+  } catch {
+    return { ok: false, error: 'Gespeichertes Passwort konnte nicht entschlüsselt werden.' }
+  }
 
-    return runSyncWithCredentials({ ...date, username: settings.username, password }, 'saved')
-  },
-  { ok: false, error: 'Bitte das Datum prüfen.' }
-)
+  return runSyncWithCredentials({ username: settings.username, password }, 'saved')
+})
 
 handle('sync-problem:get', noInput, async (): Promise<SyncProblem | null> => syncProblem)
 

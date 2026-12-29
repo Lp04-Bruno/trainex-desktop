@@ -3,12 +3,13 @@ import { join } from 'path'
 import { z } from 'zod'
 import type { SavedSchedule } from '../shared/api'
 import { findChanges, withChanges } from '../shared/changes'
+import { dayKeyFromDate } from '../shared/date'
 import { keepEarlier } from '../shared/earlier'
 import { parseIcsToEvents } from '../shared/parseIcs'
 import type { TrainexEvent } from '../shared/trainexEvent'
 
 const icsPath = (dir: string): string => join(dir, 'latest.ics')
-/** Belongs to a schedule from TraiNex. An imported file has none and is not compared. */
+/** What the app knows beyond the last answer of TraiNex. */
 const historyPath = (dir: string): string => join(dir, 'history.json')
 
 const text = z.string()
@@ -33,9 +34,11 @@ const eventSchema: z.ZodType<TrainexEvent> = z.object({
     .optional()
 })
 
-/** login: a fingerprint, so that nobody's schedule is compared with that of somebody else */
-type Origin = { login: string; month: string }
-/** earlier: lessons that TraiNex did not deliver this time, see earlier.ts */
+/**
+ * login: a fingerprint, so that nobody's schedule is compared with that of somebody else
+ * month: when it was loaded, such as "2027-01"
+ * earlier: lessons that TraiNex did not deliver this time, see earlier.ts
+ */
 const historySchema = z.object({
   login: text,
   month: text,
@@ -62,15 +65,17 @@ export function planSavedAt(dir: string): number | null {
 
 export function storeImport(dir: string, icsText: string): void {
   fs.mkdirSync(dir, { recursive: true })
+  // Without a history the schedule is merely not compared, so it must not belong to another one
   fs.rmSync(historyPath(dir), { force: true })
   fs.writeFileSync(icsPath(dir), icsText, 'utf-8')
 }
 
 /** Stores a schedule from TraiNex and tells how it differs from the one before. */
-export function storePlan(dir: string, icsText: string, origin: Origin): Comparison {
-  const { news, ...rest } = compareWithSaved(dir, icsText, origin)
+export function storePlan(dir: string, icsText: string, login: string): Comparison {
+  const month = dayKeyFromDate(new Date()).slice(0, 7)
+  const { news, ...rest } = compareWithSaved(dir, icsText, { login, month })
+  const history: History = { login, month, ...rest }
   storeImport(dir, icsText)
-  const history: History = { ...origin, ...rest }
   fs.writeFileSync(historyPath(dir), JSON.stringify(history), 'utf-8')
   return { news, ...rest }
 }
@@ -81,7 +86,11 @@ export function deletePlan(dir: string): void {
 
 type Comparison = { changed: TrainexEvent[]; earlier: TrainexEvent[]; news: TrainexEvent[] }
 
-function compareWithSaved(dir: string, icsText: string, { login, month }: Origin): Comparison {
+function compareWithSaved(
+  dir: string,
+  icsText: string,
+  { login, month }: Pick<History, 'login' | 'month'>
+): Comparison {
   const known = readHistory(dir)
   if (known?.login !== login) return { changed: [], earlier: [], news: [] }
   try {

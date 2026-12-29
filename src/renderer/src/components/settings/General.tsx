@@ -8,7 +8,6 @@ import {
   setTheme,
   useSettings
 } from '../../stores/settings'
-import { setSyncDate, useSync } from '../../stores/sync'
 import { Segments } from '../Segments'
 import { Row, SwitchRow } from './Row'
 
@@ -60,7 +59,6 @@ export function General(): ReactElement {
         disabled={!signedIn}
         onChange={setKeepRunning}
       />
-      <MonthRow />
       <Row
         title="Tastenkürzel im Plan"
         hint={
@@ -79,30 +77,5 @@ export function General(): ReactElement {
         }
       />
     </>
-  )
-}
-
-function MonthRow(): ReactElement {
-  const { month, year } = useSync.getState().date
-  return (
-    <Row
-      title="Laden ab"
-      hint="TraiNex liefert diesen Monat und alles danach. Ein früherer Monat gilt nur beim Laden von Hand und nur bis morgen oder zum Neustart."
-    >
-      <input
-        className="input input--month"
-        type="month"
-        aria-label="Laden ab Monat"
-        min="2000-01"
-        max="2100-12"
-        // Not controlled, since a half typed year must not be thrown away
-        defaultValue={`${year}-${String(month).padStart(2, '0')}`}
-        onChange={(e) => {
-          if (!e.target.value || !e.target.validity.valid) return
-          const [newYear, newMonth] = e.target.value.split('-').map(Number)
-          setSyncDate({ year: newYear, month: newMonth })
-        }}
-      />
-    </Row>
   )
 }

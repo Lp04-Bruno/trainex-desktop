@@ -3,8 +3,7 @@
 
 import type { TrainexEvent } from './trainexEvent'
 
-export type SyncDate = { day: number; month: number; year: number }
-export type SyncLogin = SyncDate & { username: string; password: string }
+export type SyncLogin = { username: string; password: string }
 /** stay: keep the password for later if TraiNex accepts it */
 export type SignIn = SyncLogin & { stay: boolean }
 export type SyncSource = 'manual' | 'saved' | 'auto'
@@ -62,7 +61,7 @@ export type TrainexApi = {
   /** Asks whether to do so. True if the user wants it, it is then already set. */
   askToKeepRunning: () => Promise<boolean>
   syncTrainexIcs: (login: SignIn) => Promise<SyncOutcome>
-  syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
+  syncTrainexIcsSaved: () => Promise<SyncOutcome>
   /** The first changed day after a click on a message, today when the closed window opens again. */
   onOpenDay: (callback: (dayKey: string) => void) => () => void
   /** The user wants to refresh from the notification area. */

@@ -1,9 +1,8 @@
-import { dayKeyFromDate } from '../../../shared/date'
 import { useClock } from './clock'
 import { showCalendar } from './schedule'
 import { loadSettings } from './settings'
 import { followKeys } from './shortcuts'
-import { reload, setSyncDate, today, useSync } from './sync'
+import { reload, useSync } from './sync'
 import { showToast } from './toast'
 import { openDay, openPlanner } from './view'
 
@@ -29,14 +28,7 @@ export async function connect(): Promise<void> {
 
   followKeys()
 
-  let day = dayKeyFromDate(new Date())
-  window.setInterval(() => {
-    const now = new Date()
-    useClock.setState({ nowMs: now.getTime() })
-    if (dayKeyFromDate(now) === day) return
-    day = dayKeyFromDate(now)
-    setSyncDate(today())
-  }, 60_000)
+  window.setInterval(() => useClock.setState({ nowMs: Date.now() }), 60_000)
 
   await Promise.all([
     showSaved(),

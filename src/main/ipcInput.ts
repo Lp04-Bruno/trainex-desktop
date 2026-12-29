@@ -1,16 +1,7 @@
 import { z } from 'zod'
-import type { ExportFile, SignIn, SyncDate, Theme } from '../shared/api'
-
-const date = {
-  day: z.int().min(1).max(31),
-  month: z.int().min(1).max(12),
-  year: z.int().min(2000).max(2100)
-}
-
-export const syncDateSchema: z.ZodType<SyncDate> = z.strictObject(date)
+import type { ExportFile, SignIn, Theme } from '../shared/api'
 
 export const signInSchema: z.ZodType<SignIn> = z.strictObject({
-  ...date,
   username: z.string().min(1).max(200),
   password: z.string().min(1).max(500),
   stay: z.boolean()
