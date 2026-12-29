@@ -62,6 +62,8 @@ Mit eigenem Login ausprobieren, ohne die installierte App zu berühren (leeres T
 npm run start:test
 ```
 
+Mit `npm run start:test -- --pages` speichert das Testprofil zusätzlich, wie die Seiten von TraiNex aufgebaut sind: nur Tags und Feldnamen, keine Texte, Werte oder Token.
+
 ## Build
 
 `npm run build:win` erstellt den Windows-Installer im Ordner `dist`. Ein zusätzlicher Browser ist nicht nötig, weder beim Bauen noch bei den Nutzern.

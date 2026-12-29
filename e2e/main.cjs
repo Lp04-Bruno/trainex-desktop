@@ -11,6 +11,10 @@ if (!profile) throw new Error('TRAINEX_TEST_PROFILE is not set')
 
 app.setPath('userData', profile)
 
+if (process.env.TRAINEX_TEST_PAGES) {
+  require('./recordPages.cjs').recordPages(process.env.TRAINEX_TEST_PAGES)
+}
+
 // Messages and the icon next to the clock are collected for the tests. Already creating a real one would add Electron to the start
 // menu, where Windows expects every app that shows messages.
 if (process.env.TRAINEX_TEST_NOTICES) {
