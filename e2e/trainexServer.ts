@@ -4,8 +4,6 @@ import type { AddressInfo } from 'net'
 /** How the stand-in behaves; tests change it between requests. */
 export type ServerMode = {
   maintenance: boolean
-  /** The calendar is only served after its page was opened */
-  needsVisit: boolean
   /** Every password is refused, as after a change on the TraiNex side */
   passwordChanged: boolean
   /** What the export delivers */
@@ -23,21 +21,25 @@ export type TrainexServer = {
 
 export const LOGIN = { username: 'test.nutzer', password: 'Geheim"\'\\<b>&äß' }
 
-// Built like the public login page of TraiNex
+// Built like the public login page of TraiNex. The table makes browsers put the fields next to the
+// form instead of into it. The picture never arrives, since nothing may wait for it.
 const loginPage = `<html><body>
   <script>function capLock(e) {}</script>
-  <form method="post" action="./start.cfm?eng=0" name="ll">
-    <input type="text" name="Login" placeholder="Login" required id="Login">
-    <input type="password" name="Passwort" onKeyPress="capLock(event)" placeholder="Passwort" required>
-    <input type="hidden" name="Domaene" value="0">
-    <input type="SUBMIT" id="btnanm" name="einloggen" value="Anmelden">
-  </form></body></html>`
+  <table>
+    <tr><td><img src="images/banner.jpg"></td></tr>
+    <div id="main-content">
+    <form method="post" action="./start.cfm?eng=0" name="ll">
+      <tr><td><input type="text" name="Login" placeholder="Login" required id="Login"></td></tr>
+      <tr><td><input type="password" name="Passwort" onKeyPress="capLock(event)" placeholder="Passwort" required></td></tr>
+      <tr><td><input type="hidden" name="Domaene" value="0"></td></tr>
+      <tr><td><input type="SUBMIT" id="btnanm" name="einloggen" value="Anmelden"></td></tr>
+    </form>
+  </table></body></html>`
 
 /** A stand-in for TraiNex: form login, session cookie and calendar export. */
 export async function startTrainexServer(calendar: string): Promise<TrainexServer> {
   const mode: ServerMode = {
     maintenance: false,
-    needsVisit: false,
     passwordChanged: false,
     calendar,
     delay: Promise.resolve()
@@ -53,6 +55,8 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
     const html = (body: string, status = 200): void => {
       res.writeHead(status, { 'Content-Type': 'text/html;charset=UTF-8' }).end(body)
     }
+
+    if (path.startsWith('images/') || path.startsWith('cfm/navigation/menu')) return
 
     if (mode.maintenance) return html('<h1>Service Temporarily Unavailable!</h1>', 503)
 
@@ -95,12 +99,12 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
         url.searchParams.get('umonat') === String(now.getMonth() + 1) &&
         url.searchParams.get('ujahr') === String(now.getFullYear()) &&
         url.searchParams.get('ics') === '1'
-      if (!thisMonth || (mode.needsVisit && !visited)) return html('<p>Keine Daten</p>')
+      if (!thisMonth || !visited) return html('<p>Keine Daten</p>')
       await mode.delay
       res.writeHead(200, { 'Content-Type': 'text/calendar;charset=utf-8' }).end(mode.calendar)
       return
     }
-    html('<h1>Startseite</h1>')
+    html('<h1>Startseite</h1><iframe src="menu.cfm"></iframe>')
   })
 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))

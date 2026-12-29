@@ -42,12 +42,10 @@ test('loads the schedule from TraiNex and starts logged out the next time', asyn
   await load(page, LOGIN.password)
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   expect(server.requests.slice(0, 2)).toEqual(['GET ', 'POST start.cfm'])
-  // The address that works is asked first, without a detour
-  expect(server.requests.join()).not.toContain('listenansicht_kt')
 
   // A leftover session would let a wrong password through
   await load(page, 'falsch')
-  await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
+  await expect(page.getByText('Login fehlgeschlagen')).toBeVisible()
 
   const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
   expect(windows).toBe(1)
@@ -256,22 +254,13 @@ const isShown = (app: ElectronApplication): Promise<boolean> =>
 const closeWindow = (app: ElectronApplication): Promise<void> =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {}) // may not answer any more
 
-test('names maintenance and falls back to the page with the calendar link', async ({
-  start,
-  dir
-}) => {
+test('names maintenance', async ({ start }) => {
   const page = await appWindow(await start({ TRAINEX_BASE_URL: server.url }))
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
 
   server.mode.maintenance = true
   await load(page, LOGIN.password)
   await expect(page.getByRole('alert')).toContainText('Wartung')
-
-  server.mode.maintenance = false
-  server.mode.needsVisit = true
-  await load(page, LOGIN.password)
-  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
-  expect(fs.readFileSync(path.join(dir, 'profile', 'cache', 'latest.ics'), 'utf-8')).toBe(calendar)
 })
 
 test('deletes everything personal on request, and keeps no second copy before', async ({
@@ -412,7 +401,7 @@ test('stays logged in only on request, and forgets the password on logging out',
   // A refused password is not kept either
   await page.getByLabel(/Angemeldet bleiben/).check()
   await load(page, 'falsch')
-  await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
+  await expect(page.getByText('Login fehlgeschlagen')).toBeVisible()
   expect(saved().encryptedPasswordBase64).toBeUndefined()
 
   await load(page, LOGIN.password)

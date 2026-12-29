@@ -22,12 +22,12 @@ export function Setup(): ReactElement {
   const signedIn = isSignedIn(settings)
   useEffect(keepFocus, [done])
 
-  async function submit(login: Parameters<typeof signIn>[0]): Promise<boolean> {
+  async function submit(login: Parameters<typeof signIn>[0]): Promise<string | null> {
     // Before the schedule is there, or the planner would take over
     startSetup()
-    const worked = await signIn(login)
-    if (!worked) leaveSetup()
-    return worked
+    const error = await signIn(login)
+    if (error) leaveSetup()
+    return error
   }
 
   return (

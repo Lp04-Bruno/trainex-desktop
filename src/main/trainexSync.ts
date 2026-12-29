@@ -1,4 +1,4 @@
-import { BrowserWindow, session, type WebContents } from 'electron'
+import { BrowserWindow, session, type Session, type WebContents } from 'electron'
 import { decodeIcsText } from './icsEncoding'
 import { redactSessionTokens, type SyncLogFn } from './syncLogger'
 import type { Failure, FailureReason } from '../shared/api'
@@ -51,13 +51,7 @@ async function runSync(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
     status('Anmeldung bei TraiNex…')
     await page.open(baseUrl)
     log('sync:login-page', { status: page.httpStatus() })
-    if (!(await page.run<boolean>(HAS_LOGIN_FORM))) {
-      throw new SyncError(
-        'unexpected',
-        'Die Anmeldeseite von TraiNex sieht anders aus als erwartet.'
-      )
-    }
-    await login(page, args.username, args.password)
+    await login(page, args)
     log('sync:login-ok', { url: page.url() })
 
     status('Stundenplan wird geladen…')
@@ -79,14 +73,18 @@ async function runSync(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
 
 const HAS_LOGIN_FORM = `Boolean(document.querySelector('input[type="password"]'))`
 
-async function login(page: HiddenPage, username: string, password: string): Promise<void> {
+async function login(
+  page: HiddenPage,
+  { username, password, log }: TrainexSyncArgs
+): Promise<void> {
   const answered = page.nextNavigation()
   answered.catch(() => {}) // awaited below, unless the form is missing
   const sent = await page.run<boolean>(`(() => {
     const passwordInput = document.querySelector('input[type="password"]')
-    const form = passwordInput?.form
-    const userInput = form?.querySelector('input[name="Login"], input[type="text"]')
-    const button = form?.querySelector('input[type="submit"], button[type="submit"], button:not([type])')
+    // Not form.querySelector: a table around it makes the fields end up outside the form element
+    const fields = [...(passwordInput?.form?.elements ?? [])]
+    const userInput = fields.find((field) => field.name === 'Login') ?? fields.find((field) => field.type === 'text')
+    const button = fields.find((field) => field.type === 'submit')
     if (!userInput || !button) return false
     userInput.value = ${JSON.stringify(username)}
     passwordInput.value = ${JSON.stringify(password)}
@@ -97,7 +95,8 @@ async function login(page: HiddenPage, username: string, password: string): Prom
   if (!sent)
     throw new SyncError('unexpected', 'Die Anmeldeseite von TraiNex sieht anders aus als erwartet.')
   await answered
-  page.assertAvailable()
+  log('sync:login-answer', { status: page.httpStatus(), url: page.url() })
+  assertAvailable(page.httpStatus())
 
   // TraiNex shows the form again after a wrong password. A form that is about to be replaced by the
   // next page does not count, so it has to stay for a moment.
@@ -118,44 +117,28 @@ async function loadCalendar(
   { month, year, log }: TrainexSyncArgs
 ): Promise<string> {
   const folder = new URL('cfm/einsatzplan/', baseUrl)
-  const withMonth = (address: string, from: URL | string): string => {
-    const url = new URL(address, from)
-    const params = { ics: '1', utag: '', umonat: String(month), ujahr: String(year) }
-    for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value)
-    return url.toString()
-  }
-  const tryAddress = async (url: string): Promise<string | null> => {
-    const answer = await page.download(url)
-    const text = decodeIcsText(answer.body)
-    const isCalendar = /BEGIN:VCALENDAR/i.test(text)
-    // Never the text itself, pages contain names and dates
-    log(isCalendar ? 'sync:fetch-ok' : 'sync:fetch-not-ics', {
-      url,
-      status: answer.status,
-      bytes: answer.body.length,
-      contentType: answer.contentType,
-      loginForm: /type=["']?password/i.test(text)
-    })
-    return isCalendar ? text : null
-  }
+  // TraiNex only hands out the calendar after this page was asked for. Not opened, since the page
+  // after the login may still be sending the window on.
+  const list = await page.download(new URL('einsatzplan_listenansicht_kt.cfm', folder).toString())
+  log('sync:list-page', { status: list.status, bytes: list.body.length })
+  assertAvailable(list.status)
 
-  const direct = withMonth('einsatzplan_listenansicht_iCal.cfm', folder)
-  const atOnce = await tryAddress(direct)
-  if (atOnce) return atOnce
-
-  // Some sessions may only get the calendar after its page was opened, or need the link from there
-  await page.open(new URL('einsatzplan_listenansicht_kt.cfm', folder).toString())
-  log('sync:list-page', { status: page.httpStatus() })
-  const afterVisit = await tryAddress(direct)
-  if (afterVisit) return afterVisit
-
-  const link = await page.run<string | null>(
-    `document.documentElement.innerHTML.match(/einsatzplan_listenansicht_iCal\\.cfm\\?[^'"\\s<>]*/i)?.[0] ?? null`
-  )
-  log('sync:list-page-link', { found: Boolean(link) })
-  const fromLink = link && (await tryAddress(withMonth(link.replaceAll('&amp;', '&'), folder)))
-  if (fromLink) return fromLink
-
+  const url = new URL('einsatzplan_listenansicht_iCal.cfm', folder)
+  const params = { ics: '1', utag: '', umonat: String(month), ujahr: String(year) }
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value)
+  const answer = await page.download(url.toString())
+  const text = decodeIcsText(answer.body)
+  const isCalendar = /BEGIN:VCALENDAR/i.test(text)
+  // Never the text itself, pages contain names and dates
+  log(isCalendar ? 'sync:fetch-ok' : 'sync:fetch-not-ics', {
+    url: url.toString(),
+    status: answer.status,
+    bytes: answer.body.length,
+    contentType: answer.contentType,
+    loginForm: /type=["']?password/i.test(text)
+  })
+  if (isCalendar) return text
+  assertAvailable(answer.status)
   throw new SyncError('unexpected', 'TraiNex hat keinen Kalender geliefert.')
 }
 
@@ -165,7 +148,6 @@ type HiddenPage = {
   open: (url: string) => Promise<void>
   url: () => string
   httpStatus: () => number
-  assertAvailable: () => void
   /** Runs a script in the page, again if the page changes meanwhile. */
   run: <T>(script: string) => Promise<T>
   nextNavigation: () => Promise<void>
@@ -185,20 +167,12 @@ function openHiddenPage(origin: string): HiddenPage {
   const contents = window.webContents
   contents.setAudioMuted(true)
   stayOnOrigin(contents, origin)
+  loadOnlyWhatIsNeeded(ownSession, origin)
 
   let httpStatus = 0
   contents.on('did-navigate', (_event, _url, status) => {
     httpStatus = status
   })
-
-  const assertAvailable = (): void => {
-    if (httpStatus >= 500) {
-      throw new SyncError(
-        'unavailable',
-        'TraiNex ist gerade nicht verfügbar, vermutlich wegen Wartung. Bitte später erneut versuchen.'
-      )
-    }
-  }
 
   const run = async <T>(script: string): Promise<T> => {
     for (let attempt = 1; ; attempt++) {
@@ -217,7 +191,6 @@ function openHiddenPage(origin: string): HiddenPage {
   return {
     url: () => contents.getURL(),
     httpStatus: () => httpStatus,
-    assertAvailable,
     run,
     open: async (url) => {
       try {
@@ -233,7 +206,7 @@ function openHiddenPage(origin: string): HiddenPage {
           )
         }
       }
-      assertAvailable()
+      assertAvailable(httpStatus)
     },
     nextNavigation: () =>
       withTimeout(new Promise<void>((resolve) => contents.once('did-navigate', () => resolve()))),
@@ -282,7 +255,26 @@ function stayOnOrigin(contents: WebContents, origin: string): void {
   contents.session.on('will-download', (event) => event.preventDefault())
 }
 
+/**
+ * Electron runs our scripts only once everything on a page has arrived. Pictures and frames of TraiNex
+ * can take half a minute and are of no use here.
+ */
+function loadOnlyWhatIsNeeded(ownSession: Session, origin: string): void {
+  const needed = ['mainFrame', 'script', 'xhr']
+  ownSession.webRequest.onBeforeRequest(({ resourceType, url }, answer) =>
+    answer({ cancel: !needed.includes(resourceType) || new URL(url).origin !== origin })
+  )
+}
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+function assertAvailable(httpStatus: number): void {
+  if (httpStatus < 500) return
+  throw new SyncError(
+    'unavailable',
+    'TraiNex ist gerade nicht verfügbar, vermutlich wegen Wartung. Bitte später erneut versuchen.'
+  )
+}
 
 const timeoutError = (): SyncError =>
   new SyncError('unavailable', 'TraiNex antwortet zu langsam. Bitte später erneut versuchen.')

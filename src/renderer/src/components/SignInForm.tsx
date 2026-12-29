@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactElement, type ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
+import { useSubmit } from '../lib/useSubmit'
 import { useSettings } from '../stores/settings'
 import { useSync } from '../stores/sync'
 
@@ -6,8 +7,8 @@ type Login = { username: string; password: string; stay: boolean }
 type Props = {
   /** Asks whether to keep the password, for places that do not do so afterwards */
   canStay?: boolean
-  /** True if the login worked */
-  onSubmit: (login: Login) => Promise<boolean>
+  /** Returns what went wrong, or null if the login worked */
+  onSubmit: (login: Login) => Promise<string | null>
   /** Next to the button */
   children?: ReactNode
 }
@@ -19,10 +20,10 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
   const [password, setPassword] = useState('')
   const [stay, setStay] = useState(false)
 
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault()
-    if (await onSubmit({ username: username.trim(), password, stay })) setPassword('')
-  }
+  const { error, submit } = useSubmit(
+    () => onSubmit({ username: username.trim(), password, stay }),
+    () => setPassword('')
+  )
 
   return (
     <form className="form" onSubmit={submit}>
@@ -66,6 +67,7 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
           </span>
         </label>
       )}
+      <SignInError text={error} />
       <div className="buttons">
         <SubmitButton label="Anmelden" />
         {children}
@@ -76,6 +78,14 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
       </div>
     </form>
   )
+}
+
+export function SignInError({ text }: { text: string | null }): ReactElement | null {
+  return text ? (
+    <div className="refused" role="alert">
+      {text}
+    </div>
+  ) : null
 }
 
 /** Says what the login is doing, which can take a while. */

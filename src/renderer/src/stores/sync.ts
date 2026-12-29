@@ -36,19 +36,15 @@ export const setSyncDate = (change: Partial<SyncDate>): void =>
 
 /**
  * Logs in and loads the schedule. The password is only kept if the user wants to stay logged in and
- * TraiNex has accepted it. True if it worked.
+ * TraiNex has accepted it. Returns what went wrong, or null if it worked.
  */
 export async function signIn(login: {
   username: string
   password: string
   stay: boolean
-}): Promise<boolean> {
-  const { busy, date } = useSync.getState()
-  if (busy) return false
-  if (!login.username || !login.password) {
-    showToast('error', 'Bitte Benutzername und Passwort eingeben.')
-    return false
-  }
+}): Promise<string | null> {
+  if (!login.username || !login.password) return 'Bitte Benutzername und Passwort eingeben.'
+  const { date } = useSync.getState()
 
   return run('Anmeldung fehlgeschlagen.', async () => {
     const res = await window.api.syncTrainexIcs({ ...login, ...date })
@@ -72,7 +68,7 @@ export async function reload(): Promise<void> {
     return showToast('info', `Gerade erst geladen. Neu laden geht wieder in ${minutes} min.`)
   }
 
-  await run('Aktualisierung fehlgeschlagen.', async () => {
+  const error = await run('Aktualisierung fehlgeschlagen.', async () => {
     const res = await window.api.syncTrainexIcsSaved(date)
     if (!res.ok) return res
 
@@ -81,18 +77,17 @@ export async function reload(): Promise<void> {
     showToast('success', 'Stundenplan erfolgreich aktualisiert.')
     return res
   })
+  if (error) showToast('error', error)
 }
 
-async function run(failure: string, work: () => Promise<SyncOutcome>): Promise<boolean> {
+async function run(failure: string, work: () => Promise<SyncOutcome>): Promise<string | null> {
   useSync.setState({ busy: true })
   try {
     const res = await work()
-    if (!res.ok) showToast('error', res.error)
-    return res.ok
+    return res.ok ? null : res.error
   } catch (e) {
     console.error(e)
-    showToast('error', failure)
-    return false
+    return failure
   } finally {
     useSync.setState({ busy: false })
   }

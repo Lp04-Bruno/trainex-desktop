@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 import { formatSavedAt } from '../../../../shared/date'
 import { keepFocus } from '../../lib/focus'
+import { useSubmit } from '../../lib/useSubmit'
 import { useNow } from '../../stores/clock'
 import { useSchedule } from '../../stores/schedule'
 import { isSignedIn, signOut, useSettings } from '../../stores/settings'
 import { signIn, useSync } from '../../stores/sync'
-import { SignInForm, SubmitButton } from '../SignInForm'
+import { SignInError, SignInForm, SubmitButton } from '../SignInForm'
 import { Row } from './Row'
 
 export function Account(): ReactElement {
@@ -77,11 +78,7 @@ type PasswordFormProps = { username: string; onDone: () => void; canCancel: bool
 
 function PasswordForm({ username, onDone, canCancel }: PasswordFormProps): ReactElement {
   const [password, setPassword] = useState('')
-
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault()
-    if (await signIn({ username, password, stay: true })) onDone()
-  }
+  const { error, submit } = useSubmit(() => signIn({ username, password, stay: true }), onDone)
 
   return (
     <form className="form" onSubmit={submit}>
@@ -100,6 +97,7 @@ function PasswordForm({ username, onDone, canCancel }: PasswordFormProps): React
       <div className="hint">
         Gespeichert wird es, sobald die Anmeldung bei TraiNex damit geklappt hat.
       </div>
+      <SignInError text={error} />
       <div className="buttons">
         <SubmitButton label="Prüfen und speichern" />
         {canCancel && (
