@@ -69,3 +69,5 @@ Mit `npm run start:test -- --pages` speichert das Testprofil zusätzlich, wie di
 ## Build
 
 `npm run build:win` erstellt den Windows-Installer im Ordner `dist`. Ein zusätzlicher Browser ist nicht nötig, weder beim Bauen noch bei den Nutzern.
+
+Veröffentlicht wird über GitHub: Ein Tag wie `v1.0.0`, der zur Version in `package.json` passt, baut dort den Installer, probiert ihn aus und legt ihn als Entwurf unter **Releases** ab. Sichtbar wird er erst, wenn der Entwurf von Hand veröffentlicht wird.

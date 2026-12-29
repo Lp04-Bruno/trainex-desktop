@@ -27,6 +27,9 @@ nsis:
   uninstallerIcon: resources/phwt_logo.ico
   createDesktopShortcut: true
 npmRebuild: false
+# Always latest.yml, also for a version such as 1.0.0-test.1
+detectUpdateChannel: false
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  provider: github
+  owner: Lp04-Bruno
+  repo: trainex-desktop
