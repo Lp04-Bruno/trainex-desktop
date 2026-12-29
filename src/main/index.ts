@@ -419,6 +419,8 @@ function trayMenu(): MenuItemConstructorOptions[] {
   ]
 }
 
+// Even with the spell checker off, Electron gets dictionaries from Google for languages Windows lacks
+app.on('session-created', (created) => created.setSpellCheckerLanguages([]))
 app.on('second-instance', bringToFront)
 app.on('before-quit', () => {
   quitting = true
