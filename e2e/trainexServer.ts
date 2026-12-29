@@ -56,7 +56,7 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
       res.writeHead(status, { 'Content-Type': 'text/html;charset=UTF-8' }).end(body)
     }
 
-    if (path.startsWith('images/') || path.startsWith('cfm/navigation/menu')) return
+    if (path.startsWith('images/') || path === 'cfm/aktuell0.cfm') return
 
     if (mode.maintenance) return html('<h1>Service Temporarily Unavailable!</h1>', 503)
 
@@ -77,11 +77,8 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
       session++
       visited = false
       res.setHeader('Set-Cookie', `CFID=${session}; Path=/; HttpOnly`)
-      // A message box here would block a hidden window for good
-      return html(`<script>
-        alert('Willkommen')
-        setTimeout(() => location.replace('cfm/navigation/student_layout.cfm'), 50)
-      </script>`)
+      res.writeHead(302, { Location: 'navigation/student_layout.cfm?TokCF19=TOKENWERT' }).end()
+      return
     }
 
     const loggedIn = session > 0 && (req.headers.cookie ?? '').includes(`CFID=${session}`)
@@ -89,22 +86,19 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
 
     if (path === 'cfm/einsatzplan/einsatzplan_listenansicht_kt.cfm') {
       visited = true
-      return html(
-        '<a href="einsatzplan_listenansicht_iCal.cfm?TokCF19=TOKENWERT&amp;ics=1">iCal</a>'
-      )
+      return html('<table><tr><td>Alle Termine ab heute</td></tr></table>')
     }
     if (path === 'cfm/einsatzplan/einsatzplan_listenansicht_iCal.cfm') {
-      const now = new Date()
-      const thisMonth =
-        url.searchParams.get('umonat') === String(now.getMonth() + 1) &&
-        url.searchParams.get('ujahr') === String(now.getFullYear()) &&
-        url.searchParams.get('ics') === '1'
-      if (!thisMonth || !visited) return html('<p>Keine Daten</p>')
+      // It lists what the page before has shown, and calls anything a calendar
+      const listed = visited && url.searchParams.get('ics') === '1'
       await mode.delay
-      res.writeHead(200, { 'Content-Type': 'text/calendar;charset=utf-8' }).end(mode.calendar)
+      res
+        .writeHead(200, { 'Content-Type': 'text/calendar;charset=utf-8' })
+        .end(listed ? mode.calendar : '<p>Keine Daten</p>')
       return
     }
-    html('<h1>Startseite</h1><iframe src="menu.cfm"></iframe>')
+    // The frame never arrives. A message box would block a hidden window for good.
+    html(`<script>alert('Willkommen')</script><iframe src="../cfm/aktuell0.cfm"></iframe>`)
   })
 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
