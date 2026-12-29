@@ -2,7 +2,7 @@ import type { CSSProperties, ReactElement } from 'react'
 import { formerRoom, formerTime } from '../../../../shared/changes'
 import { dayKeyFromDate, formatDayTitle, formatTime, formatWeek } from '../../../../shared/date'
 import type { Lesson } from '../../../../shared/lessons'
-import { stateOf, type DayBucket } from '../../lib/schedule'
+import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
 import { subjectKey } from '../../lib/subjectColors'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
 import { useNow } from '../../stores/clock'
@@ -23,13 +23,17 @@ export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): R
   const isWide = useIsWide()
   const week = weekOf(days, dayKey)
   const isFree = week.every((day) => day.lessons.length === 0)
+  const loaded = useSchedule((s) => week.some((day) => isLoaded(s.loaded, day.key)))
 
   return (
     <section className="week">
       {!isWide && <ViewHeading title={formatWeek(week, now).long} />}
       {/* Next to it the day already says when it goes on */}
       {isFree && !isWide ? (
-        <FreeDays title="Keine Termine in dieser Woche" after={week[week.length - 1].key} />
+        <FreeDays
+          title={loaded ? 'Keine Termine in dieser Woche' : 'Diese Woche ist nicht geladen'}
+          after={week[week.length - 1].key}
+        />
       ) : (
         <WeekGrid week={week} dayKey={dayKey} />
       )}
@@ -150,6 +154,7 @@ type DayColumnProps = { day: DayBucket; column: number; isToday: boolean; isSele
 
 function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactElement {
   const free = day.lessons.length === 0
+  const loaded = useSchedule((s) => isLoaded(s.loaded, day.key))
   const title = formatDayTitle(day.date, new Date())
   return (
     <>
@@ -158,7 +163,7 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
         style={{ gridColumn: column }}
         aria-current={isToday ? 'date' : undefined}
         aria-pressed={isSelected}
-        aria-label={free ? `${title}, frei` : title}
+        aria-label={free ? `${title}, ${loaded ? 'frei' : 'nicht geladen'}` : title}
         title={title}
         onClick={() => openDay(day.key)}
       >
@@ -168,7 +173,7 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
         className={free ? 'week__column week__column--free' : 'week__column'}
         style={{ gridColumn: column }}
       >
-        {free && 'frei'}
+        {free && (loaded ? 'frei' : '–')}
       </div>
     </>
   )

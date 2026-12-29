@@ -15,7 +15,7 @@ export async function connect(): Promise<void> {
   window.api.onSyncResult((result) => {
     if (!result.ok || result.source !== 'auto') return
     try {
-      showCalendar(result.icsText, 'auto', result.changed)
+      showCalendar(result, 'auto')
     } catch (e) {
       console.error(e)
       showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
@@ -49,7 +49,7 @@ export async function connect(): Promise<void> {
 async function showSaved(): Promise<void> {
   try {
     const saved = await window.api.loadLastIcs()
-    if (saved) showCalendar(saved.text, 'cache', saved.changed, saved.savedAt)
+    if (saved) showCalendar(saved, 'cache', saved.savedAt)
   } catch (e) {
     console.error(e)
     showToast('error', 'Gespeicherter Stundenplan konnte nicht gelesen werden.')

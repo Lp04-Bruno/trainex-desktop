@@ -6,8 +6,9 @@ import {
   formatDuration
 } from '../../../../shared/date'
 import type { Lesson } from '../../../../shared/lessons'
-import { pauseBefore, stateOf } from '../../lib/schedule'
+import { isLoaded, pauseBefore, stateOf } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
+import { useSchedule } from '../../stores/schedule'
 import { FreeDays } from './FreeDays'
 import { LessonCard } from './LessonCard'
 import { ViewHeading } from './ViewHeading'
@@ -16,6 +17,7 @@ type Props = { dayKey: string; lessons: Lesson[] }
 
 export function Agenda({ dayKey, lessons }: Props): ReactElement {
   const now = new Date(useNow())
+  const loaded = useSchedule((s) => isLoaded(s.loaded, dayKey))
   return (
     <section className="agenda">
       <ViewHeading
@@ -23,7 +25,10 @@ export function Agenda({ dayKey, lessons }: Props): ReactElement {
         isToday={dayKey === dayKeyFromDate(now)}
       />
       {lessons.length === 0 ? (
-        <FreeDays title="Keine Termine" after={dayKey} />
+        <FreeDays
+          title={loaded ? 'Keine Termine' : 'Dieser Tag ist nicht geladen'}
+          after={dayKey}
+        />
       ) : (
         <Lessons dayKey={dayKey} lessons={lessons} />
       )}

@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { ElectronApplication, Page } from 'playwright/test'
+import { addDays, dayKeyFromDate } from '../src/shared/date'
 import { appWindow, expect, test } from './testApp'
 import { LOGIN, startTrainexServer, type TrainexServer } from './trainexServer'
 
@@ -74,11 +75,15 @@ function makeOld(dir: string): void {
   fs.utimesSync(path.join(dir, 'profile', 'cache', 'latest.ics'), then, then)
 }
 
-test('refreshes only an old schedule at the start, and leaves the chosen day alone', async ({
+test('refreshes only an old schedule at the start, and keeps the chosen day and what is over', async ({
   start,
   dir
 }) => {
   const env = { TRAINEX_BASE_URL: server.url }
+  const yesterday = calendar
+    .replaceAll(today, dayKeyFromDate(addDays(now, -1)).replaceAll('-', ''))
+    .replace('Raum 204', 'Raum 112')
+  server.mode.calendar = `${yesterday}\r\n${calendar}`
   await saveLogin(start, env)
 
   const before = server.requests.length
@@ -103,6 +108,10 @@ test('refreshes only an old schedule at the start, and leaves the chosen day alo
   answer()
   await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
   await expect(day).toHaveText(chosen)
+  // TraiNex no longer delivers it
+  await expect(page.locator('.agenda')).toContainText('Raum 112')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('.agenda')).toContainText('nicht geladen')
   await page.keyboard.press('t')
   await expect(page.locator('.agenda')).toContainText('Raum 305')
 })
@@ -199,12 +208,12 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   await expect.poll(() => isShown(app)).toBe(true)
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
   await page.keyboard.press('ArrowRight')
-  await expect(agenda).toContainText('Keine Termine')
+  await expect(agenda).toContainText('nicht geladen')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
   await expect.poll(() => isShown(app)).toBe(false)
   await clickTray(app)
   await expect.poll(() => isShown(app)).toBe(true)
-  await expect(agenda).toContainText('Keine Termine')
+  await expect(agenda).toContainText('nicht geladen')
   await closeWindow(app)
   await clickTray(app)
   await expect(agenda).toContainText('Raum 305 statt Raum 204')

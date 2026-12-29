@@ -1,4 +1,4 @@
-import { dateFromDayKey, dayKeyFromIso } from '../../../shared/date'
+import { dateFromDayKey, dayKeyFromDate, dayKeyFromIso } from '../../../shared/date'
 import type { Lesson } from '../../../shared/lessons'
 
 export type DayBucket = {
@@ -19,6 +19,18 @@ export function groupByDay(lessons: Lesson[]): DayBucket[] {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, list]) => ({ key, date: dateFromDayKey(key), lessons: list }))
 }
+
+/** Day keys, both included */
+export type Range = { from: string; to: string }
+
+/** From the first to the last lesson. When it was loaded there was at least that day to tell about. */
+export function loadedRange(days: DayBucket[], loadedAt: Date): Range {
+  const keys = [...days.map((day) => day.key), dayKeyFromDate(loadedAt)].sort()
+  return { from: keys[0], to: keys[keys.length - 1] }
+}
+
+export const isLoaded = (range: Range | null, dayKey: string): boolean =>
+  range !== null && dayKey >= range.from && dayKey <= range.to
 
 export function stateOf(lesson: Lesson, nowMs: number): 'past' | 'current' | 'later' {
   if (Date.parse(lesson.end) <= nowMs) return 'past'

@@ -11,10 +11,11 @@ import { eventsToCsv } from '../lib/exportEvents'
 import { withChanges } from '../../../shared/changes'
 import { parseIcsToEvents } from '../../../shared/parseIcs'
 import { toLessons } from '../../../shared/lessons'
-import { groupByDay, type DayBucket } from '../lib/schedule'
+import { groupByDay, loadedRange, type DayBucket, type Range } from '../lib/schedule'
 import { withColors, type SubjectColors } from '../lib/subjectColors'
 import { formatTermineCount, type TrainexEvent } from '../../../shared/trainexEvent'
 import { openingDayOf, weekOf } from '../lib/week'
+import type { Schedule } from '../../../shared/api'
 import { showToast } from './toast'
 
 type Source = 'import' | 'cache' | 'sync' | 'reload' | 'auto'
@@ -24,6 +25,8 @@ type ScheduleState = {
   events: TrainexEvent[]
   /** The same for reading: by day, double lessons joined, with what has changed */
   days: DayBucket[]
+  /** The first and last day the schedule says something about, null without a schedule */
+  loaded: Range | null
   colors: SubjectColors
   /** Where the shown schedule came from, null while there is none */
   source: Source | null
@@ -34,6 +37,7 @@ type ScheduleState = {
 export const useSchedule = create<ScheduleState>(() => ({
   events: [],
   days: [],
+  loaded: null,
   colors: {},
   source: null,
   savedAt: null,
@@ -84,12 +88,11 @@ function rememberColors(days: DayBucket[]): SubjectColors {
 
 /** Shows a calendar. Throws if it cannot be read. */
 export function showCalendar(
-  icsText: string,
+  { icsText, changed, earlier }: Schedule,
   source: Source,
-  changed: TrainexEvent[] = [],
   savedAt = Date.now()
 ): void {
-  const events = parseIcsToEvents(icsText)
+  const events = [...earlier, ...parseIcsToEvents(icsText)]
   const days = groupByDay(toLessons(withChanges(events, changed)))
   // A refresh of the same schedule keeps the day the user is looking at
   const keepDay = source === 'sync' || source === 'reload' || source === 'auto'
@@ -98,6 +101,7 @@ export function showCalendar(
   useSchedule.setState((s) => ({
     events,
     days,
+    loaded: loadedRange(days, new Date(savedAt)),
     colors: rememberColors(days),
     source,
     savedAt,
@@ -112,7 +116,7 @@ export async function importFile(): Promise<void> {
   const icsText = await window.api.openIcsFile()
   if (!icsText) return
   try {
-    showCalendar(icsText, 'import')
+    showCalendar({ icsText, changed: [], earlier: [] }, 'import')
     showToast('success', `Importiert: ${shownCount()}.`)
   } catch (e) {
     console.error(e)
@@ -139,6 +143,7 @@ export async function deleteSchedule(): Promise<void> {
   useSchedule.setState({
     events: [],
     days: [],
+    loaded: null,
     colors: {},
     source: null,
     savedAt: null,

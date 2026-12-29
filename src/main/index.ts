@@ -282,16 +282,22 @@ async function syncAndStore(
     log('sync:wrote-debug-ics')
   }
 
-  const { changed, news } = storePlan(getCacheDir(), decoded, {
+  const { changed, earlier, news } = storePlan(getCacheDir(), decoded, {
     login: sha256(args.username),
     month: `${args.year}-${String(args.month).padStart(2, '0')}`
   })
-  log('sync:ok', { decodedChars: decoded.length, changed: changed.length, news: news.length })
+  log('sync:ok', {
+    decodedChars: decoded.length,
+    changed: changed.length,
+    news: news.length,
+    earlier: earlier.length
+  })
   sendStatus(source === 'auto' ? 'Stundenplan automatisch aktualisiert.' : 'Sync abgeschlossen.')
-  sendResult({ ok: true, source, icsText: decoded, changed })
+  const schedule = { icsText: decoded, changed, earlier }
+  sendResult({ ok: true, source, ...schedule })
   announce(news)
 
-  return { ok: true, icsText: decoded, changed }
+  return { ok: true, ...schedule }
 }
 
 /** The window only ever shows the app: no links, no pop-ups, no files dropped onto it. */

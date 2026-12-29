@@ -86,13 +86,13 @@ function MonthRow(): ReactElement {
   const { month, year } = useSync.getState().date
   return (
     <Row
-      title="Monat aus TraiNex"
-      hint="Gilt beim Laden von Hand. Ab morgen und nach einem Neustart ist es wieder der aktuelle."
+      title="Laden ab"
+      hint="TraiNex liefert diesen Monat und alles danach. Ein früherer Monat gilt nur beim Laden von Hand und nur bis morgen oder zum Neustart."
     >
       <input
         className="input input--month"
         type="month"
-        aria-label="Monat aus TraiNex"
+        aria-label="Laden ab Monat"
         min="2000-01"
         max="2100-12"
         // Not controlled, since a half typed year must not be thrown away

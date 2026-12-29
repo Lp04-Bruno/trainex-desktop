@@ -51,7 +51,7 @@ export async function signIn(login: {
     if (!res.ok) return res
 
     await loadSettings()
-    showCalendar(res.icsText, 'sync', res.changed)
+    showCalendar(res, 'sync')
     showToast('success', `Stundenplan geladen: ${shownCount()}.`)
     return res
   })
@@ -72,7 +72,7 @@ export async function reload(): Promise<void> {
     const res = await window.api.syncTrainexIcsSaved(date)
     if (!res.ok) return res
 
-    showCalendar(res.icsText, 'reload', res.changed)
+    showCalendar(res, 'reload')
     useSync.setState({ lastReloadAt: now })
     showToast('success', 'Stundenplan erfolgreich aktualisiert.')
     return res

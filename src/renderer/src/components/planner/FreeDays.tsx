@@ -36,7 +36,7 @@ export function FreeDays({ title, after }: { title: string; after: string }): Re
           </button>
         </>
       ) : (
-        <div>Danach ist kein weiterer Termin geladen.</div>
+        <div>TraiNex hat noch keine späteren Termine geliefert.</div>
       )}
     </div>
   )

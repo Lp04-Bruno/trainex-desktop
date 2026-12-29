@@ -14,11 +14,15 @@ export type FailureReason = 'network' | 'unavailable' | 'login' | 'unexpected'
 export type Failure = { ok: false; error: string; hint?: string; reason?: FailureReason }
 /** Why the saved login could not refresh the schedule the last time. */
 export type SyncProblem = { reason: FailureReason; error: string }
-/** changed: the entries ahead that differ from earlier schedules, see changes.ts */
-export type SyncOutcome = { ok: true; icsText: string; changed: TrainexEvent[] } | Failure
+/**
+ * changed: the entries ahead that differ from earlier schedules, see changes.ts
+ * earlier: lessons of earlier schedules that this one no longer has, see earlier.ts
+ */
+export type Schedule = { icsText: string; changed: TrainexEvent[]; earlier: TrainexEvent[] }
+export type SyncOutcome = ({ ok: true } & Schedule) | Failure
 export type SyncResultEvent = SyncOutcome & { source: SyncSource }
 
-export type SavedSchedule = { text: string; savedAt: number; changed: TrainexEvent[] }
+export type SavedSchedule = Schedule & { savedAt: number }
 
 /** 'system' follows the Windows setting */
 export type Theme = 'system' | 'light' | 'dark'
