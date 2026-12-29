@@ -27,7 +27,6 @@ nsis:
   uninstallerIcon: resources/phwt_logo.ico
   createDesktopShortcut: true
 npmRebuild: false
-# Always latest.yml, also for a version such as 1.0.0-test.1
 detectUpdateChannel: false
 publish:
   provider: github

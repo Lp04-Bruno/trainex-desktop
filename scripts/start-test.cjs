@@ -1,6 +1,3 @@
-// Starts the built app with an empty profile of its own, to try it out with a real TraiNex login
-// without touching the installed app. The profile is emptied at the next start.
-// With --pages it also saves how the pages of TraiNex are built, without what they say.
 const { spawn } = require('child_process')
 const fs = require('fs')
 const os = require('os')

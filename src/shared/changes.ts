@@ -1,10 +1,8 @@
 import { addDays, dayKeyFromDate, dayKeyFromIso, formatTime } from './date'
 import { subjectAndRoom, type Change, type Room, type TrainexEvent } from './trainexEvent'
 
-/** A schedule as TraiNex delivered it in a month, such as "2027-01": the rest of it and what follows. */
 export type LoadedPlan = { month: string; events: TrainexEvent[] }
 
-/** Changes are announced this far ahead. */
 const DAYS_AHEAD = 7
 
 /**
@@ -20,7 +18,6 @@ export function findChanges(
   after: LoadedPlan,
   now: Date
 ): { changed: TrainexEvent[]; news: TrainexEvent[] } {
-  // An empty calendar is more likely a problem of TraiNex than the end of all lessons
   if (before.events.length === 0 || after.events.length === 0) return { changed: [], news: [] }
 
   const isAhead = (ev: TrainexEvent): boolean => Date.parse(ev.end) > now.getTime()
@@ -37,7 +34,6 @@ export function findChanges(
 
   const known = new Set(before.events.filter(isAhead))
   let left = after.events.filter(isAhead)
-  // The best match first, so that parallel groups of a subject are not mixed up
   for (const matches of [isSameEntry, isSameTime, isSameDay]) {
     left = left.filter((ev) => {
       const old = [...known].find((candidate) => matches(candidate, ev))
@@ -51,7 +47,6 @@ export function findChanges(
   }
 
   for (const ev of left) {
-    // Later ones are the schedule growing, not a change of it
     if (!ev.cancelled && isSoon(ev) && covers(before, ev)) report(ev, 'added')
   }
   for (const ev of known) {
@@ -62,7 +57,6 @@ export function findChanges(
   return { changed, news: news.sort(byStart) }
 }
 
-/** The schedule with its changes, including cancelled entries that TraiNex no longer has. */
 export function withChanges(events: TrainexEvent[], changed: TrainexEvent[]): TrainexEvent[] {
   const byId = new Map(changed.map((ev) => [ev.id, ev]))
   const known = new Set(events.map((ev) => ev.id))
@@ -72,13 +66,11 @@ export function withChanges(events: TrainexEvent[], changed: TrainexEvent[]): Tr
   ].sort(byStart)
 }
 
-/** "statt SEM 1.12", or "neu" if there was no room. Null if the room is the same. */
 export function formerRoom(change: Change | undefined): string | null {
   if (typeof change !== 'object' || change.room === undefined) return null
   return change.room ? `statt ${change.room}` : 'neu'
 }
 
-/** "statt 08:15 bis 09:45 Uhr". Null if the time is the same. */
 export function formerTime(change: Change | undefined): string | null {
   if (typeof change !== 'object' || !change.start || !change.end) return null
   return `statt ${formatTime(change.start)} bis ${formatTime(change.end)} Uhr`
@@ -92,7 +84,6 @@ const isSameEntry: Match = (old, ev) => old.id === ev.id
 const isSameSubject: Match = (old, ev) => subjectAndRoom(old).subject === subjectAndRoom(ev).subject
 const isSameTime: Match = (old, ev) =>
   old.start === ev.start && old.end === ev.end && isSameSubject(old, ev)
-/** Moved within its day. On another day it is a cancelled lesson and a new one. */
 const isSameDay: Match = (old, ev) =>
   !old.cancelled &&
   !ev.cancelled &&
@@ -113,7 +104,6 @@ function changeBetween(old: TrainexEvent, ev: TrainexEvent): Change | null {
   }
 }
 
-/** Null if it is still the same. */
 function roomBefore(old: Room | null, now: Room | null): string | null {
   if (old?.number !== now?.number) return old?.number ?? ''
   return old?.building === now?.building ? null : (old?.building ?? '')

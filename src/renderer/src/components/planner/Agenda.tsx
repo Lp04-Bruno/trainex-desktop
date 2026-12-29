@@ -38,7 +38,6 @@ export function Agenda({ dayKey, lessons }: Props): ReactElement {
 
 function Lessons({ dayKey, lessons }: { dayKey: string; lessons: Lesson[] }): ReactElement {
   const now = useNow()
-  // On other days there is nothing to tell apart
   const isToday = dayKey === dayKeyFromDate(new Date(now))
   const states = lessons.map((lesson) => (isToday ? stateOf(lesson, now) : 'later'))
   const idle = !lessons.some((lesson, i) => states[i] === 'current' && !lesson.cancelled)

@@ -4,7 +4,6 @@ type Kind = 'error' | 'success' | 'info'
 
 type ToastState = {
   toast: { kind: Kind; message: string } | null
-  /** False while the message slides out */
   visible: boolean
 }
 

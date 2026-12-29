@@ -7,7 +7,6 @@ import { showToast } from './toast'
 import { followUpdates, useUpdate } from './update'
 import { openDay, openPlanner } from './view'
 
-/** Follows the main process and the clock, and is done when everything stored is loaded. */
 export async function connect(): Promise<void> {
   window.api.onSyncProblem((problem) => useSync.setState({ problem }))
   window.api.onRefreshing((busy) => useSync.setState({ busy }))
@@ -41,7 +40,6 @@ export async function connect(): Promise<void> {
   ])
 }
 
-/** Shows the saved schedule right away, without waiting for TraiNex. */
 async function showSaved(): Promise<void> {
   try {
     const saved = await window.api.loadLastIcs()

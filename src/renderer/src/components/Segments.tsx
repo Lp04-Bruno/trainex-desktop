@@ -8,7 +8,6 @@ type Props<T extends string> = {
   onChange: (value: T) => void
 }
 
-/** One choice out of a few, all visible. Moves with the arrow keys. */
 export function Segments<T extends string>(props: Props<T>): ReactElement {
   const { label, value, options, onChange } = props
   return (

@@ -6,14 +6,12 @@ export type SyncLogFn = (message: string, data?: Record<string, unknown>) => voi
 const SESSION_PARAM_RE =
   /(TokCF\w*|IDphp\w*|CFID|CFTOKEN|jsessionid|(?:(?<![a-z0-9_])|(?<=%3F|%26))sec\w*)(=|%3D)[^&\s"'<>\\#]*/gi
 
-/** Masks the values of TraiNex session parameters so that logs can be shared safely. */
 export function redactSessionTokens(text: string): string {
   return text.replace(SESSION_PARAM_RE, '$1$2***')
 }
 
 const MAX_LOG_BYTES = 1_000_000
 
-/** Drops the older half of a log that got too long, and masks tokens that old versions wrote. */
 function tidyLog(logPath: string): void {
   if (!fs.existsSync(logPath)) return
   const text = fs.readFileSync(logPath, 'utf-8')

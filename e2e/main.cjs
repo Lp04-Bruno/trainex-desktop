@@ -1,4 +1,3 @@
-// Starts the built app with its own profile, so tests never touch the real schedule or login.
 /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/explicit-function-return-type */
 const { EventEmitter } = require('events')
 const fs = require('fs')
@@ -17,7 +16,6 @@ if (process.env.TRAINEX_TEST_PAGES) {
   require('./recordPages.cjs').recordPages(process.env.TRAINEX_TEST_PAGES)
 }
 
-// Where to look for a newer version, otherwise only the installed app does so
 if (process.env.TRAINEX_TEST_UPDATES) {
   const { autoUpdater } = require('electron-updater')
   const config = path.join(profile, 'app-update.yml')
@@ -26,7 +24,6 @@ if (process.env.TRAINEX_TEST_UPDATES) {
   fs.writeFileSync(config, [...lines, 'updaterCacheDirName: updates'].join('\n'))
   autoUpdater.updateConfigPath = config
   autoUpdater.forceDevUpdateConfig = true
-  // What the tests load is no installer
   autoUpdater.autoInstallOnAppQuit = false
 }
 
@@ -44,7 +41,6 @@ if (process.env.TRAINEX_TEST_NOTICES) {
       globalThis.notices.push(this)
     }
   }
-  // Electron does not let its own object be changed
   globalThis.tray = null
   class TestTray extends EventEmitter {
     constructor(icon) {

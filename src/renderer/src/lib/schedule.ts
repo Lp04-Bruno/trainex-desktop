@@ -20,10 +20,8 @@ export function groupByDay(lessons: Lesson[]): DayBucket[] {
     .map(([key, list]) => ({ key, date: dateFromDayKey(key), lessons: list }))
 }
 
-/** Day keys, both included */
 export type Range = { from: string; to: string }
 
-/** From the first to the last lesson. When it was loaded there was at least that day to tell about. */
 export function loadedRange(days: DayBucket[], loadedAt: Date): Range {
   const keys = [...days.map((day) => day.key), dayKeyFromDate(loadedAt)].sort()
   return { from: keys[0], to: keys[keys.length - 1] }
@@ -39,16 +37,13 @@ export function stateOf(lesson: Lesson, nowMs: number): 'past' | 'current' | 'la
 
 const SHORTEST_PAUSE_MS = 30 * 60_000
 
-/** The free time before a lesson of a day, 0 if it is too short to mention. */
 export function pauseBefore(lessons: Lesson[], index: number): number {
   if (index === 0) return 0
-  // Not only the one before: a longer lesson may run in parallel
   const lastEnd = Math.max(...lessons.slice(0, index).map((lesson) => Date.parse(lesson.end)))
   const pause = Date.parse(lessons[index].start) - lastEnd
   return pause >= SHORTEST_PAUSE_MS ? pause : 0
 }
 
-/** The first lesson after a day that takes place. */
 export function nextLessonAfter(days: DayBucket[], dayKey: string): Lesson | undefined {
   return days
     .filter((day) => day.key > dayKey)

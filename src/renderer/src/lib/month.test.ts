@@ -13,7 +13,6 @@ const keys = (weeks: DayBucket[][]): string[] =>
   weeks.map((week) => `${week[0].key} ${week.length}`)
 
 it('shows a month in full weeks, without a week that has only a free weekend of it', () => {
-  // The 1st of August 2026 is a Saturday, the 31st a Monday
   expect(keys(monthOf([], '2026-08-12'))).toEqual([
     '2026-08-03 5',
     '2026-08-10 5',

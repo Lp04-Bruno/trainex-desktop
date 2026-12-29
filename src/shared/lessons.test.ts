@@ -4,7 +4,6 @@ import { breaksOf, toLessons } from './lessons'
 
 const ADDRESS = 'Private Hochschule // Musterweg 1 // 12345 Musterstadt'
 
-/** An entry the way TraiNex writes it, on one day in local time. */
 function entry(from: string, to: string, change: Partial<Entry> = {}): TrainexEvent {
   const { subject, room, lecturer, cancelled } = { ...ENTRY, ...change }
   return {
@@ -37,14 +36,12 @@ it('takes subject, room, building and lecturer apart', () => {
     room: { number: 'SEM 1.12', building: 'Hauptgebäude' },
     lecturer: 'Muster-Beispiel Kim'
   })
-  // The address of the PHWT is no room
   expect(noRoom).toMatchObject({ subject: 'Projekttag', room: null })
   expect(dash).toMatchObject({ subject: 'Klausur - Teil 2', room: { number: 'LAB U.07' } })
   expect(foreign).toMatchObject({ subject: 'Lerngruppe - Recht', room: { number: 'Bibliothek' } })
 })
 
 it('joins a double lesson and keeps its break', () => {
-  // Another course at the same time must not come in between
   const parallel = { subject: 'Sport', room: 'Halle' }
   const lessons = toLessons([
     entry('08:15', '09:45'),

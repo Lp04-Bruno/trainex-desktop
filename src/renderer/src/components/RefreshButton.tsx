@@ -11,10 +11,6 @@ import { openAccount } from '../stores/view'
 import { Icon } from './Icon'
 import { ProblemText } from './ProblemText'
 
-/**
- * Shows how old the schedule is and loads it again. When that failed or needs a login first, a
- * click explains it instead. Always the same button, so that it keeps the focus while loading.
- */
 export function RefreshButton(): ReactElement | null {
   const [open, setOpen] = useState(false)
   const toLogin = useRef(false)
@@ -29,11 +25,9 @@ export function RefreshButton(): ReactElement | null {
 
   const failed = problem !== null && !busy
   const explains = failed || !canReload
-  // It must not come back on its own with the next problem
   if (open && (busy || !explains)) setOpen(false)
   const needsLogin = problem?.reason === 'login' || !canReload
   const age = loaded ? formatAge(savedAt, now) : null
-  // Small windows leave out a part of it, and red says nothing to a screen reader
   const name = age && `${failed ? 'Aktualisieren fehlgeschlagen. ' : ''}Stand ${age.long}`
 
   function press(next: boolean): void {
@@ -72,7 +66,6 @@ export function RefreshButton(): ReactElement | null {
           collisionPadding={12}
           aria-label="Stand des Stundenplans"
           onCloseAutoFocus={(event) => {
-            // Otherwise the focus goes back to the button
             if (!toLogin.current) return
             toLogin.current = false
             event.preventDefault()

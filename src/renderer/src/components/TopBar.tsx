@@ -24,7 +24,6 @@ import { Icon } from './Icon'
 import { RefreshButton } from './RefreshButton'
 import { Segments } from './Segments'
 
-/** Stands in the title bar of the window, next to the window buttons that Windows draws. */
 export function TopBar(): ReactElement {
   const inSettings = useView((s) => s.view === 'settings')
   const needsSetup = useNeedsSetup()
@@ -100,7 +99,6 @@ function Navigation(): ReactElement {
         >
           <Icon name="left" />
         </button>
-        {/* In small windows it stands above the lessons */}
         {isWide && <PeriodTitle dayKey={dayKey} />}
         <button
           className="btn btn--ghost btn--icon"
@@ -124,7 +122,6 @@ function Navigation(): ReactElement {
   )
 }
 
-/** Between the arrows in a place of a fixed width, so that they stay where they are. */
 function PeriodTitle({ dayKey }: { dayKey: string }): ReactElement {
   const days = useSchedule((s) => s.days)
   const now = new Date(useNow())
@@ -134,7 +131,6 @@ function PeriodTitle({ dayKey }: { dayKey: string }): ReactElement {
   const title = isMonth ? { long: month, short: month } : formatWeek(week, now)
   const start = isMonth ? monthKeyOf(dayKey) : week[0].key
 
-  // Slides in from the side it was called from
   const [shown, setShown] = useState({ start, isMonth, from: '' })
   if (start !== shown.start) {
     const from = start > shown.start ? 'right' : 'left'
@@ -153,7 +149,6 @@ function PeriodTitle({ dayKey }: { dayKey: string }): ReactElement {
 function PeriodChoice(): ReactElement | null {
   const period = usePeriodInTitle()
   const hasDay = useSchedule((s) => s.selectedDayKey !== null)
-  // The day is always there in wide windows
   const options = useIsWide() ? PERIODS.slice(1) : PERIODS
   if (!hasDay) return null
   return <Segments label="Ansicht" value={period} options={options} onChange={showPeriod} />

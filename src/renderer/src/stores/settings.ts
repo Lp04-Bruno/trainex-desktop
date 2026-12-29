@@ -2,7 +2,6 @@ import { create } from 'zustand'
 import type { SettingsView, Theme } from '../../../shared/api'
 import { showToast } from './toast'
 
-/** What is stored. Every change applies at once. */
 export const useSettings = create<SettingsView>(() => ({
   username: '',
   hasSavedPassword: false,
@@ -24,7 +23,6 @@ export async function loadSettings(): Promise<void> {
     /* the defaults stay */
   }
 
-  // Up to 0.1.4 the name was kept here, now it is part of the settings
   try {
     const name = window.localStorage.getItem('trainex.sync.username')
     window.localStorage.removeItem('trainex.sync.username')
@@ -40,7 +38,6 @@ export async function signOut(): Promise<void> {
   showToast('success', 'Abgemeldet. Der Stundenplan bleibt gespeichert.')
 }
 
-/** Right after a login that worked, without typing the password again. */
 export async function setStaySignedIn(stay: boolean): Promise<void> {
   await window.api.setStaySignedIn(stay)
   await loadSettings()
@@ -76,7 +73,6 @@ export async function setKeepRunning(keepRunning: boolean): Promise<void> {
   await window.api.setKeepRunning(keepRunning)
 }
 
-/** Messages are of little use if the app ends with its window, so this asks about that too. */
 export async function setNotifyChangesAndAsk(notifyChanges: boolean): Promise<void> {
   await setNotifyChanges(notifyChanges)
   const { hasSavedPassword, keepRunning } = useSettings.getState()
@@ -90,7 +86,6 @@ export async function showLog(): Promise<void> {
 
 export async function deleteAllData(): Promise<void> {
   try {
-    // The window starts over afterwards
     await window.api.clearAllData()
   } catch (e) {
     console.error(e)

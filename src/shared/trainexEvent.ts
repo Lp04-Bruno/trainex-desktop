@@ -1,19 +1,16 @@
 export type TrainexEvent = {
   id: string
   summary: string
-  start: string // ISO
-  end: string // ISO
+  start: string
+  end: string
   location?: string
   description?: string
   categories?: string[]
   cancelled?: boolean
-  /** Only on lessons ahead that differ from an earlier schedule, see changes.ts */
   change?: Change
-  /** The name of the imported calendar it comes from, nothing for the schedule from TraiNex */
   calendar?: string
 }
 
-/** What happened to a lesson, or the room and time it had before. An empty room was none. */
 export type Change = 'cancelled' | 'added' | { room?: string; start?: string; end?: string }
 
 export type Room = { number: string; building: string | null }
@@ -31,7 +28,6 @@ export function subjectAndRoom(ev: Pick<TrainexEvent, 'summary' | 'location'>): 
     .map((part) => part.replace(/\s+/g, ' ').trim())
     .filter((part) => part && !/^phwt_trainex$/i.test(part))
 
-  // Without a room only the address is left: "- Private …"
   const place = ev.location && ` ${ev.location}`.split(' - ')[0].replace(/\s+/g, ' ').trim()
   const last = parts.length > 1 ? parts[parts.length - 1] : undefined
   const roomInTitle = last !== undefined && (ev.location === undefined || last === place)
@@ -43,14 +39,12 @@ export function subjectAndRoom(ev: Pick<TrainexEvent, 'summary' | 'location'>): 
   }
 }
 
-/** "SEM 1.12 (Hauptgebäude)" */
 function toRoom(text: string | undefined): Room | null {
   if (!text) return null
   const [, number, building] = text.match(/^(.+?) ?\(([^()]+)\)$/) ?? []
   return number ? { number, building } : { number: text, building: null }
 }
 
-/** The lecturer stands in the description between "/" and "ab 08:15 Uhr". */
 export function lecturerOf(description: string | undefined): string | null {
   const flat = description?.replace(/\s+/g, ' ')
   return flat?.match(/\/([^/]+?) ab \d{1,2}:\d{2}/i)?.[1].trim() || null

@@ -5,7 +5,6 @@ import { useSchedule } from '../stores/schedule'
 import { useSettings } from '../stores/settings'
 import { useSync } from '../stores/sync'
 
-/** Why the saved login could not refresh the schedule, and what is shown instead. */
 export function ProblemText(): ReactElement | null {
   const problem = useSync((s) => s.problem)
   const savedAt = useSchedule((s) => s.savedAt)

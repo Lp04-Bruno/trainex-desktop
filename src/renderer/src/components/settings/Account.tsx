@@ -36,7 +36,6 @@ function SignedIn(): ReactElement {
         title={`Angemeldet als ${username}`}
         hint={savedAt !== null && `Stand des Plans: ${formatSavedAt(savedAt, new Date(now))}`}
       >
-        {/* Not disabled, it would lose the focus */}
         <button
           className="btn btn--ghost"
           onClick={() => !busy && void signOut()}
@@ -90,7 +89,6 @@ function PasswordForm({ username, onDone, canCancel }: PasswordFormProps): React
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
-          // Only after a click on "Ändern", not when the page opens
           autoFocus={canCancel}
         />
       </label>

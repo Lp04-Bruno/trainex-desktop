@@ -18,7 +18,6 @@ export function dateFromDayKey(key: string): Date {
   return new Date(y, m - 1, d)
 }
 
-/** "Montag, 28. Dezember", with the year if it is not the current one. */
 export function formatDayTitle(date: Date, now: Date): string {
   return date.toLocaleDateString('de-DE', {
     weekday: 'long',
@@ -28,12 +27,10 @@ export function formatDayTitle(date: Date, now: Date): string {
   })
 }
 
-/** "28. Dezember" */
 export function formatDayAndMonth(date: Date): string {
   return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
 }
 
-/** "11. bis 15. Januar" or "28. Dez. bis 1. Jan. 2027", in short "28.12. bis 01.01." */
 export function formatWeek(week: { date: Date }[], now: Date): { long: string; short: string } {
   const [from, to] = [week[0].date, week[week.length - 1].date]
   const sameMonth = from.getMonth() === to.getMonth()
@@ -48,12 +45,10 @@ export function formatWeek(week: { date: Date }[], now: Date): { long: string; s
   }
 }
 
-/** "Januar 2027" */
 export function formatMonth(date: Date): string {
   return date.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
 }
 
-/** "Mo., 28.12." */
 export function formatDayShort(date: Date): string {
   return date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })
 }
@@ -80,16 +75,11 @@ export function formatStamp(d: Date): string {
   return `${y}${m}${day}-${hh}${mm}`
 }
 
-/** Today if it has events, else the next day with events, else the last one. */
 export function pickDayKey(dayKeys: string[], todayKey: string): string | null {
   const sorted = [...new Set(dayKeys)].sort()
   return sorted.find((key) => key >= todayKey) ?? sorted.at(-1) ?? null
 }
 
-/**
- * The day to show once a schedule is replaced: the one the user has chosen, or today. A day the app
- * had picked itself makes room, since an old schedule may have ended before today.
- */
 export function keepDayKey(
   shown: string,
   dayKeys: { before: string[]; after: string[] },
@@ -99,7 +89,6 @@ export function keepDayKey(
   return (picked && pickDayKey(dayKeys.after, todayKey)) || shown
 }
 
-/** When the shown schedule was saved, such as "heute, 14:05" or "Sa., 19.12., 18:05". */
 export function formatSavedAt(savedAtMs: number, now: Date): string {
   const saved = new Date(savedAtMs)
   const time = formatTime(saved.toISOString())
@@ -109,13 +98,11 @@ export function formatSavedAt(savedAtMs: number, now: Date): string {
   return `${formatDayShort(saved)}, ${time}`
 }
 
-/** The same for a button: today only the time, and once space is short only time or day. */
 export function formatAge(savedAtMs: number, now: Date): { long: string; short: string } {
   const long = formatSavedAt(savedAtMs, now).replace('heute, ', '')
   return { long, short: long.replace(/^\D+, (?=\d+\.)|, \d\d:\d\d$/g, '') }
 }
 
-/** "50 min", "1 h 15 min", "2 h", rounded up to full minutes. */
 export function formatDuration(ms: number): string {
   const total = Math.max(1, Math.ceil(ms / 60_000))
   const [hours, minutes] = [Math.floor(total / 60), total % 60]

@@ -4,7 +4,6 @@ import type { AddressInfo } from 'net'
 import path from 'path'
 import { appWindow, expect, test } from './testApp'
 
-// How a loaded version gets installed is tried with the real installer, see scripts/try-update.mjs
 test('a newer version is offered, and what goes wrong on the way can be repeated', async ({
   dir,
   start
@@ -17,7 +16,6 @@ test('a newer version is offered, and what goes wrong on the way can be repeated
   const server = createServer((req, res) => {
     const asked = req.url?.split('?')[0]
     if (online && asked === '/latest.yml') {
-      // JSON is YAML as well
       res.end(JSON.stringify({ version: '99.0.0', files: [file], path: file.url, sha512 }))
     } else if (online && asked === '/Setup.exe') {
       res.end(damaged ? Buffer.alloc(installer.length) : installer)
@@ -28,7 +26,6 @@ test('a newer version is offered, and what goes wrong on the way can be repeated
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const env = {
     TRAINEX_TEST_UPDATES: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-    // Loaded versions are kept there
     LOCALAPPDATA: path.join(dir, 'local')
   }
 
@@ -37,7 +34,6 @@ test('a newer version is offered, and what goes wrong on the way can be repeated
     let page = await appWindow(offline)
     await page.getByRole('button', { name: 'Einstellungen' }).click()
     await page.getByRole('tab', { name: 'Allgemein' }).click()
-    // Nobody has asked for it yet
     await expect(
       page.getByText('Neue Versionen findet die App beim Start von selbst')
     ).toBeVisible()

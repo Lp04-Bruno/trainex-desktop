@@ -7,11 +7,8 @@ import { showToast } from './toast'
 const RELOAD_COOLDOWN_MS = 5 * 60 * 1000
 
 type SyncState = {
-  /** A sync is running, started here or by itself */
   busy: boolean
-  /** What a running sync is doing */
   progress: string
-  /** Why the saved login could not refresh the schedule the last time */
   problem: SyncProblem | null
   lastReloadAt: number | null
 }
@@ -23,10 +20,6 @@ export const useSync = create<SyncState>(() => ({
   lastReloadAt: null
 }))
 
-/**
- * Logs in and loads the schedule. The password is only kept if the user wants to stay logged in and
- * TraiNex has accepted it. Returns what went wrong, or null if it worked.
- */
 export async function signIn(login: {
   username: string
   password: string
@@ -45,7 +38,6 @@ export async function signIn(login: {
   })
 }
 
-/** Loads the schedule again with the saved login, at most every five minutes. */
 export async function reload(): Promise<void> {
   const now = Date.now()
   const { busy, lastReloadAt } = useSync.getState()

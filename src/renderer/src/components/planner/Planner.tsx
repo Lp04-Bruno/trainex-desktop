@@ -7,7 +7,6 @@ import { Month } from './Month'
 import { NoSchedule } from './NoSchedule'
 import { Week } from './Week'
 
-/** The day on the left and its week or month on the right, in small windows only one of them. */
 export function Planner(): ReactElement {
   const days = useSchedule((s) => s.days)
   const dayKey = useSchedule((s) => s.selectedDayKey)

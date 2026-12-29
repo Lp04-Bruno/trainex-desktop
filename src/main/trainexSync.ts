@@ -13,7 +13,6 @@ type TrainexSyncArgs = {
 
 type TrainexSyncResult = { ok: true; icsText: string } | (Failure & { reason: FailureReason })
 
-/** A failure whose message is meant for the user. */
 class SyncError extends Error {
   constructor(
     readonly reason: FailureReason,
@@ -24,19 +23,15 @@ class SyncError extends Error {
 }
 
 const TRAINEX_URL = 'https://trex.phwt.de/phwt-trainex/'
-// Kept in memory only (no "persist:"), separate from the window that shows the app
 const PARTITION = 'trainex-sync'
 const STEP_TIMEOUT_MS = 30_000
 // TraiNex took up to 20 seconds for the page with all lessons of a term
 const DOWNLOAD_TIMEOUT_MS = 90_000
-// Our scripts run apart from those of the page, which cannot see or change them
 const SCRIPT_WORLD = 1001
 
 let lastSync: Promise<unknown> = Promise.resolve()
 
-/** Logs in to TraiNex in a hidden window and returns the calendar. */
 export function syncTrainexIcs(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
-  // One after the other, since they share the session
   const sync = lastSync.then(() => runSync(args))
   lastSync = sync
   return sync
@@ -78,7 +73,7 @@ async function login(
   { username, password, log }: TrainexSyncArgs
 ): Promise<void> {
   const answered = page.nextNavigation()
-  answered.catch(() => {}) // awaited below, unless the form is missing
+  answered.catch(() => {})
   const sent = await page.run<boolean>(`(() => {
     const passwordInput = document.querySelector('input[type="password"]')
     // Not form.querySelector: a table around it makes the fields end up outside the form element
@@ -120,7 +115,6 @@ async function loadCalendar(page: HiddenPage, baseUrl: string, log: SyncLogFn): 
   assertAvailable(list.status)
 
   const url = new URL('einsatzplan_listenansicht_iCal.cfm', folder)
-  // The month is part of the address, but makes no difference
   const now = new Date()
   const [month, year] = [now.getMonth() + 1, now.getFullYear()]
   const params = { ics: '1', utag: '', umonat: String(month), ujahr: String(year) }
@@ -147,7 +141,6 @@ type HiddenPage = {
   open: (url: string) => Promise<void>
   url: () => string
   httpStatus: () => number
-  /** Runs a script in the page, again if the page changes meanwhile. */
   run: <T>(script: string) => Promise<T>
   nextNavigation: () => Promise<void>
   waitUntil: (check: () => Promise<boolean>) => Promise<void>
@@ -198,7 +191,6 @@ function openHiddenPage(origin: string): HiddenPage {
       } catch (e) {
         if (e instanceof SyncError) throw e
         const code = (e as { code?: string }).code ?? ''
-        // The page sent the window on before it was complete
         if (code !== 'ERR_ABORTED') {
           throw new SyncError(
             'network',
@@ -235,7 +227,6 @@ function openHiddenPage(origin: string): HiddenPage {
     },
     close: async () => {
       if (!window.isDestroyed()) window.destroy()
-      // The next sync starts logged out
       await ownSession.clearStorageData().catch(() => {})
     }
   }

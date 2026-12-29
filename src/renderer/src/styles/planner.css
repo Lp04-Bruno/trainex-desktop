@@ -4,10 +4,6 @@
   height: 100vh;
 }
 
-/*
- * The title bar of the window. Everything stands in one line from 640 pixels up; the window buttons
- * lie on the right, Windows says how much room they take. Buttons must not move the window.
- */
 .topbar {
   display: flex;
   flex: none;
@@ -36,7 +32,6 @@
   text-overflow: ellipsis;
 }
 
-/* One control: the arrows at its ends stay in place, only the week or month between them changes */
 .pager {
   display: flex;
   flex: none;
@@ -51,7 +46,6 @@
   border-color: transparent;
 }
 
-/* Wide enough for "21. bis 25. September 2027" */
 .pager__title {
   width: 232px;
   margin: 0;
@@ -91,7 +85,6 @@
   display: none;
 }
 
-/* Room for the longest week, an old schedule and all buttons next to the window buttons */
 @media (max-width: 1040px) {
   .wide-only {
     display: none;
@@ -196,7 +189,6 @@
   color: var(--text-muted);
 }
 
-/* One entry, in the colours of its subject */
 .lesson {
   position: relative;
   display: grid;
@@ -226,7 +218,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Its area covers the card, so that a click anywhere opens the description */
 .lesson__toggle {
   display: flex;
   justify-content: space-between;
@@ -308,7 +299,6 @@
   color: var(--text-muted);
 }
 
-/* Such as "statt SEM 1.12" */
 .changed {
   color: var(--changed);
   font-weight: 600;
@@ -540,7 +530,6 @@
   text-overflow: ellipsis;
 }
 
-/* No room for another word next to the name */
 .week__lesson--line .changed {
   display: none;
 }
@@ -591,7 +580,6 @@
   overflow: auto;
 }
 
-/* The weeks share the height of the window, but never cut off a name */
 .month__grid {
   display: grid;
   grid-template: auto / repeat(var(--days), minmax(0, 1fr));
@@ -701,7 +689,6 @@
   text-decoration: line-through;
 }
 
-/* A dot, there is no room for a word */
 .month__changed {
   flex: none;
   width: 7px;
@@ -711,7 +698,6 @@
   background: var(--changed);
 }
 
-/* The time now: a dot on the left edge of today and a line, behind lessons to keep them readable */
 .week__now {
   position: relative;
   height: 0;

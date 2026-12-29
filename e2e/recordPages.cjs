@@ -1,10 +1,8 @@
-// Saves how the pages of TraiNex are built, without what they say, to build the stand-in after them.
 /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/explicit-function-return-type */
 const fs = require('fs')
 const path = require('path')
 const { app, session } = require('electron')
 
-/** Records what the hidden window for TraiNex receives. */
 function recordPages(dir) {
   fs.mkdirSync(dir, { recursive: true })
   let count = 0
@@ -37,7 +35,6 @@ function recordPages(dir) {
   })
 }
 
-// Only what is listed here is kept
 const ATTRIBUTES = ['type', 'name', 'id', 'method', 'http-equiv', 'rows', 'cols']
 const ADDRESSES = ['href', 'src', 'action']
 const CALENDAR_LINES =
@@ -45,7 +42,6 @@ const CALENDAR_LINES =
     ' '
   )
 
-/** The tags of a page with "Text" for every text. A calendar is reduced to its kinds of lines. */
 function skeleton(html) {
   if (/BEGIN:VCALENDAR/i.test(html)) {
     const kinds = CALENDAR_LINES.filter((kind) => new RegExp(`^${kind}[;:]`, 'm').test(html))
@@ -71,7 +67,6 @@ function skeleton(html) {
     .join('\n')
 }
 
-/** Of a script only where it sends the window. */
 function redirects(code) {
   const found = code.matchAll(/location(?:\.href)?\s*(?:=|\.replace\(|\.assign\()\s*(["'])(.*?)\1/g)
   return [...found].map(([, , url]) => `location = '${cleanUrl(url)}'`).join('\n')
@@ -95,10 +90,8 @@ function cleanTag(tag) {
   return `<${[name.toLowerCase(), ...kept].join(' ')}>`
 }
 
-/** Names of fields, but nothing that could be a number or name of a person. */
 const cleanWord = (word) => (/^[a-z_-]{1,24}\d?$/i.test(word) ? word : 'x')
 
-/** The address of a page on TraiNex with the names of its parameters, but without their values. */
 function cleanUrl(address) {
   if (/^\s*(javascript|mailto|data|tel):/i.test(address)) return `${address.trim().split(':')[0]}:`
   let url
@@ -108,7 +101,6 @@ function cleanUrl(address) {
     return 'x'
   }
   if (url.hostname !== 'trex.phwt.de') return 'https://extern'
-  // Files may carry the name of a person, pages of the program do not
   if (!/(\.cfm|\/)$/i.test(url.pathname))
     return `datei${path.posix.extname(url.pathname).slice(0, 5)}`
   const names = [...url.searchParams.keys()].map((name) => `${cleanWord(name)}=x`)

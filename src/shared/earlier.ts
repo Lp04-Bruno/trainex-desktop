@@ -1,7 +1,6 @@
 import { dayKeyFromDate, dayKeyFromIso } from './date'
 import type { TrainexEvent } from './trainexEvent'
 
-/** Lessons are kept this long, the rest of the month included. */
 const MONTHS = 6
 
 /**

@@ -60,7 +60,6 @@ import {
 import { hasTray, removeTray, showTray } from './tray'
 import { checkForUpdate, installUpdate, loadUpdate, updateState, watchUpdates } from './updates'
 
-// A second start only brings the running window to the front, see 'second-instance'
 const isFirstInstance = app.requestSingleInstanceLock()
 if (!isFirstInstance) app.quit()
 
@@ -70,14 +69,11 @@ app.commandLine.appendSwitch('disk-cache-dir', chromiumCacheDir)
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
 
 if (process.platform === 'win32') {
-  // Under its own id during development, so that Windows does not mix it up with the installed app
   app.setAppUserModelId(app.isPackaged ? 'com.lpreusker.trainexdesktop' : process.execPath)
 }
 
 let mainWindow: BrowserWindow | null = null
-// The app is ending, so closing the window no longer just hides it
 let quitting = false
-// Closed by the user while the app goes on. Not the same as invisible, which a minimized one is too.
 let windowClosed = false
 
 let settings: AppSettings = emptySettings()
@@ -85,22 +81,17 @@ const REJECTED: SyncProblem = {
   reason: 'login',
   error: 'TraiNex hat das gespeicherte Passwort abgelehnt.'
 }
-// Counts up when all data is deleted, so that a sync still running does not bring it back
 let dataGeneration = 0
 let autoRefreshTimer: NodeJS.Timeout | null = null
 let syncsRunning = 0
 let nextAutoRefreshAtMs = 0
-// Kept here as well as sent, since it can come up before the window listens
 let syncProblem: SyncProblem | null = null
-// What TraiNex accepted last, with the password encrypted. Only in memory, in case the user decides
-// to stay logged in afterwards.
 let acceptedLogin: { username: string; encryptedPassword: string } | null = null
 // Referenced here, or a click on it would do nothing once it is garbage collected
 let notice: Notification | null = null
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex')
 
-/** Unpacked from the archive in the installed app, next to the sources during development. */
 function appIcon(): string | undefined {
   const file = process.platform === 'win32' ? 'phwt_logo.ico' : 'phwt_logo.png'
   return [
@@ -110,7 +101,6 @@ function appIcon(): string | undefined {
   ].find((path) => fs.existsSync(path))
 }
 
-/** The first check follows at once, at the start of the app also at night. */
 function startOrStopAutoRefresh(atStart = false): void {
   if (autoRefreshTimer) {
     clearInterval(autoRefreshTimer)
@@ -145,7 +135,6 @@ async function refreshIfDue(atAnyTime = false): Promise<void> {
   }
 }
 
-/** A message from Windows. A click on it opens the window. */
 function notify(text: { title: string; body: string }, dayKey?: string): void {
   if (settings.notifyChanges === false || !Notification.isSupported()) return
   notice = new Notification(text)
@@ -156,7 +145,6 @@ function notify(text: { title: string; body: string }, dayKey?: string): void {
   notice.show()
 }
 
-/** One message for all changes. A click leads to the first of them. */
 function announce(news: TrainexEvent[]): void {
   if (news.length === 0) return
   const lessons = toLessons(news)
@@ -168,12 +156,10 @@ function setSyncProblem(problem: SyncProblem | null): void {
   mainWindow?.webContents.send('sync-problem', problem)
 }
 
-/** Remembers whether the saved login works. What the user typed in by hand says nothing about it. */
 function setLoginRejected(rejected: boolean): void {
   if (Boolean(settings.loginRejected) === rejected) return
   settings = { ...settings, loginRejected: rejected }
   saveSettings(settings)
-  // Nobody sees the notice in a closed or minimized window, and there will be no more messages about changes
   if (rejected && !mainWindow?.isVisible()) {
     notify({
       title: 'Stundenplan wird nicht mehr aktualisiert',
@@ -182,7 +168,6 @@ function setLoginRejected(rejected: boolean): void {
   }
 }
 
-/** encryptedPassword: kept for the next times if the login works */
 async function runSyncWithCredentials(
   args: SyncLogin,
   source: SyncSource,
@@ -196,7 +181,6 @@ async function runSyncWithCredentials(
   }
 }
 
-/** What was just accepted by TraiNex. Without a password only the name, to fill it in next time. */
 function rememberLogin(username: string, encryptedPassword?: string): void {
   const hadPassword = Boolean(settings.encryptedPasswordBase64)
   if (encryptedPassword) {
@@ -205,7 +189,6 @@ function rememberLogin(username: string, encryptedPassword?: string): void {
       username,
       encryptedPasswordBase64: encryptedPassword,
       loginRejected: false,
-      // Part of staying logged in, but a new password does not switch it on again
       autoRefreshEnabled: hadPassword ? settings.autoRefreshEnabled : true
     }
   } else if (!hadPassword) {
@@ -225,7 +208,6 @@ function forgetPassword(): void {
   saveSettings(settings)
   startOrStopAutoRefresh()
   showOrRemoveTray()
-  // It was about the login that is gone now
   setSyncProblem(null)
 }
 
@@ -278,7 +260,6 @@ async function syncAndStore(
 
   if (source === 'manual') rememberLogin(args.username, encryptedPassword)
   else setLoginRejected(false)
-  // A login typed in by hand does not repair a saved one that was refused
   if (!settings.loginRejected) setSyncProblem(null)
   nextAutoRefreshAtMs = nextRefreshAt(Date.now(), null)
   if (encryptedPassword) startOrStopAutoRefresh()
@@ -305,21 +286,17 @@ async function syncAndStore(
   return { ok: true, ...schedule }
 }
 
-/** The window only ever shows the app: no links, no pop-ups, no files dropped onto it. */
 function keepOnOwnPage(contents: Electron.WebContents): void {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   contents.on('will-navigate', (event) => {
-    // The dev server reloads the page it already shows
     if (event.url !== contents.getURL()) event.preventDefault()
   })
 }
 
-/** The window buttons in the colours of the page, --surface and --text. */
 function windowButtons(): Electron.TitleBarOverlayOptions {
   const [color, symbolColor] = nativeTheme.shouldUseDarkColors
     ? ['#172534', '#e8edf2']
     : ['#f3f5f7', '#18222c']
-  // One less than the bar of the page, whose bottom line goes on below the buttons
   return { color, symbolColor, height: 47 }
 }
 
@@ -330,14 +307,11 @@ function createWindow(): void {
     width: 1100,
     height: 720,
     ...(settings.window && placeOnScreen(settings.window, screens)),
-    // Shown once the page has drawn the saved schedule
     show: false,
-    // Below that the title bar has no room for its buttons
     minWidth: 640,
     minHeight: 400,
     titleBarStyle: 'hidden',
     titleBarOverlay: windowButtons(),
-    // The --page colour, seen until the page is drawn
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1a26' : '#ffffff',
     ...(process.platform !== 'darwin'
       ? {
@@ -351,12 +325,9 @@ function createWindow(): void {
   })
 
   mainWindow = window
-  // Should the page fail, an empty window is still better than an app that cannot be seen
   const fallback = setTimeout(() => showWindow(window), 5000)
   window.once('show', () => {
     clearTimeout(fallback)
-    // Only now, so that it does not slow down the start and the page sees it
-    // The clock may have been set back since the schedule was saved
     const savedAt = Math.min(planSavedAt(getCacheDir()) ?? 0, Date.now())
     nextAutoRefreshAtMs = nextRefreshAt(savedAt, null)
     startOrStopAutoRefresh(true)
@@ -365,7 +336,6 @@ function createWindow(): void {
       (message, data) => createSyncLogger(app.getPath('userData')).log(message, data)
     )
   })
-  // The second one instead of the first when Windows shuts down
   window.on('close', (event) => {
     rememberPlace(window)
     if (quitting || !hasTray()) return
@@ -408,7 +378,6 @@ function rememberPlace(window: BrowserWindow): void {
 
 function bringToFront(): void {
   if (!mainWindow) return
-  // Opens like at a new start
   if (windowClosed) {
     windowClosed = false
     mainWindow.webContents.send('open-day', dayKeyFromDate(new Date()))
@@ -436,9 +405,7 @@ function trayMenu(): MenuItemConstructorOptions[] {
     { label: 'Öffnen', click: bringToFront },
     {
       label: running ? 'Wird aktualisiert…' : 'Aktualisieren',
-      // A refused password is not tried again
       enabled: !running && !settings.loginRejected,
-      // Like the button in the window, with the same waiting time
       click: () => mainWindow?.webContents.send('reload')
     },
     { label: 'Beenden', click: () => app.quit() }
@@ -452,12 +419,10 @@ app.on('before-quit', () => {
 
 app.whenReady().then(() => {
   if (!isFirstInstance) return
-  // Up to 0.1.4 the sync kept a browser profile of its own there
   fs.rm(join(app.getPath('userData'), 'playwright'), { recursive: true, force: true }, () => {})
   settings = loadSettings()
   nativeTheme.themeSource = settings.theme ?? 'system'
   if (settings.loginRejected) setSyncProblem(REJECTED)
-  // Up to 0.1.4 every sync left this copy behind
   if (!settings.troubleshooting) fs.rmSync(getDebugCopyPath(), { force: true })
   createWindow()
   showOrRemoveTray()
@@ -467,7 +432,6 @@ app.whenReady().then(() => {
   })
 })
 
-// Also when Windows changes its theme and the app follows it
 nativeTheme.on('updated', () => {
   if (process.platform !== 'darwin') mainWindow?.setTitleBarOverlay(windowButtons())
 })
@@ -478,10 +442,6 @@ app.on('window-all-closed', () => {
 
 const noInput = z.undefined()
 
-/**
- * Answers a request only if it comes from the page in the app's own window and its input is valid.
- * Without an answer for invalid input the request fails.
- */
 function handle<In, Out>(
   channel: string,
   input: z.ZodType<In>,
@@ -576,7 +536,6 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
   const contents = mainWindow.webContents
   await contents.session.clearStorageData()
   await contents.session.clearCache()
-  // After the answer has reached the page: start over like a new installation
   setImmediate(() => contents.reload())
   return true
 })
@@ -584,7 +543,6 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
 handle('theme:set', themeSchema, async (theme): Promise<void> => {
   settings = { ...settings, theme }
   saveSettings(settings)
-  // Reaches the page as prefers-color-scheme and also covers title bar and dialogs
   nativeTheme.themeSource = theme
 })
 

@@ -3,7 +3,6 @@ import { autoUpdater } from 'electron-updater'
 import type { UpdateState } from '../shared/api'
 import type { SyncLogFn } from './syncLogger'
 
-// Counts only while the app goes on in the notification area
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000
 
 let state: UpdateState = { installed: app.getVersion(), phase: 'unknown' }
@@ -17,7 +16,6 @@ function setState(next: Omit<UpdateState, 'installed'>): void {
   tell(state)
 }
 
-/** Looks for a newer version now and then. Loading and installing it is up to the user. */
 export function watchUpdates(onChange: (state: UpdateState) => void, logger: SyncLogFn): void {
   tell = onChange
   log = logger
@@ -37,7 +35,6 @@ export function watchUpdates(onChange: (state: UpdateState) => void, logger: Syn
 
 const isTaken = (): boolean => state.phase === 'loading' || state.phase === 'ready'
 
-/** byUser: only then it matters that there is nothing new or that it failed */
 export async function checkForUpdate(byUser: boolean): Promise<void> {
   if (isTaken()) return
   if (byUser) setState({ phase: 'checking' })
@@ -55,7 +52,6 @@ export async function checkForUpdate(byUser: boolean): Promise<void> {
   }
 }
 
-/** Is installed when the app ends, or at once with installUpdate. */
 export async function loadUpdate(): Promise<void> {
   const { newer } = state
   if (!newer || isTaken()) return
@@ -69,7 +65,6 @@ export async function loadUpdate(): Promise<void> {
   }
 }
 
-/** Ends the app, installs the new version without any questions and starts it. */
 export function installUpdate(): void {
   if (state.phase === 'ready') autoUpdater.quitAndInstall(true, true)
 }

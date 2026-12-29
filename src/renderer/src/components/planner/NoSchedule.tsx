@@ -4,7 +4,6 @@ import { isSignedIn, useSettings } from '../../stores/settings'
 import { reload, useSync } from '../../stores/sync'
 import { openSettings, showArea } from '../../stores/view'
 
-/** Without a schedule and a login the first steps stand here instead. */
 export function NoSchedule(): ReactElement {
   const hasPlan = useSchedule((s) => s.plan !== null)
   const signedIn = useSettings(isSignedIn)

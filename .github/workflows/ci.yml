@@ -76,7 +76,6 @@ jobs:
       - name: Build the installer
         run: npm run build:win
 
-      # Not compressed, since only this run uses it
       - name: Build a newer version to update to
         run: npx electron-builder --win --publish never "-c.directories.output=dist-newer" "-c.extraMetadata.version=99.0.0" "-c.compression=store"
 
@@ -90,7 +89,6 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           name: installer
-          # latest.yml and the blockmap are for the automatic updates
           path: |
             dist/*-Setup.exe
             dist/*-Setup.exe.blockmap

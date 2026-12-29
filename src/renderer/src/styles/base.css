@@ -1,4 +1,3 @@
-/* Inter is part of the app, nothing is loaded from the internet. Only the Latin files are needed. */
 @font-face {
   font-family: Inter;
   font-weight: 100 900;
@@ -50,7 +49,6 @@ input {
   outline-offset: 2px;
 }
 
-/* Only gets the focus when the button that had it is gone, see focusPage */
 main:focus {
   outline: none;
 }

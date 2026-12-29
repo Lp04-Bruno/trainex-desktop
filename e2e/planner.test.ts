@@ -60,7 +60,6 @@ test('a small window browses the days and opens again as it was, with the saved 
 
   await page.getByRole('button', { name: 'Nächster Tag' }).click()
   await expect(title).toContainText(free.label)
-  // Leads on to the next lesson that takes place, past the cancelled one
   await expect(agenda).toContainText('Keine Termine')
   await expect(agenda).toContainText('um 08:15 Uhr mit Statistik in Raum 9')
   await page.getByRole('button', { name: `Zum ${later.label}` }).click()
@@ -83,7 +82,6 @@ test('a small window browses the days and opens again as it was, with the saved 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
 
-  // Hidden, there is nothing left to show, also after the next start. Then it can be removed.
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
   await page.getByRole('switch', { name: '„stundenplan“ anzeigen' }).uncheck()
@@ -138,7 +136,6 @@ test('the chosen look applies at once and after a restart, with the built-in fon
   await expect.poll(() => background(page)).toBe(navy)
   expect(await page.evaluate(`document.fonts.load('600 14px Inter').then((f) => f.length)`)).toBe(1)
 
-  // Windows without animations changes nothing, only the switch does
   await page.emulateMedia({ colorScheme: null, reducedMotion: 'reduce' })
   await page.getByRole('tab', { name: 'Lokale Daten' }).click()
   await page.getByRole('button', { name: 'Log anzeigen' }).click()
@@ -198,22 +195,19 @@ test('everything works without a mouse, and shortcuts stay out of the way of typ
   await keyboard.press('Enter')
   await expect(page.getByText('Bitte Laptop mitbringen')).toBeVisible()
 
-  // Without a login R explains what is missing
   await keyboard.press('r')
   await expect(page.getByRole('dialog')).toContainText('fehlt die Anmeldung')
   await page.getByRole('button', { name: 'Zur Anmeldung' }).press('Enter')
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einstellungen')
   await expect(page.getByRole('main')).toBeFocused()
-  await keyboard.press('Tab') // the areas
+  await keyboard.press('Tab')
   await keyboard.press('Tab')
   await keyboard.type('tr')
   await keyboard.press('ArrowLeft')
   await keyboard.type('r')
   await expect(page.getByLabel('Benutzername')).toHaveValue('trr')
 
-  // What was typed does not hold anyone back. The button is gone afterwards, the keyboard goes on
-  // in the planner.
   await page.getByRole('button', { name: 'Zum Plan' }).press('Enter')
   await expect(day).toContainText(today.label)
   await expect(page.getByRole('main')).toBeFocused()
@@ -226,18 +220,15 @@ test('invalid requests and dropped files do not get through', async ({ start, di
   const page = await appWindow(electronApp)
   await expect(page.getByRole('main')).toBeVisible()
 
-  // Requests with invalid input never reach the save dialog
   await electronApp.evaluate(({ dialog }) => {
     dialog.showSaveDialog = () => Promise.resolve({ canceled: true, filePath: '' })
   })
   const evil = JSON.stringify({ format: 'json', suggestedName: '../fremd.json', content: '{}' })
   await expect(page.evaluate(`window.api.exportFile(${evil})`)).rejects.toThrow('suggestedName')
 
-  // Dropping a file makes Chromium navigate to it
   await page.evaluate(`location.href = ${JSON.stringify(pathToFileURL(file).href)}`)
   expect(await page.evaluate(`window.open('about:blank')`)).toBeNull()
 
-  // Asked through Electron, since Playwright keeps waiting for the page that was turned away
   const shown = await electronApp.evaluate(async ({ BrowserWindow }) => {
     const { webContents } = BrowserWindow.getAllWindows()[0]
     return {
@@ -252,7 +243,6 @@ test('everything in the title bar stays clear of the window buttons, down to the
   start,
   testEnv
 }) => {
-  // The longest texts: a day in another year, a schedule from last week and a refused password
   const profile = testEnv.TRAINEX_TEST_PROFILE
   const old = new Date(Date.now() - 9 * 86_400_000)
   const day = `${old.getFullYear() - 1}1231`
@@ -286,7 +276,6 @@ test('everything in the title bar stays clear of the window buttons, down to the
   }
 })
 
-/** Lists what is cut off, overlaps its neighbour or lies under the window buttons. */
 const TITLE_BAR_FAULTS = `(() => {
   const free = navigator.windowControlsOverlay.getTitlebarAreaRect()
   const items = [...document.querySelectorAll('.topbar h1, .topbar button')]
@@ -344,7 +333,6 @@ test('day and week stand side by side, with every name in full down to the small
   const page = await appWindow(app)
   await expect(page.locator('.week__day')).toHaveCount(6)
   await expect(page.locator('.week__column', { hasText: 'frei' })).toHaveCount(1)
-  // The entry over ten hours stands above the axis and does not stretch it into the evening
   await expect(page.locator('.week__long', { hasText: 'Projekttag' })).toContainText('09:00–19:00')
   await expect(page.locator('.week__hour').last()).toHaveText('10')
 
@@ -353,18 +341,15 @@ test('day and week stand side by side, with every name in full down to the small
   await expect(agenda).toContainText('Wirtschaftsenglisch')
   await expect(page.locator('.week__day--selected')).toContainText(String(day(1).getDate()))
 
-  // The first day with lessons, and back to today
   const label = (d: Date): string =>
     d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
   const opened = agenda.getByRole('heading', { level: 2 })
-  // The arrow stays under the mouse, however long the name of the week is
   const next = page.getByRole('button', { name: 'Nächste Woche' })
   const place = await next.boundingBox()
   await next.click()
   expect(await next.boundingBox()).toEqual(place)
   await expect(opened).toContainText(label(day(9)))
   await page.getByRole('button', { name: 'Vorherige Woche' }).click()
-  // Without lessons on it, a Sunday is not in the week
   await expect(opened).toContainText(label(now.getDay() === 0 ? monday : now))
 
   for (const width of [1100, 760, 640]) {
@@ -378,7 +363,6 @@ test('day and week stand side by side, with every name in full down to the small
     expect(await page.evaluate(WEEK_FAULTS), `${width} pixels wide`).toEqual([])
   }
 
-  // With room for only one of them, a day opens in place of the week
   await expect(agenda).toBeHidden()
   await page.locator('.week__day').nth(1).click()
   await expect(agenda).toContainText('Wirtschaftsenglisch')
@@ -413,14 +397,12 @@ test('the month leads to its days and tells free ones from those that are not lo
   const day = (date: string): Locator => page.getByRole('button', { name: ` ${date} ${year}` })
   await page.getByRole('radio', { name: 'Monat' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`März ${year}`)
-  // The number of a subject survives, however short its name gets
   await expect(day('15. März').locator('.month__lesson')).toHaveCount(3)
   await expect(day('15. März')).toContainText('+1')
   await expect(day('15. März').getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
   await expect(day('17. März')).toHaveAccessibleName(/frei$/)
   await expect(day('19. März')).toHaveAccessibleName(/nicht geladen$/)
 
-  // Next to it, the month stays
   await day('18. März').click()
   await expect(page.locator('.agenda')).toContainText('Mathematik')
   await page.getByRole('button', { name: 'Nächster Monat' }).click()
@@ -428,7 +410,6 @@ test('the month leads to its days and tells free ones from those that are not lo
   await page.getByRole('button', { name: 'Vorheriger Monat' }).click()
   await expect(page.locator('.agenda')).toContainText('Automatisierungstechnik II')
 
-  // In place of it, where there is only room for one
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(640, 500))
   await expect(page.locator('.agenda')).toBeHidden()
   await page.keyboard.press('ArrowRight')
@@ -439,7 +420,6 @@ test('the month leads to its days and tells free ones from those that are not lo
   await expect(page.locator('.month')).toBeHidden()
 })
 
-/** Lists lessons whose text does not fit and lessons that cover each other. */
 const WEEK_FAULTS = `(() => {
   const lessons = [...document.querySelectorAll('.week__lesson')]
   const boxes = lessons.map((lesson) => lesson.getBoundingClientRect())

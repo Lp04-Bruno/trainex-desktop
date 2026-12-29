@@ -1,5 +1,3 @@
-// Updates the installed app to the version in dist-newer, just as a user would. For GitHub only:
-// on a PC in use it would replace the installed app. Comes after try-installer.ps1.
 import assert from 'assert/strict'
 import { execFileSync } from 'child_process'
 import fs from 'fs'
@@ -10,7 +8,6 @@ import { _electron } from 'playwright'
 
 assert(process.env.CI, 'Only for GitHub, see above')
 
-// Also shown on the page of the run, whose log needs an account
 process.on('uncaughtException', (error) => {
   console.log(`::error::${String(error.stack).replaceAll('\n', '%0A')}`)
   process.exit(1)
@@ -26,7 +23,6 @@ const powershell = (command) =>
   execFileSync('powershell', ['-NoProfile', '-Command', command], { encoding: 'utf8' }).trim()
 const installedVersion = () => powershell(`(Get-Item '${exe}').VersionInfo.FileVersion`)
 
-// Where the app looks for new versions, before it is pointed to this PC
 const config = path.join(path.dirname(exe), 'resources', 'app-update.yml')
 const shipped = fs.readFileSync(config, 'utf8')
 console.log(shipped)
@@ -62,7 +58,6 @@ await page.getByRole('button', { name: 'Neu starten' }).click()
 await ended
 console.log(`${before} has ended to be updated`)
 
-// Installed without a question and started again, which then shows its window
 const windowTitle = () =>
   powershell(
     `Get-Process TraiNexDesktop -ErrorAction SilentlyContinue | Where-Object Path -eq '${exe}' | ForEach-Object MainWindowTitle | Where-Object { $_ }`

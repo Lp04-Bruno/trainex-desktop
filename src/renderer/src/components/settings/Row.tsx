@@ -3,7 +3,6 @@ import { useId, type ComponentProps, type ReactElement, type ReactNode } from 'r
 
 type RowProps = { title: string; hint?: ReactNode; children?: ReactNode }
 
-/** One setting: what it is on the left, its control on the right. */
 export function Row({ title, hint, children }: RowProps): ReactElement {
   return (
     <div className="setting">
@@ -32,7 +31,6 @@ type SwitchRowProps = {
   onChange: (checked: boolean) => void
 }
 
-/** The whole row can be clicked. */
 export function SwitchRow(props: SwitchRowProps): ReactElement {
   const { title, hint, checked, disabled, onChange } = props
   const id = useId()

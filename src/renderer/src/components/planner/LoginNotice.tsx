@@ -3,7 +3,6 @@ import { useSync } from '../../stores/sync'
 import { openAccount } from '../../stores/view'
 import { ProblemText } from '../ProblemText'
 
-/** Only a refused login gets a band of its own, since it never goes away by waiting. */
 export function LoginNotice(): ReactElement | null {
   const refused = useSync((s) => s.problem?.reason === 'login')
   if (!refused) return null

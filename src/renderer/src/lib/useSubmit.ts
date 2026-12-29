@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useSync } from '../stores/sync'
 
-/** Sends a login. What went wrong stays until the next attempt, since nobody watches for that long. */
 export function useSubmit(
   send: () => Promise<string | null>,
   onDone: () => void

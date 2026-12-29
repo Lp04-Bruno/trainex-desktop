@@ -25,7 +25,6 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
       </div>
       <div className="lesson__body">
         {description ? (
-          // The whole card can be clicked, see .lesson__toggle
           <button
             className="lesson__subject lesson__toggle"
             aria-expanded={open}

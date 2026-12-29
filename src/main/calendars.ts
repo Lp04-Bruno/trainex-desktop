@@ -16,7 +16,6 @@ const calendarsSchema: z.ZodType<ImportedCalendar[]> = z.array(
   })
 )
 
-/** The calendars imported from files. They stay as they are when TraiNex delivers a new schedule. */
 export function readCalendars(dir: string): ImportedCalendar[] {
   try {
     return calendarsSchema.parse(JSON.parse(fs.readFileSync(calendarsPath(dir), 'utf-8')))
@@ -25,7 +24,6 @@ export function readCalendars(dir: string): ImportedCalendar[] {
   }
 }
 
-/** A file of the same name takes the place of the one before. */
 export function addCalendar(dir: string, name: string, icsText: string): ImportedCalendar[] {
   const added = { id: randomUUID(), name, importedAt: Date.now(), hidden: false, icsText }
   const others = readCalendars(dir).filter((calendar) => calendar.name !== name)

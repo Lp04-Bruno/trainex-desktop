@@ -5,7 +5,6 @@ import { parseIcsToEvents } from './parseIcs'
 
 const NOW = new Date('2027-01-11T07:00')
 
-/** One line per entry: "11 08:15 09:45 Recht @ SEM 1.12", the day in January. */
 function plan(entries: string, month = '2027-01'): LoadedPlan {
   const lines = entries.trim().split('\n')
   const events = lines.map((line) => {
@@ -26,7 +25,6 @@ function plan(entries: string, month = '2027-01'): LoadedPlan {
   }
 }
 
-/** The plan as it is shown after it was loaded. */
 function load(before: LoadedPlan, after: LoadedPlan, now = NOW): LoadedPlan & { news: string[] } {
   const { changed, news } = findChanges(before, after, now)
   return { ...after, events: withChanges(after.events, changed), news: toLessons(news).map(brief) }
@@ -67,7 +65,6 @@ it('shows each kind of change until the lesson is over, and announces it only on
   ]
   const first = load(plan(BASE), after)
   expect(marks(first)).toEqual(all)
-  // The 29th is still more than seven days away
   expect(first.news).toEqual(all.slice(0, 3))
 
   const second = load(first, after)

@@ -2,10 +2,8 @@ import { formerRoom } from '../shared/changes'
 import { formatDayShort, formatTime } from '../shared/date'
 import type { Lesson } from '../shared/lessons'
 
-/** Windows shows about four lines. */
 const MOST_LINES = 3
 
-/** One message for all changes, however many there are. */
 export function noticeFor(lessons: Lesson[]): { title: string; body: string } {
   if (lessons.length === 1) {
     const [lesson] = lessons
@@ -25,7 +23,6 @@ function titleOf({ change }: Lesson): string {
   return change.start ? 'Termin verschoben' : 'Raum geändert'
 }
 
-/** "Mo., 11.01., 10:15 statt 08:15 Uhr, SEM 1.15 statt SEM 1.12" */
 function detailsOf({ start, room, change }: Lesson): string {
   const before = typeof change === 'object' && change.start
   const time = `${formatTime(start)}${before ? ` statt ${formatTime(before)}` : ''} Uhr`
@@ -35,7 +32,6 @@ function detailsOf({ start, room, change }: Lesson): string {
     .join(', ')
 }
 
-/** "Mo., 11.01.: Recht jetzt in SEM 1.15" */
 function lineOf({ subject, start, room, change }: Lesson): string {
   const what =
     change === 'cancelled'

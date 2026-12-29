@@ -74,7 +74,6 @@
   }
 }
 
-/* One setting, see Row.tsx */
 .setting {
   display: flex;
   align-items: center;
@@ -85,7 +84,6 @@
   border-top: 1px solid var(--line);
 }
 
-/* On the edge of its row, so that nothing below moves when it appears */
 .setting:has(> .setting__text .setting__progress) {
   position: relative;
 }
@@ -148,7 +146,6 @@ label.setting:not(.setting--off) {
   gap: 10px;
 }
 
-/* The first steps, see Setup.tsx */
 .setup {
   display: grid;
   flex: 1;
@@ -163,7 +160,6 @@ label.setting:not(.setting--off) {
   justify-items: start;
   width: 100%;
   max-width: 600px;
-  /* In the middle, but never out of reach at the top */
   margin: auto;
 }
 
@@ -199,7 +195,6 @@ label.setting:not(.setting--off) {
   padding: 14px 0;
 }
 
-/* Belongs to the step above */
 .setup .setting:last-of-type {
   padding-left: 18px;
   border-top: 0;

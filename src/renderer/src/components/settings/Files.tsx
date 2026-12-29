@@ -15,7 +15,6 @@ import { Row, Toggle } from './Row'
 export function Files(): ReactElement {
   const calendars = useSchedule((s) => s.calendars)
   const empty = useSchedule((s) => s.events.length === 0)
-  // The button that removed one is gone with it
   useEffect(keepFocus, [calendars.length])
   return (
     <>

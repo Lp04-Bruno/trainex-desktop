@@ -11,11 +11,8 @@ import { openDay, useIsWide } from '../../stores/view'
 import { FreeDays } from './FreeDays'
 import { ViewHeading } from './ViewHeading'
 
-/** Minutes per row of the time axis */
 const STEP = 5
-/** Height of an hour in pixels, before the window scrolls */
 const SMALLEST_HOUR = 38
-/** Below the names of the days and the lessons that fill a day */
 const FIRST_ROW = 3
 
 export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): ReactElement {
@@ -28,7 +25,6 @@ export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): R
   return (
     <section className="week">
       {!isWide && <ViewHeading title={formatWeek(week, now).long} />}
-      {/* Next to it the day already says when it goes on */}
       {isFree && !isWide ? (
         <FreeDays
           title={loaded ? 'Keine Termine in dieser Woche' : 'Diese Woche ist nicht geladen'}
@@ -50,7 +46,6 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
   const rowAt = (minute: number): number =>
     FIRST_ROW + Math.round((minute - (axis?.from ?? 0)) / STEP)
 
-  // A line every two hours, the last one may only have one left
   const hours = axis
     ? range(axis.from / 60, axis.to / 60)
         .filter((hour) => hour % 2 === 0)
@@ -58,11 +53,9 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
     : []
   const nowMinute = now.getHours() * 60 + now.getMinutes()
   const showNow = axis && today >= 0 && nowMinute >= axis.from && nowMinute < axis.to
-  // In other weeks there is nothing to tell apart
   const look = (lesson: Lesson): string =>
     lesson.cancelled ? 'cancelled' : today >= 0 ? stateOf(lesson, now.getTime()) : 'later'
 
-  // Free days only make room for others
   const isFree = week.every((day) => day.lessons.length === 0)
   const style = {
     '--rows': rows,
@@ -144,7 +137,6 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
 const range = (from: number, to: number): number[] =>
   Array.from({ length: to - from }, (_, i) => from + i)
 
-/** Two lines need about an hour. What is even shorter must not stretch the whole axis. */
 function sizeOf({ from, to }: Block): string {
   if (to - from < 40) return ' week__lesson--line week__lesson--tiny'
   return to - from < 60 ? ' week__lesson--line' : ''
@@ -179,7 +171,6 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
   )
 }
 
-/** Only that something is new. The day and the tooltip say what it was before. */
 function NewMark({ lesson }: { lesson: Lesson }): ReactElement | null {
   if (!lesson.change || lesson.cancelled) return null
   return <span className="changed">neu</span>
@@ -215,7 +206,6 @@ function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps):
       style={style}
       title={details.join('\n')}
       aria-label={[weekday, ...details].join(', ')}
-      // The name of the day does the same with fewer stops
       tabIndex={-1}
       onClick={() => openDay(dayKey)}
     >

@@ -1,5 +1,3 @@
-# A tag such as v1.0.0 builds the installer and puts it into a draft on GitHub. Nobody else sees the
-# draft until it is published there by hand.
 name: Release
 
 on:

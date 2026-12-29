@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest'
 import { parseIcsToEvents } from './parseIcs'
 
-// Like the TraiNex export: no UID, no time zones, a blank line after each event
 const calendar = (...events: string[][]): string =>
   [
     'BEGIN:VCALENDAR',

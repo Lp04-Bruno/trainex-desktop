@@ -36,7 +36,6 @@ function stepOf({ installed, phase, newer }: UpdateState): Step {
   }
 }
 
-/** The version of the app and the way to a newer one. */
 export function Update(): ReactElement {
   const update = useUpdate()
   const { title, hint, action, run } = stepOf(update)
@@ -61,7 +60,6 @@ export function Update(): ReactElement {
         </>
       }
     >
-      {/* Stays in place while busy, so that it keeps the focus */}
       <button
         className={update.newer ? 'btn' : 'btn btn--ghost'}
         aria-disabled={busy}

@@ -1,4 +1,3 @@
-/* Buttons: filled for the main action of an area, .btn--ghost for everything else */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -45,7 +44,6 @@
   padding: 6px 8px;
 }
 
-/* Something new behind it */
 .btn--marked {
   position: relative;
 }
@@ -96,7 +94,6 @@
   animation: turn 1s linear infinite;
 }
 
-/* Only the switch in the settings counts, not what Windows says about animations */
 .no-animations * {
   animation: none !important;
   transition: none !important;
@@ -115,7 +112,6 @@
   }
 }
 
-/* Opens at a button and explains it */
 .popover {
   z-index: 10;
   display: grid;
@@ -159,7 +155,6 @@ input[type='checkbox'] {
   accent-color: var(--fill);
 }
 
-/* On or off, applies at once */
 .switch {
   position: relative;
   width: 40px;
@@ -201,7 +196,6 @@ input[type='checkbox'] {
   background: var(--line);
 }
 
-/* A choice between a few options, all visible */
 .segments {
   display: inline-flex;
   border: 1px solid var(--line);

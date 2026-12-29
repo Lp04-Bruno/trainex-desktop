@@ -20,10 +20,8 @@ import { openingDayOf, weekOf } from '../lib/week'
 import type { ImportedCalendar, Schedule } from '../../../shared/api'
 import { showToast } from './toast'
 
-/** The schedule from TraiNex. marked: with what has changed */
 type Plan = { events: TrainexEvent[]; marked: TrainexEvent[] }
 
-/** count: its lessons, doubles: those of them that are shown already */
 export type Calendar = Omit<ImportedCalendar, 'icsText'> & {
   events: TrainexEvent[]
   count: number
@@ -32,15 +30,10 @@ export type Calendar = Omit<ImportedCalendar, 'icsText'> & {
 
 type ScheduleState = {
   plan: Plan | null
-  /** When the plan was loaded, null while there is none */
   savedAt: number | null
-  /** Imported from files, shown together with the plan */
   calendars: Calendar[]
-  /** Every shown entry, as they are exported */
   events: TrainexEvent[]
-  /** The same for reading: by day, double lessons joined, with what has changed */
   days: DayBucket[]
-  /** The first and last day the schedule says something about, null without a schedule */
   loaded: Range | null
   colors: SubjectColors
   selectedDayKey: string | null
@@ -57,7 +50,6 @@ export const useSchedule = create<ScheduleState>(() => ({
   selectedDayKey: null
 }))
 
-/** Whether there is anything to show, even if it is hidden. */
 export const hasSchedule = ({ plan, calendars }: ScheduleState): boolean =>
   plan !== null || calendars.length > 0
 
@@ -90,13 +82,11 @@ export function goRelativeMonth(delta: number): void {
 
 export const goToday = (): void => selectDay(dayKeyFromDate(new Date()))
 
-/** "12 Termine" from TraiNex, counted the way the planner shows them */
 export const planCount = (): string =>
   formatTermineCount(toLessons(useSchedule.getState().plan?.marked ?? []).length)
 
 const COLORS_KEY = 'subject-colors'
 
-/** Kept across refreshes and restarts, so that a subject never changes its colour. */
 function rememberColors(days: DayBucket[]): SubjectColors {
   let known: SubjectColors = {}
   try {
@@ -114,7 +104,6 @@ function rememberColors(days: DayBucket[]): SubjectColors {
 
 const byStart = (a: TrainexEvent, b: TrainexEvent): number => a.start.localeCompare(b.start)
 
-/** Puts the plan and the calendars together, after one of them has changed. */
 function show(change: Partial<Pick<ScheduleState, 'plan' | 'savedAt' | 'calendars'>>): void {
   useSchedule.setState((s) => {
     const { plan, savedAt, calendars } = { ...s, ...change }
@@ -124,7 +113,6 @@ function show(change: Partial<Pick<ScheduleState, 'plan' | 'savedAt' | 'calendar
       ...visible.map((calendar) => calendar.events)
     ])
     const days = groupByDay(toLessons([...marked, ...added.flat()].sort(byStart)))
-    // What a file leaves out says nothing about the plan
     const planDays = plan ? groupByDay(toLessons(marked)) : days
     const isEmpty = !plan && visible.length === 0
 
@@ -144,15 +132,13 @@ function show(change: Partial<Pick<ScheduleState, 'plan' | 'savedAt' | 'calendar
       colors: rememberColors(days),
       selectedDayKey: isEmpty
         ? null
-        : // The day the user is looking at stays
-          s.selectedDayKey
+        : s.selectedDayKey
           ? keepDayKey(s.selectedDayKey, { before, after }, todayKey)
           : pickDayKey(after, todayKey)
     }
   })
 }
 
-/** Shows a schedule from TraiNex. Throws if it cannot be read. */
 export function showPlan({ icsText, changed, earlier }: Schedule, savedAt = Date.now()): void {
   const events = [...earlier, ...parseIcsToEvents(icsText)]
   show({ plan: { events, marked: withChanges(events, changed) }, savedAt })

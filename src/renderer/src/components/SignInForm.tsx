@@ -5,11 +5,8 @@ import { useSync } from '../stores/sync'
 
 type Login = { username: string; password: string; stay: boolean }
 type Props = {
-  /** Asks whether to keep the password, for places that do not do so afterwards */
   canStay?: boolean
-  /** Returns what went wrong, or null if the login worked */
   onSubmit: (login: Login) => Promise<string | null>
-  /** Next to the button */
   children?: ReactNode
 }
 
@@ -88,7 +85,6 @@ export function SignInError({ text }: { text: string | null }): ReactElement | n
   ) : null
 }
 
-/** Says what the login is doing, which can take a while. */
 export function SubmitButton({ label }: { label: string }): ReactElement {
   const busy = useSync((s) => s.busy)
   const progress = useSync((s) => s.progress)

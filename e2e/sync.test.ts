@@ -14,7 +14,6 @@ const calendar = [
   'BEGIN:VEVENT',
   'SUMMARY:Qualitätsprüfung - Raum 204 - phwt_trainex',
   `DTSTART:${today}T081500`,
-  // Until midnight, because the app does not announce changes of a lesson that is over
   `DTEND:${today}T235900`,
   'END:VEVENT',
   'END:VCALENDAR'
@@ -26,7 +25,6 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => server.close())
 
-/** Answers the dialog of the app with a file that has this content. */
 async function chooseFile(app: ElectronApplication, file: string, ics: string): Promise<void> {
   fs.writeFileSync(file, ics)
   await app.evaluate(({ dialog }, filePath) => {
@@ -52,7 +50,6 @@ test('loads the schedule from TraiNex and starts logged out the next time', asyn
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   expect(server.requests.slice(0, 2)).toEqual(['GET ', 'POST start.cfm'])
 
-  // A leftover session would let a wrong password through
   await load(page, 'falsch')
   await expect(page.getByText('Login fehlgeschlagen')).toBeVisible()
 
@@ -63,7 +60,6 @@ test('loads the schedule from TraiNex and starts logged out the next time', asyn
   for (const secret of [LOGIN.username, 'Geheim', 'falsch']) expect(log).not.toContain(secret)
 })
 
-/** Logs in to stay, which also switches the automatic refresh on. */
 async function saveLogin(
   start: (env: Record<string, string>) => Promise<ElectronApplication>,
   env: Record<string, string>
@@ -77,7 +73,6 @@ async function saveLogin(
   await app.close()
 }
 
-/** As if the schedule had been loaded a little more than two hours ago. */
 function makeOld(dir: string): void {
   const then = new Date(Date.now() - 121 * 60_000)
   fs.utimesSync(path.join(dir, 'profile', 'cache', 'latest.ics'), then, then)
@@ -96,10 +91,9 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
 
   const before = server.requests.length
   let app = await start(env)
-  await (await appWindow(app)).waitForTimeout(1500) // long enough for a request that must not happen
+  await (await appWindow(app)).waitForTimeout(1500)
   expect(server.requests.length).toBe(before)
 
-  // An older copy of the schedule with a lesson more
   const sport = calendar.replace('Qualitätsprüfung', 'Hochschulsport').replace('Raum 204', 'Halle')
   await chooseFile(app, path.join(dir, 'Sport.ics'), `${sport}\r\n${calendar}`)
   let page = await appWindow(app)
@@ -115,7 +109,6 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
   server.mode.delay = new Promise((resolve) => (answer = resolve))
   app = await start(env)
   page = await appWindow(app)
-  // The old schedule can be used while the new one is on its way
   await expect(page.getByRole('button', { name: 'Lädt…' })).toBeVisible()
   await expect(page.locator('.agenda')).toContainText('Raum 204')
   await page.keyboard.press('ArrowLeft')
@@ -125,7 +118,6 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
   answer()
   await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
   await expect(day).toHaveText(chosen)
-  // TraiNex no longer delivers it
   await expect(page.locator('.agenda')).toContainText('Raum 112')
   await page.keyboard.press('ArrowLeft')
   await expect(page.locator('.agenda')).toContainText('nicht geladen')
@@ -161,7 +153,6 @@ test('announces changes once, leads to them and keeps them at the lesson', async
   server.mode.calendar = plan(lesson(3, 'Recht', 'Raum 1'), lesson(5, 'Mathe', 'Raum 2'), later)
   await saveLogin(start, env)
 
-  // One message for both, a click leads to the first
   server.mode.calendar = plan(lesson(3, 'Recht', 'Raum 7'), later)
   let app = await start(env)
   let page = await appWindow(app)
@@ -173,7 +164,6 @@ test('announces changes once, leads to them and keeps them at the lesson', async
   await expect(page.locator('.agenda')).toContainText('Raum 7 statt Raum 1')
   await app.close()
 
-  // Loaded again without a change: still there, but no second message
   makeOld(dir)
   app = await start(env)
   page = await appWindow(app)
@@ -197,7 +187,6 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   let page = await appWindow(app)
   const keepRunning = page.getByRole('switch', { name: 'Im Infobereich weiterlaufen' })
 
-  // Asked when the messages are switched on, since they would end with the window
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = () => Promise.resolve({ response: 0, checkboxChecked: false })
   })
@@ -221,7 +210,6 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   await trayMenu(app, 'Aktualisieren')
   await expect.poll(() => notices(app)).toEqual(['Raum geändert'])
 
-  // Opens like at a new start, but a minimized window stays where it was
   const agenda = page.locator('.agenda')
   await clickTray(app)
   await expect.poll(() => isShown(app)).toBe(true)
@@ -237,10 +225,9 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   await clickTray(app)
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
   let ended = app.waitForEvent('close')
-  await trayMenu(app, 'Beenden').catch(() => {}) // may not answer any more
+  await trayMenu(app, 'Beenden').catch(() => {})
   await ended
 
-  // Refused while nobody is looking: without a message it would seem that nothing changes
   server.mode.passwordChanged = true
   app = await start(env)
   page = await appWindow(app)
@@ -263,7 +250,6 @@ type WithTray = { tray: { emit: (event: string) => boolean; menu: Electron.Menu 
 const clickTray = (app: ElectronApplication): Promise<boolean | undefined> =>
   app.evaluate(() => (globalThis as unknown as WithTray).tray?.emit('click'))
 
-/** What can be chosen at the icon next to the clock, after choosing one if named. */
 const trayMenu = (app: ElectronApplication, choose?: string): Promise<string[]> =>
   app.evaluate((_, choose) => {
     const { tray } = globalThis as unknown as WithTray
@@ -271,16 +257,14 @@ const trayMenu = (app: ElectronApplication, choose?: string): Promise<string[]> 
     tray.emit('right-click')
     const items = tray.menu.items.filter((item) => item.type !== 'separator')
     items.find((item) => item.label === choose)?.click()
-    // The first line only informs
     return items.filter((item, i) => i === 0 || item.enabled).map((item) => item.label)
   }, choose)
 
 const isShown = (app: ElectronApplication): Promise<boolean> =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()))
 
-/** Not page.close(), which would skip what the app does then. */
 const closeWindow = (app: ElectronApplication): Promise<void> =>
-  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {}) // may not answer any more
+  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {})
 
 test('names maintenance', async ({ start }) => {
   const page = await appWindow(await start({ TRAINEX_BASE_URL: server.url }))
@@ -322,7 +306,6 @@ test('deletes everything personal on request, and keeps no second copy before', 
   await page.getByRole('button', { name: 'Alle lokalen Daten löschen' }).click()
   await expect(page.getByRole('main')).toContainText('Stundenplan einrichten')
   expect(filesWith(dir, 'Raum 204')).toEqual([])
-  // The file itself belongs to the user
   expect(filesWith(dir, 'Halle 7')).toEqual(['kurs.ics'])
   expect(filesWith(dir, LOGIN.username)).toEqual([])
   expect(filesWith(dir, 'sync:')).toEqual([])
@@ -336,7 +319,6 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await saveLogin(start, env)
   makeOld(dir)
 
-  // TraiNex is down when the app starts: the old schedule stays, the button for it says why
   server.mode.maintenance = true
   let app = await start(env)
   let page = await appWindow(app)
@@ -355,7 +337,6 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await expect(page.getByRole('button', { name: /^Stand/ })).toBeVisible()
   await app.close()
 
-  // The password was changed: asked once, then never again, not even after a restart
   server.mode.passwordChanged = true
   makeOld(dir)
   app = await start(env)
@@ -367,10 +348,9 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   page = await appWindow(await start(env))
   await expect(page.locator('.notice')).toContainText('abgelehnt')
   await expect(page.locator('.notice')).toContainText('Zur Anmeldung')
-  await page.waitForTimeout(1500) // long enough for an attempt that must not happen
+  await page.waitForTimeout(1500)
   expect(attempts()).toBe(before)
 
-  // Only a password that works takes its place
   await page.getByRole('button', { name: 'Zur Anmeldung' }).click()
   const change = async (password: string): Promise<void> => {
     await page.getByLabel('Neues Passwort').fill(password)
@@ -399,7 +379,6 @@ test('a new profile gets from the login to today, and only once', async ({ start
   await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
   await expect(stay).toBeDisabled()
 
-  // Staying logged in is asked afterwards, without typing the password again
   await load(page, LOGIN.password)
   await expect(page.getByText(`Angemeldet als ${LOGIN.username}`)).toBeVisible()
   expect(saved()).not.toHaveProperty('encryptedPasswordBase64')
@@ -407,7 +386,6 @@ test('a new profile gets from the login to today, and only once', async ({ start
   await expect(stay).toBeChecked()
   expect(saved()).toHaveProperty('encryptedPasswordBase64')
 
-  // Keys of the planner do nothing yet
   await page.keyboard.press('ArrowRight')
   await page.getByRole('button', { name: 'Zum Stundenplan' }).click()
   await expect(page.locator('.agenda')).toContainText('Heute')
@@ -433,7 +411,6 @@ test('stays logged in only on request, and forgets the password on logging out',
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   expect(saved().encryptedPasswordBase64).toBeUndefined()
 
-  // A refused password is not kept either
   await page.getByLabel(/Angemeldet bleiben/).check()
   await load(page, 'falsch')
   await expect(page.getByText('Login fehlgeschlagen')).toBeVisible()
@@ -454,7 +431,6 @@ test('stays logged in only on request, and forgets the password on logging out',
   await expect(page.locator('.agenda')).toContainText('Raum 204')
 })
 
-/** Names of the files in the profile that contain the text, however Chromium stored it. */
 function filesWith(dir: string, text: string): string[] {
   const needles = [Buffer.from(text, 'utf-8'), Buffer.from(text, 'utf16le')]
   return fs
@@ -465,7 +441,7 @@ function filesWith(dir: string, text: string): string[] {
         const bytes = fs.readFileSync(path.join(entry.parentPath, entry.name))
         return needles.some((needle) => bytes.includes(needle))
       } catch {
-        return false // locked by the running app
+        return false
       }
     })
     .map((entry) => entry.name)

@@ -2,10 +2,8 @@ import { Menu, Tray, type MenuItemConstructorOptions } from 'electron'
 
 let tray: Tray | null = null
 
-/** Without the icon nobody could get back to a hidden window. */
 export const hasTray = (): boolean => tray !== null
 
-/** menu: asked for on every click, so that it is always up to date */
 export function showTray(
   iconPath: string,
   onOpen: () => void,

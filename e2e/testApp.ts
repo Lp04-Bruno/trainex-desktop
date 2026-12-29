@@ -13,10 +13,6 @@ export { expect }
 
 export const mainScript = path.join(__dirname, 'main.cjs')
 
-/**
- * The window of the app, once it is shown with everything loaded. firstWindow() may also be the
- * hidden one that a sync opens and closes.
- */
 export async function appWindow(app: ElectronApplication): Promise<Page> {
   const find = (): Page | undefined =>
     app.windows().find((page) => page.url().endsWith('/out/renderer/index.html'))
@@ -30,10 +26,8 @@ export async function appWindow(app: ElectronApplication): Promise<Page> {
 }
 
 type Fixtures = {
-  /** An empty folder for this test, the profile of the app lies in it. */
   dir: string
   testEnv: Record<string, string>
-  /** Starts the built app with the test's own profile; it is closed after the test. */
   start: (env?: Record<string, string>) => Promise<ElectronApplication>
 }
 
@@ -63,7 +57,6 @@ export const test = base.extend<Fixtures>({
       app = await _electron.launch({
         args: [mainScript],
         env: { ...testEnv, ...env },
-        // Otherwise Playwright pretends that every page is light
         colorScheme: null
       })
       app.process().stdout?.on('data', (d) => output.push(String(d)))
@@ -73,7 +66,6 @@ export const test = base.extend<Fixtures>({
     })
 
     const lastApp = app as ElectronApplication | null
-    // Keep what the app showed and printed when a test fails, for runs without a screen
     if (testInfo.status !== testInfo.expectedStatus) {
       for (const [i, page] of (lastApp?.windows() ?? []).entries()) {
         await page.screenshot({ path: testInfo.outputPath(`window-${i}.png`) }).catch(() => {})

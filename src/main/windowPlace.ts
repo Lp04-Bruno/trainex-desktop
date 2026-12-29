@@ -10,12 +10,9 @@ export const windowPlaceSchema = z.object({
 })
 export type WindowPlace = z.infer<typeof windowPlaceSchema>
 
-/** Windows puts the invisible frame of a window a few pixels beyond the screen. */
 const FRAME = 8
-/** So much of the title bar must be on a screen to get hold of it */
 const GRIP = 100
 
-/** Where the window was, or nothing if the screen it was on is gone or has become too small. */
 export function placeOnScreen(
   { x, y, width, height }: Rectangle,
   screens: Rectangle[]

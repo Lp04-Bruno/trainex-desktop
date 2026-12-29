@@ -9,7 +9,6 @@ import { nextLessonAfter } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
 import { selectDay, useSchedule } from '../../stores/schedule'
 
-/** Says when it goes on, and leads there. */
 export function FreeDays({ title, after }: { title: string; after: string }): ReactElement {
   const days = useSchedule((s) => s.days)
   const hasPlan = useSchedule((s) => s.plan !== null)

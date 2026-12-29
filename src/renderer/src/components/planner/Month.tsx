@@ -16,7 +16,6 @@ import { openDay, useIsWide } from '../../stores/view'
 import { FreeDays } from './FreeDays'
 import { ViewHeading } from './ViewHeading'
 
-/** Names per day, the others are only counted */
 const MOST_NAMES = 3
 
 export function Month({ days, dayKey }: { days: DayBucket[]; dayKey: string }): ReactElement {
@@ -29,7 +28,6 @@ export function Month({ days, dayKey }: { days: DayBucket[]; dayKey: string }): 
   return (
     <section className="month">
       {!isWide && <ViewHeading title={formatMonth(dateFromDayKey(dayKey))} />}
-      {/* Next to it the day already says when it goes on */}
       {isFree && !isWide ? (
         <FreeDays
           title={loaded ? 'Keine Termine in diesem Monat' : 'Dieser Monat ist nicht geladen'}
@@ -95,7 +93,6 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
   )
 }
 
-/** The whole name stands in the tooltip of the day. */
 function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
   const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
   const isPast = stateOf(lesson, useNow()) === 'past'
@@ -110,7 +107,6 @@ function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
   )
 }
 
-/** "08:15 bis 09:45 Recht, SEM 1.12" */
 function describe({ start, end, subject, room, cancelled, change }: Lesson): string {
   const what = [`${formatTime(start)} bis ${formatTime(end)} ${subject}`, room?.number]
   const news = cancelled ? 'abgesagt' : change === 'added' ? 'neuer Termin' : change && 'geändert'

@@ -14,7 +14,6 @@ import {
 const MIN = 60_000
 const HOUR = 60 * MIN
 
-// Used by the day arrows. Days around a clock change have 23 or 25 hours.
 it.each([
   ['2026-12-31', 1, '2027-01-01'],
   ['2026-03-01', -1, '2026-02-28'],
@@ -33,7 +32,6 @@ it.each([
   expect(formatDuration(ms)).toBe(expected)
 })
 
-// The day the app opens on
 it.each([
   ['today when it has events', '2026-12-21', '2026-12-21'],
   ['the next day with events on a free day', '2026-12-19', '2026-12-21'],

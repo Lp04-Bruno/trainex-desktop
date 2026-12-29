@@ -14,7 +14,6 @@ it('keeps the colour of a subject when the schedule changes', () => {
 })
 
 it('repeats a colour only between subjects that never share a day', () => {
-  // One subject more than there are colours; I shares a day with everything but D
   const days = [
     ['A', 'B', 'C', 'D'],
     ['E', 'F', 'G', 'H'],

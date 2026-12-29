@@ -1,13 +1,11 @@
 import ICAL from 'ical.js'
 import type { TrainexEvent } from './trainexEvent'
 
-// Recurring events without an end are shown this far ahead
 const HORIZON_DAYS = 400
 const MAX_OCCURRENCES = 1000
 
 export function parseIcsToEvents(icsText: string, now = new Date()): TrainexEvent[] {
   const lines = toContentLines(icsText)
-  // For example a login page that was saved in place of the calendar
   if (!lines.some((line) => /^BEGIN:VCALENDAR$/i.test(line))) return []
 
   const parsed = ICAL.parse(lines.join('\r\n'))
@@ -18,7 +16,6 @@ export function parseIcsToEvents(icsText: string, now = new Date()): TrainexEven
   return withUniqueIds(events)
 }
 
-/** Unfolds long lines and drops everything that is not a property, which ical.js would reject. */
 function toContentLines(input: string): string[] {
   return input
     .replace(/\r\n?/g, '\n')
@@ -34,7 +31,6 @@ function readCalendar(calendar: ICAL.Component, now: Date): TrainexEvent[] {
     .filter((c) => c.hasProperty('dtstart') && c.getFirstPropertyValue('summary'))
   const uidOf = (c: ICAL.Component): string => String(c.getFirstPropertyValue('uid') ?? '')
 
-  // A changed date of a series is its own entry with the UID of the series
   const isSeries = (c: ICAL.Component): boolean =>
     !c.hasProperty('recurrence-id') && (c.hasProperty('rrule') || c.hasProperty('rdate'))
   const seriesUids = new Set(all.filter((c) => isSeries(c) && uidOf(c)).map(uidOf))
@@ -99,7 +95,6 @@ function toIso(time: ICAL.Time, tzid: string | undefined): string {
   return time.toJSDate().toISOString()
 }
 
-/** Null for names the system does not know; those times are read as local time. */
 function wallTimeToUtc(wall: number, timeZone: string): number | null {
   try {
     const format = new Intl.DateTimeFormat('en-US', {
@@ -119,14 +114,12 @@ function wallTimeToUtc(wall: number, timeZone: string): number | null {
       const { year, month, day, hour, minute, second } = parts
       return Date.UTC(year, month - 1, day, hour, minute, second) - utc
     }
-    // The second step corrects times close to a clock change
     return wall - offset(wall - offset(wall))
   } catch {
     return null
   }
 }
 
-/** Stable across refreshes; identical events are told apart by their position. */
 function withUniqueIds(events: TrainexEvent[]): TrainexEvent[] {
   const seen = new Map<string, number>()
   return events.map((event) => {

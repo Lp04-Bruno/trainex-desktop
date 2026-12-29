@@ -13,7 +13,6 @@ import { leaveSetup, startSetup } from '../stores/view'
 import { SwitchRow } from './settings/Row'
 import { SignInForm } from './SignInForm'
 
-/** The first steps. What follows the login is there from the start, but only works after it. */
 export function Setup(): ReactElement {
   const done = useSchedule((s) => s.plan !== null)
   const busy = useSync((s) => s.busy)
@@ -23,7 +22,6 @@ export function Setup(): ReactElement {
   useEffect(keepFocus, [done])
 
   async function submit(login: Parameters<typeof signIn>[0]): Promise<string | null> {
-    // Before the schedule is there, or the planner would take over
     startSetup()
     const error = await signIn(login)
     if (error) leaveSetup()

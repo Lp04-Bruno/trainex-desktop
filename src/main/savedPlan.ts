@@ -9,7 +9,6 @@ import { parseIcsToEvents } from '../shared/parseIcs'
 import type { TrainexEvent } from '../shared/trainexEvent'
 
 const icsPath = (dir: string): string => join(dir, 'latest.ics')
-/** What the app knows beyond the last answer of TraiNex. */
 const historyPath = (dir: string): string => join(dir, 'history.json')
 
 const text = z.string()
@@ -34,11 +33,6 @@ const eventSchema: z.ZodType<TrainexEvent> = z.object({
     .optional()
 })
 
-/**
- * login: a fingerprint, so that nobody's schedule is compared with that of somebody else
- * month: when it was loaded, such as "2027-01"
- * earlier: lessons that TraiNex did not deliver this time, see earlier.ts
- */
 const historySchema = z.object({
   login: text,
   month: text,
@@ -58,18 +52,15 @@ export function readPlan(dir: string): SavedSchedule | null {
   }
 }
 
-/** When the saved schedule was stored, in ms since 1970. */
 export function planSavedAt(dir: string): number | null {
   return fs.statSync(icsPath(dir), { throwIfNoEntry: false })?.mtimeMs ?? null
 }
 
-/** Stores a schedule from TraiNex and tells how it differs from the one before. */
 export function storePlan(dir: string, icsText: string, login: string): Comparison {
   const month = dayKeyFromDate(new Date()).slice(0, 7)
   const { news, ...rest } = compareWithSaved(dir, icsText, { login, month })
   const history: History = { login, month, ...rest }
   fs.mkdirSync(dir, { recursive: true })
-  // Without a history the schedule is merely not compared, so it must not belong to another one
   fs.rmSync(historyPath(dir), { force: true })
   fs.writeFileSync(icsPath(dir), icsText, 'utf-8')
   fs.writeFileSync(historyPath(dir), JSON.stringify(history), 'utf-8')
@@ -99,7 +90,6 @@ function compareWithSaved(
       earlier: keepEarlier(events, after.events, now)
     }
   } catch {
-    // One of them cannot be read. The page says so when it tries to show it.
     return { changed: [], earlier: [], news: [] }
   }
 }

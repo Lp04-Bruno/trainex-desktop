@@ -11,14 +11,10 @@ export type AppSettings = {
   encryptedPasswordBase64?: string
   autoRefreshEnabled: boolean
   troubleshooting?: boolean
-  /** TraiNex refused the saved password; it is not tried again on its own. */
   loginRejected?: boolean
   theme?: Theme
-  /** On unless switched off here. What Windows says about animations does not count. */
   animations?: boolean
-  /** On unless switched off here */
   notifyChanges?: boolean
-  /** Closing the window only hides it. Only while a password is saved. */
   keepRunning?: boolean
   window?: WindowPlace
 }

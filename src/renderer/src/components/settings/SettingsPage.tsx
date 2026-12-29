@@ -13,7 +13,6 @@ const AREAS: { value: SettingsArea; label: string; Content: () => ReactElement }
   { value: 'data', label: 'Lokale Daten', Content: LocalData }
 ]
 
-/** The areas on the left and one of them on the right, in small windows below each other. */
 export function SettingsPage(): ReactElement {
   const area = useView((s) => s.area)
   const isWide = useIsWide()
@@ -33,7 +32,6 @@ export function SettingsPage(): ReactElement {
           ))}
         </Tabs.List>
         {AREAS.map(({ value, label, Content }) => (
-          // Everything in it can be reached on its own
           <Tabs.Content key={value} className="settings__content" value={value} tabIndex={-1}>
             <h2>{label}</h2>
             <Content />

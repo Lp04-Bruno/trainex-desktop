@@ -1,14 +1,10 @@
 import { createServer, type IncomingMessage } from 'http'
 import type { AddressInfo } from 'net'
 
-/** How the stand-in behaves; tests change it between requests. */
 export type ServerMode = {
   maintenance: boolean
-  /** Every password is refused, as after a change on the TraiNex side */
   passwordChanged: boolean
-  /** What the export delivers */
   calendar: string
-  /** The export answers once this is done */
   delay: Promise<void>
 }
 
@@ -36,7 +32,6 @@ const loginPage = `<html><body>
     </form>
   </table></body></html>`
 
-/** A stand-in for TraiNex: form login, session cookie and calendar export. */
 export async function startTrainexServer(calendar: string): Promise<TrainexServer> {
   const mode: ServerMode = {
     maintenance: false,
@@ -89,7 +84,6 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
       return html('<table><tr><td>Alle Termine ab heute</td></tr></table>')
     }
     if (path === 'cfm/einsatzplan/einsatzplan_listenansicht_iCal.cfm') {
-      // It lists what the page before has shown, and calls anything a calendar
       const listed = visited && url.searchParams.get('ics') === '1'
       await mode.delay
       res
@@ -97,7 +91,6 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
         .end(listed ? mode.calendar : '<p>Keine Daten</p>')
       return
     }
-    // The frame never arrives. A message box would block a hidden window for good.
     html(`<script>alert('Willkommen')</script><iframe src="../cfm/aktuell0.cfm"></iframe>`)
   })
 

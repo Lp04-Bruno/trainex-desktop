@@ -14,7 +14,6 @@ function App(): ReactElement {
   const needsSetup = useNeedsSetup()
   const animations = useSettings((s) => s.animations)
   useEffect(() => void window.api.pageDrawn(), [])
-  // On the root, since popovers are drawn outside of the app
   useEffect(() => {
     document.documentElement.classList.toggle('no-animations', !animations)
   }, [animations])
@@ -29,7 +28,6 @@ function App(): ReactElement {
   )
 }
 
-/** A button may take itself off the screen. The keyboard then goes on in what it has opened. */
 function useKeepFocus(): void {
   const { view, period } = useView()
   const dayKey = useSchedule((s) => s.selectedDayKey)
