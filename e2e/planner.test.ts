@@ -82,7 +82,19 @@ test('a small window browses the days and opens again as it was, with the saved 
   expect(bounds).toEqual(place)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
-  await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
+
+  // Hidden, there is nothing left to show, also after the next start. Then it can be removed.
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
+  await page.getByRole('switch', { name: '„stundenplan“ anzeigen' }).uncheck()
+  await page.getByRole('button', { name: 'Zum Plan' }).click()
+  await expect(page.getByRole('main')).toContainText('ausgeblendet')
+  await second.close()
+  page = await appWindow(await start())
+  await page.getByRole('button', { name: 'Zu den Kalenderdateien' }).click()
+  await page.getByRole('button', { name: '„stundenplan“ entfernen' }).click()
+  await page.getByRole('button', { name: 'Zurück' }).click()
+  await expect(page.getByRole('heading', { name: 'Stundenplan einrichten' })).toBeVisible()
 })
 
 test('a second start brings the open window back instead of opening another one', async ({

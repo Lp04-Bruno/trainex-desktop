@@ -1,5 +1,5 @@
 import { Switch } from 'radix-ui'
-import { useId, type ReactElement, type ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
 type RowProps = { title: string; hint?: ReactNode; children?: ReactNode }
 
@@ -13,6 +13,14 @@ export function Row({ title, hint, children }: RowProps): ReactElement {
       </div>
       {children}
     </div>
+  )
+}
+
+export function Toggle(props: ComponentProps<typeof Switch.Root>): ReactElement {
+  return (
+    <Switch.Root className="switch" {...props}>
+      <Switch.Thumb className="switch__thumb" />
+    </Switch.Root>
   )
 }
 
@@ -36,17 +44,14 @@ export function SwitchRow(props: SwitchRowProps): ReactElement {
           {hint}
         </span>
       </span>
-      <Switch.Root
+      <Toggle
         id={id}
-        className="switch"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-hint`}
         checked={checked}
         disabled={disabled}
         onCheckedChange={onChange}
-      >
-        <Switch.Thumb className="switch__thumb" />
-      </Switch.Root>
+      />
     </label>
   )
 }

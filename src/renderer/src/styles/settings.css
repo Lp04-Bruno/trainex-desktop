@@ -201,5 +201,6 @@ label.setting:not(.setting--off) {
 .buttons {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }

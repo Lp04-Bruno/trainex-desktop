@@ -1,6 +1,6 @@
 import { useEffect, type ReactElement } from 'react'
 import { keepFocus } from '../lib/focus'
-import { importFile, shownCount, useSchedule } from '../stores/schedule'
+import { importFile, planCount, useSchedule } from '../stores/schedule'
 import {
   isSignedIn,
   setKeepRunning,
@@ -15,7 +15,7 @@ import { SignInForm } from './SignInForm'
 
 /** The first steps. What follows the login is there from the start, but only works after it. */
 export function Setup(): ReactElement {
-  const done = useSchedule((s) => s.source !== null)
+  const done = useSchedule((s) => s.plan !== null)
   const busy = useSync((s) => s.busy)
   const settings = useSettings()
   const { username, canEncrypt, notifyChanges, keepRunning } = settings
@@ -38,7 +38,7 @@ export function Setup(): ReactElement {
           <h3>1. Bei TraiNex anmelden</h3>
           {done ? (
             <div>
-              Angemeldet als <b>{username}</b>, {shownCount()} geladen
+              Angemeldet als <b>{username}</b>, {planCount()} geladen
             </div>
           ) : (
             <SignInForm onSubmit={submit}>

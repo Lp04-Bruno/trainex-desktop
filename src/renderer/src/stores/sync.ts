@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { SyncOutcome, SyncProblem } from '../../../shared/api'
-import { showCalendar, shownCount } from './schedule'
+import { planCount, showPlan } from './schedule'
 import { loadSettings } from './settings'
 import { showToast } from './toast'
 
@@ -39,8 +39,8 @@ export async function signIn(login: {
     if (!res.ok) return res
 
     await loadSettings()
-    showCalendar(res, 'sync')
-    showToast('success', `Stundenplan geladen: ${shownCount()}.`)
+    showPlan(res)
+    showToast('success', `Stundenplan geladen: ${planCount()}.`)
     return res
   })
 }
@@ -60,7 +60,7 @@ export async function reload(): Promise<void> {
     const res = await window.api.syncTrainexIcsSaved()
     if (!res.ok) return res
 
-    showCalendar(res, 'reload')
+    showPlan(res)
     useSync.setState({ lastReloadAt: now })
     showToast('success', 'Stundenplan erfolgreich aktualisiert.')
     return res

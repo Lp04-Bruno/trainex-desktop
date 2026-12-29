@@ -1,10 +1,15 @@
 import { z } from 'zod'
-import type { ExportFile, SignIn, Theme } from '../shared/api'
+import type { ExportFile, HiddenCalendar, SignIn, Theme } from '../shared/api'
 
 export const signInSchema: z.ZodType<SignIn> = z.strictObject({
   username: z.string().min(1).max(200),
   password: z.string().min(1).max(500),
   stay: z.boolean()
+})
+
+export const hiddenCalendarSchema: z.ZodType<HiddenCalendar> = z.strictObject({
+  id: z.string(),
+  hidden: z.boolean()
 })
 
 export const themeSchema: z.ZodType<Theme> = z.enum(['system', 'light', 'dark'])

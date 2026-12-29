@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
-import { selectDay, useSchedule } from './schedule'
+import { hasSchedule, selectDay, useSchedule } from './schedule'
 import { isSignedIn, useSettings } from './settings'
 
 type View = 'planner' | 'settings'
@@ -45,13 +45,13 @@ export const leaveSetup = (): void => useView.setState({ inSetup: false })
 /** Whether the first steps stand in place of the planner: there is neither a schedule nor a login. */
 export const needsSetup = (): boolean =>
   useView.getState().inSetup ||
-  (useSchedule.getState().source === null && !isSignedIn(useSettings.getState()))
+  (!hasSchedule(useSchedule.getState()) && !isSignedIn(useSettings.getState()))
 
 export function useNeedsSetup(): boolean {
   const inSetup = useView((s) => s.inSetup)
-  const hasSchedule = useSchedule((s) => s.source !== null)
+  const scheduled = useSchedule(hasSchedule)
   const signedIn = useSettings(isSignedIn)
-  return inSetup || (!hasSchedule && !signedIn)
+  return inSetup || (!scheduled && !signedIn)
 }
 
 /** Ends the first steps: everything in them can be changed here, even undone. */

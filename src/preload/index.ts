@@ -9,8 +9,11 @@ function listen<T>(channel: string, callback: (payload: T) => void): () => void 
 
 const api: TrainexApi = {
   pageDrawn: () => ipcRenderer.invoke('page-drawn'),
-  openIcsFile: () => ipcRenderer.invoke('open-ics-file'),
   loadLastIcs: () => ipcRenderer.invoke('load-last-ics'),
+  importCalendar: () => ipcRenderer.invoke('calendars:import'),
+  loadCalendars: () => ipcRenderer.invoke('calendars:load'),
+  hideCalendar: (choice) => ipcRenderer.invoke('calendars:hide', choice),
+  removeCalendar: (id) => ipcRenderer.invoke('calendars:remove', id),
   clearCache: () => ipcRenderer.invoke('clear-cache'),
   clearAllData: () => ipcRenderer.invoke('clear-all-data'),
   setTroubleshooting: (enabled) => ipcRenderer.invoke('troubleshooting:set', enabled),

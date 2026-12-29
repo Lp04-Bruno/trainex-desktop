@@ -13,36 +13,52 @@ import { parseIcsToEvents } from '../../../shared/parseIcs'
 import { toLessons } from '../../../shared/lessons'
 import { groupByDay, loadedRange, type DayBucket, type Range } from '../lib/schedule'
 import { withColors, type SubjectColors } from '../lib/subjectColors'
+import { withoutDoubles } from '../lib/calendars'
 import { formatTermineCount, type TrainexEvent } from '../../../shared/trainexEvent'
 import { openingDayOf, weekOf } from '../lib/week'
-import type { Schedule } from '../../../shared/api'
+import type { ImportedCalendar, Schedule } from '../../../shared/api'
 import { showToast } from './toast'
 
-type Source = 'import' | 'cache' | 'sync' | 'reload' | 'auto'
+/** The schedule from TraiNex. marked: with what has changed */
+type Plan = { events: TrainexEvent[]; marked: TrainexEvent[] }
+
+/** count: its lessons, doubles: those of them that are shown already */
+export type Calendar = Omit<ImportedCalendar, 'icsText'> & {
+  events: TrainexEvent[]
+  count: number
+  doubles: number
+}
 
 type ScheduleState = {
-  /** Every entry of TraiNex, as they are exported */
+  plan: Plan | null
+  /** When the plan was loaded, null while there is none */
+  savedAt: number | null
+  /** Imported from files, shown together with the plan */
+  calendars: Calendar[]
+  /** Every shown entry, as they are exported */
   events: TrainexEvent[]
   /** The same for reading: by day, double lessons joined, with what has changed */
   days: DayBucket[]
   /** The first and last day the schedule says something about, null without a schedule */
   loaded: Range | null
   colors: SubjectColors
-  /** Where the shown schedule came from, null while there is none */
-  source: Source | null
-  savedAt: number | null
   selectedDayKey: string | null
 }
 
 export const useSchedule = create<ScheduleState>(() => ({
+  plan: null,
+  savedAt: null,
+  calendars: [],
   events: [],
   days: [],
   loaded: null,
   colors: {},
-  source: null,
-  savedAt: null,
   selectedDayKey: null
 }))
+
+/** Whether there is anything to show, even if it is hidden. */
+export const hasSchedule = ({ plan, calendars }: ScheduleState): boolean =>
+  plan !== null || calendars.length > 0
 
 export const selectDay = (selectedDayKey: string): void => useSchedule.setState({ selectedDayKey })
 
@@ -62,11 +78,9 @@ export function goRelativeWeek(delta: number): void {
 
 export const goToday = (): void => selectDay(dayKeyFromDate(new Date()))
 
-/** "12 Termine", counted the way the planner shows them */
-export function shownCount(): string {
-  const { days } = useSchedule.getState()
-  return formatTermineCount(days.reduce((sum, day) => sum + day.lessons.length, 0))
-}
+/** "12 Termine" from TraiNex, counted the way the planner shows them */
+export const planCount = (): string =>
+  formatTermineCount(toLessons(useSchedule.getState().plan?.marked ?? []).length)
 
 const COLORS_KEY = 'subject-colors'
 
@@ -86,42 +100,83 @@ function rememberColors(days: DayBucket[]): SubjectColors {
   return colors
 }
 
-/** Shows a calendar. Throws if it cannot be read. */
-export function showCalendar(
-  { icsText, changed, earlier }: Schedule,
-  source: Source,
-  savedAt = Date.now()
-): void {
+const byStart = (a: TrainexEvent, b: TrainexEvent): number => a.start.localeCompare(b.start)
+
+/** Puts the plan and the calendars together, after one of them has changed. */
+function show(change: Partial<Pick<ScheduleState, 'plan' | 'savedAt' | 'calendars'>>): void {
+  useSchedule.setState((s) => {
+    const { plan, savedAt, calendars } = { ...s, ...change }
+    const visible = calendars.filter((calendar) => !calendar.hidden)
+    const [marked, ...added] = withoutDoubles([
+      plan?.marked ?? [],
+      ...visible.map((calendar) => calendar.events)
+    ])
+    const days = groupByDay(toLessons([...marked, ...added.flat()].sort(byStart)))
+    // What a file leaves out says nothing about the plan
+    const planDays = plan ? groupByDay(toLessons(marked)) : days
+    const isEmpty = !plan && visible.length === 0
+
+    const todayKey = dayKeyFromDate(new Date())
+    const after = days.map((day) => day.key)
+    const before = s.days.map((day) => day.key)
+    return {
+      plan,
+      savedAt,
+      calendars: calendars.map((calendar) => {
+        const own = added[visible.indexOf(calendar)]
+        return { ...calendar, doubles: own ? calendar.count - toLessons(own).length : 0 }
+      }),
+      events: [...(plan?.events ?? []), ...added.flat()].sort(byStart),
+      days,
+      loaded: isEmpty ? null : loadedRange(planDays, new Date(savedAt ?? Date.now())),
+      colors: rememberColors(days),
+      selectedDayKey: isEmpty
+        ? null
+        : // The day the user is looking at stays
+          s.selectedDayKey
+          ? keepDayKey(s.selectedDayKey, { before, after }, todayKey)
+          : pickDayKey(after, todayKey)
+    }
+  })
+}
+
+/** Shows a schedule from TraiNex. Throws if it cannot be read. */
+export function showPlan({ icsText, changed, earlier }: Schedule, savedAt = Date.now()): void {
   const events = [...earlier, ...parseIcsToEvents(icsText)]
-  const days = groupByDay(toLessons(withChanges(events, changed)))
-  // A refresh of the same schedule keeps the day the user is looking at
-  const keepDay = source === 'sync' || source === 'reload' || source === 'auto'
-  const todayKey = dayKeyFromDate(new Date())
-  const after = days.map((day) => day.key)
-  useSchedule.setState((s) => ({
-    events,
-    days,
-    loaded: loadedRange(days, new Date(savedAt)),
-    colors: rememberColors(days),
-    source,
-    savedAt,
-    selectedDayKey:
-      keepDay && s.selectedDayKey
-        ? keepDayKey(s.selectedDayKey, { before: s.days.map((day) => day.key), after }, todayKey)
-        : pickDayKey(after, todayKey)
-  }))
+  show({ plan: { events, marked: withChanges(events, changed) }, savedAt })
+}
+
+export function showCalendars(calendars: ImportedCalendar[]): void {
+  show({
+    calendars: calendars.map(({ icsText, ...calendar }) => {
+      const events = parseIcsToEvents(icsText).map((ev) => ({
+        ...ev,
+        id: `${calendar.id} ${ev.id}`,
+        calendar: calendar.name
+      }))
+      return { ...calendar, events, count: toLessons(events).length, doubles: 0 }
+    })
+  })
 }
 
 export async function importFile(): Promise<void> {
-  const icsText = await window.api.openIcsFile()
-  if (!icsText) return
-  try {
-    showCalendar({ icsText, changed: [], earlier: [] }, 'import')
-    showToast('success', `Importiert: ${shownCount()}.`)
-  } catch (e) {
-    console.error(e)
-    showToast('error', 'Die ICS-Datei konnte nicht gelesen werden.')
+  const res = await window.api.importCalendar()
+  if (!res.ok) {
+    if (!res.canceled) showToast('error', res.error)
+    return
   }
+  showCalendars(res.calendars)
+  const { calendars } = useSchedule.getState()
+  const { name, count } = calendars.find((calendar) => calendar.id === res.id)!
+  showToast('success', `„${name}“ importiert: ${formatTermineCount(count)}.`)
+}
+
+export const hideCalendar = async (id: string, hidden: boolean): Promise<void> =>
+  showCalendars(await window.api.hideCalendar({ id, hidden }))
+
+export async function removeCalendar({ id, name }: Calendar): Promise<void> {
+  showCalendars(await window.api.removeCalendar(id))
+  showToast('success', `„${name}“ entfernt.`)
 }
 
 export async function exportEvents(format: 'json' | 'csv'): Promise<void> {
@@ -140,14 +195,6 @@ export async function deleteSchedule(): Promise<void> {
     return
   }
   window.localStorage.removeItem(COLORS_KEY)
-  useSchedule.setState({
-    events: [],
-    days: [],
-    loaded: null,
-    colors: {},
-    source: null,
-    savedAt: null,
-    selectedDayKey: null
-  })
+  show({ plan: null, savedAt: null })
   showToast('success', 'Stundenplan und Log gelöscht.')
 }

@@ -26,6 +26,14 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => server.close())
 
+/** Answers the dialog of the app with a file that has this content. */
+async function chooseFile(app: ElectronApplication, file: string, ics: string): Promise<void> {
+  fs.writeFileSync(file, ics)
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] })
+  }, file)
+}
+
 async function load(page: Page, password: string): Promise<void> {
   await page.getByLabel('Benutzername').fill(LOGIN.username)
   await page.getByLabel('Passwort', { exact: true }).fill(password)
@@ -75,7 +83,7 @@ function makeOld(dir: string): void {
   fs.utimesSync(path.join(dir, 'profile', 'cache', 'latest.ics'), then, then)
 }
 
-test('refreshes only an old schedule at the start, and keeps the chosen day and what is over', async ({
+test('refreshes only an old schedule at the start, and keeps the chosen day, what is over and imported files', async ({
   start,
   dir
 }) => {
@@ -90,6 +98,15 @@ test('refreshes only an old schedule at the start, and keeps the chosen day and 
   let app = await start(env)
   await (await appWindow(app)).waitForTimeout(1500) // long enough for a request that must not happen
   expect(server.requests.length).toBe(before)
+
+  // An older copy of the schedule with a lesson more
+  const sport = calendar.replace('Qualitätsprüfung', 'Hochschulsport').replace('Raum 204', 'Halle')
+  await chooseFile(app, path.join(dir, 'Sport.ics'), `${sport}\r\n${calendar}`)
+  let page = await appWindow(app)
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
+  await page.getByRole('button', { name: 'ICS importieren' }).click()
+  await expect(page.getByRole('main')).toContainText('2 Termine, heute importiert. Davon steht 1')
   await app.close()
 
   makeOld(dir)
@@ -97,7 +114,7 @@ test('refreshes only an old schedule at the start, and keeps the chosen day and 
   let answer = (): void => {}
   server.mode.delay = new Promise((resolve) => (answer = resolve))
   app = await start(env)
-  const page = await appWindow(app)
+  page = await appWindow(app)
   // The old schedule can be used while the new one is on its way
   await expect(page.getByRole('button', { name: 'Lädt…' })).toBeVisible()
   await expect(page.locator('.agenda')).toContainText('Raum 204')
@@ -114,6 +131,8 @@ test('refreshes only an old schedule at the start, and keeps the chosen day and 
   await expect(page.locator('.agenda')).toContainText('nicht geladen')
   await page.keyboard.press('t')
   await expect(page.locator('.agenda')).toContainText('Raum 305')
+  await expect(page.locator('.agenda')).toContainText('Aus „Sport“')
+  await expect(page.locator('.lesson')).toHaveCount(2)
 })
 
 test('announces changes once, leads to them and keeps them at the lesson', async ({
@@ -286,6 +305,11 @@ test('deletes everything personal on request, and keeps no second copy before', 
   await load(page, LOGIN.password)
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   expect(filesWith(dir, 'Raum 204')).toEqual(['latest.ics'])
+  await chooseFile(app, path.join(dir, 'kurs.ics'), calendar.replace('Raum 204', 'Halle 7'))
+  await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
+  await page.getByRole('button', { name: 'ICS importieren' }).click()
+  await expect(page.getByRole('switch', { name: '„kurs“ anzeigen' })).toBeVisible()
+  expect(filesWith(dir, 'Halle 7')).toEqual(['calendars.json', 'kurs.ics'])
   expect(filesWith(dir, LOGIN.username)).toEqual(['settings.json'])
 
   await page.getByRole('tab', { name: 'Lokale Daten' }).click()
@@ -298,6 +322,8 @@ test('deletes everything personal on request, and keeps no second copy before', 
   await page.getByRole('button', { name: 'Alle lokalen Daten löschen' }).click()
   await expect(page.getByRole('main')).toContainText('Stundenplan einrichten')
   expect(filesWith(dir, 'Raum 204')).toEqual([])
+  // The file itself belongs to the user
+  expect(filesWith(dir, 'Halle 7')).toEqual(['kurs.ics'])
   expect(filesWith(dir, LOGIN.username)).toEqual([])
   expect(filesWith(dir, 'sync:')).toEqual([])
 })

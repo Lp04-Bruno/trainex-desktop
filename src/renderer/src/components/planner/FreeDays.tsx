@@ -12,6 +12,7 @@ import { selectDay, useSchedule } from '../../stores/schedule'
 /** Says when it goes on, and leads there. */
 export function FreeDays({ title, after }: { title: string; after: string }): ReactElement {
   const days = useSchedule((s) => s.days)
+  const hasPlan = useSchedule((s) => s.plan !== null)
   const now = useNow()
   const next = nextLessonAfter(days, after)
 
@@ -36,7 +37,11 @@ export function FreeDays({ title, after }: { title: string; after: string }): Re
           </button>
         </>
       ) : (
-        <div>TraiNex hat noch keine späteren Termine geliefert.</div>
+        <div>
+          {hasPlan
+            ? 'TraiNex hat noch keine späteren Termine geliefert.'
+            : 'Danach steht kein Termin mehr im Kalender.'}
+        </div>
       )}
     </div>
   )

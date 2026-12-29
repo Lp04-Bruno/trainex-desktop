@@ -9,6 +9,8 @@ export type TrainexEvent = {
   cancelled?: boolean
   /** Only on lessons ahead that differ from an earlier schedule, see changes.ts */
   change?: Change
+  /** The name of the imported calendar it comes from, nothing for the schedule from TraiNex */
+  calendar?: string
 }
 
 /** What happened to a lesson, or the room and time it had before. An empty room was none. */

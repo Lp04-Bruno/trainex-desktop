@@ -10,7 +10,7 @@ import { Icon } from '../Icon'
 type Props = { lesson: Lesson; state: 'past' | 'current' | 'next' | 'later' }
 
 export function LessonCard({ lesson, state }: Props): ReactElement {
-  const { subject, room, lecturer, start, end, cancelled, change } = lesson
+  const { subject, room, lecturer, start, end, cancelled, change, calendar } = lesson
   const [oldRoom, oldTime] = [formerRoom(change), formerTime(change)]
   const { description } = lesson.parts[0]
   const color = useSchedule((s) => s.colors[subjectKey(subject)])
@@ -48,6 +48,7 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
           </div>
         )}
         {lecturer && <div>{lecturer}</div>}
+        {calendar && <div>Aus „{calendar}“</div>}
         {breaksOf(lesson).map((pause) => (
           <div key={pause.start}>
             Pause {formatTime(pause.start)} bis {formatTime(pause.end)}

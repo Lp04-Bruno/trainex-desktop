@@ -10,15 +10,17 @@ import {
   type MenuItemConstructorOptions
 } from 'electron'
 import { z } from 'zod'
-import { join } from 'path'
+import { basename, join } from 'path'
 import fs from 'fs'
 import { createHash } from 'crypto'
 import { syncTrainexIcs } from './trainexSync'
 import { createSyncLogger } from './syncLogger'
 import { decodeIcsText } from './icsEncoding'
-import { exportFileSchema, signInSchema, themeSchema } from './ipcInput'
+import { exportFileSchema, hiddenCalendarSchema, signInSchema, themeSchema } from './ipcInput'
 import type {
   ExportOutcome,
+  ImportedCalendar,
+  ImportOutcome,
   SavedSchedule,
   SettingsView,
   SignIn,
@@ -30,10 +32,18 @@ import type {
 } from '../shared/api'
 import { dayKeyFromDate, dayKeyFromIso, formatSavedAt } from '../shared/date'
 import { toLessons } from '../shared/lessons'
+import { parseIcsToEvents } from '../shared/parseIcs'
 import type { TrainexEvent } from '../shared/trainexEvent'
 import { nextRefreshAt } from './autoRefresh'
 import { noticeFor } from './changeNotice'
-import { deletePlan, planSavedAt, readPlan, storeImport, storePlan } from './savedPlan'
+import {
+  addCalendar,
+  deleteCalendars,
+  hideCalendar,
+  readCalendars,
+  removeCalendar
+} from './calendars'
+import { deletePlan, planSavedAt, readPlan, storePlan } from './savedPlan'
 import { placeOnScreen } from './windowPlace'
 import { inBerlinAutoWindow } from './berlinTime'
 import {
@@ -489,24 +499,37 @@ handle('page-drawn', noInput, async (): Promise<void> => {
   if (mainWindow) showWindow(mainWindow)
 })
 
-handle('open-ics-file', noInput, async (): Promise<string | null> => {
+handle('load-last-ics', noInput, async (): Promise<SavedSchedule | null> => readPlan(getCacheDir()))
+
+handle('calendars:load', noInput, async (): Promise<ImportedCalendar[]> =>
+  readCalendars(getCacheDir())
+)
+
+handle('calendars:import', noInput, async (): Promise<ImportOutcome> => {
   const result = await dialog.showOpenDialog({
     properties: ['openFile'],
     filters: [{ name: 'iCal', extensions: ['ics'] }]
   })
+  const file = result.filePaths[0]
+  if (result.canceled || !file) return { ok: false, canceled: true }
 
-  if (result.canceled || result.filePaths.length === 0) {
-    return null
+  try {
+    const icsText = decodeIcsText(fs.readFileSync(file))
+    if (parseIcsToEvents(icsText).length === 0) {
+      return { ok: false, canceled: false, error: 'Die Datei enthält keine Termine.' }
+    }
+    const calendars = addCalendar(getCacheDir(), basename(file).replace(/\.ics$/i, ''), icsText)
+    return { ok: true, id: calendars[calendars.length - 1].id, calendars }
+  } catch {
+    return { ok: false, canceled: false, error: 'Die Datei konnte nicht gelesen werden.' }
   }
-
-  const filePath = result.filePaths[0]
-  const buffer = fs.readFileSync(filePath)
-  const content = decodeIcsText(buffer)
-  storeImport(getCacheDir(), content)
-  return content
 })
 
-handle('load-last-ics', noInput, async (): Promise<SavedSchedule | null> => readPlan(getCacheDir()))
+handle('calendars:hide', hiddenCalendarSchema, async ({ id, hidden }) =>
+  hideCalendar(getCacheDir(), id, hidden)
+)
+
+handle('calendars:remove', z.string(), async (id) => removeCalendar(getCacheDir(), id))
 
 handle('clear-cache', noInput, async (): Promise<boolean> => {
   try {
@@ -523,7 +546,7 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
     type: 'warning',
     message: 'Alle lokalen Daten löschen?',
     detail:
-      'Gelöscht werden der gespeicherte Stundenplan, die Anmeldung, alle Einstellungen und das Log. ' +
+      'Gelöscht werden der gespeicherte Stundenplan, importierte Kalender, die Anmeldung, alle Einstellungen und das Log. ' +
       'Exportierte Dateien bleiben erhalten. Das lässt sich nicht rückgängig machen.',
     buttons: ['Abbrechen', 'Löschen'],
     defaultId: 0,
@@ -542,6 +565,7 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
   setSyncProblem(null)
   deleteSettings()
   deleteScheduleFiles()
+  deleteCalendars(getCacheDir())
 
   const contents = mainWindow.webContents
   await contents.session.clearStorageData()

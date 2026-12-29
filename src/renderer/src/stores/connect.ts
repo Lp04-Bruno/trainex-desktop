@@ -1,5 +1,5 @@
 import { useClock } from './clock'
-import { showCalendar } from './schedule'
+import { showCalendars, showPlan } from './schedule'
 import { loadSettings } from './settings'
 import { followKeys } from './shortcuts'
 import { reload, useSync } from './sync'
@@ -14,7 +14,7 @@ export async function connect(): Promise<void> {
   window.api.onSyncResult((result) => {
     if (!result.ok || result.source !== 'auto') return
     try {
-      showCalendar(result, 'auto')
+      showPlan(result)
     } catch (e) {
       console.error(e)
       showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
@@ -32,6 +32,7 @@ export async function connect(): Promise<void> {
 
   await Promise.all([
     showSaved(),
+    window.api.loadCalendars().then(showCalendars),
     loadSettings(),
     window.api.getSyncProblem().then((problem) => useSync.setState({ problem }))
   ])
@@ -41,7 +42,7 @@ export async function connect(): Promise<void> {
 async function showSaved(): Promise<void> {
   try {
     const saved = await window.api.loadLastIcs()
-    if (saved) showCalendar(saved, 'cache', saved.savedAt)
+    if (saved) showPlan(saved, saved.savedAt)
   } catch (e) {
     console.error(e)
     showToast('error', 'Gespeicherter Stundenplan konnte nicht gelesen werden.')

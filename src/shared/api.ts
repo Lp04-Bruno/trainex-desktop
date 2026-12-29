@@ -23,6 +23,21 @@ export type SyncResultEvent = SyncOutcome & { source: SyncSource }
 
 export type SavedSchedule = Schedule & { savedAt: number }
 
+/** name: of the file it was imported from */
+export type ImportedCalendar = {
+  id: string
+  name: string
+  importedAt: number
+  hidden: boolean
+  icsText: string
+}
+export type HiddenCalendar = Pick<ImportedCalendar, 'id' | 'hidden'>
+/** calendars: all of them, id: the new one */
+export type ImportOutcome =
+  | { ok: true; id: string; calendars: ImportedCalendar[] }
+  | { ok: false; canceled: true }
+  | { ok: false; canceled: false; error: string }
+
 /** 'system' follows the Windows setting */
 export type Theme = 'system' | 'light' | 'dark'
 
@@ -44,8 +59,13 @@ export type ExportOutcome = { ok: true; path: string } | { ok: false; canceled: 
 export type TrainexApi = {
   /** Shows the window, which stays hidden until there is something to see. */
   pageDrawn: () => Promise<void>
-  openIcsFile: () => Promise<string | null>
   loadLastIcs: () => Promise<SavedSchedule | null>
+  /** Asks for a file and keeps it as a calendar of its own. */
+  importCalendar: () => Promise<ImportOutcome>
+  loadCalendars: () => Promise<ImportedCalendar[]>
+  /** Both answer with the calendars there are afterwards. */
+  hideCalendar: (choice: HiddenCalendar) => Promise<ImportedCalendar[]>
+  removeCalendar: (id: string) => Promise<ImportedCalendar[]>
   /** Removes the saved schedule, the log and other traces of past syncs. */
   clearCache: () => Promise<boolean>
   /** Asks first, then also removes the login and all settings. False if cancelled. */

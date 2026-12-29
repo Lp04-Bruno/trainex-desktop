@@ -20,7 +20,10 @@ export function LocalData(): ReactElement {
         checked={troubleshooting}
         onChange={setTroubleshooting}
       />
-      <Row title="Stundenplan und Log" hint="Die Anmeldung bleibt gespeichert">
+      <Row
+        title="Stundenplan und Log"
+        hint="Die Anmeldung und importierte Kalender bleiben gespeichert"
+      >
         <button
           className="btn btn--ghost"
           aria-label="Stundenplan und Log löschen"
@@ -32,7 +35,7 @@ export function LocalData(): ReactElement {
       </Row>
       <Row
         title="Alle lokalen Daten"
-        hint="Auch die Anmeldung und alle Einstellungen. Exportierte Dateien bleiben erhalten."
+        hint="Auch importierte Kalender, die Anmeldung und alle Einstellungen. Exportierte Dateien bleiben erhalten."
       >
         <button
           className="btn btn--ghost"

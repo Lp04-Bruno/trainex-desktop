@@ -17,6 +17,8 @@ export type Lesson = {
   end: string // ISO
   cancelled: boolean
   change?: Change
+  /** The imported calendar it comes from */
+  calendar?: string
   /** The entries of TraiNex behind it, with short breaks between them */
   parts: TrainexEvent[]
 }
@@ -34,11 +36,11 @@ export function toLessons(events: TrainexEvent[]): Lesson[] {
     const { subject, room } = subjectAndRoom(ev)
     const lecturer = lecturerOf(ev.description)
     const cancelled = Boolean(ev.cancelled)
-    const { change } = ev
+    const { change, calendar } = ev
     // Of a changed time only whether it changed, since every part had its own
     const kind = typeof change === 'object' ? [change.room, Boolean(change.start)] : change
     const day = dayKeyFromIso(ev.start)
-    const key = JSON.stringify([day, subject, room, lecturer, cancelled, kind])
+    const key = JSON.stringify([day, subject, room, lecturer, cancelled, kind, calendar])
 
     const before = latest.get(key)
     const breakMs = before ? Date.parse(ev.start) - Date.parse(before.end) : -1
@@ -52,7 +54,18 @@ export function toLessons(events: TrainexEvent[]): Lesson[] {
     }
 
     const { id, start, end } = ev
-    const lesson = { id, subject, room, lecturer, start, end, cancelled, change, parts: [ev] }
+    const lesson = {
+      id,
+      subject,
+      room,
+      lecturer,
+      start,
+      end,
+      cancelled,
+      change,
+      calendar,
+      parts: [ev]
+    }
     latest.set(key, lesson)
     lessons.push(lesson)
   }

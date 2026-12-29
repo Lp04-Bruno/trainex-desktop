@@ -195,7 +195,7 @@ type WeekLessonProps = {
 
 function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps): ReactElement {
   const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
-  const { subject, room, lecturer, change } = lesson
+  const { subject, room, lecturer, change, calendar } = lesson
   const place = room && (room.building ? `${room.number} (${room.building})` : room.number)
   const time = `${formatTime(lesson.start)} bis ${formatTime(lesson.end)}`
   const details = [
@@ -204,7 +204,8 @@ function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps):
     [place, formerRoom(change)].filter(Boolean).join(' '),
     lecturer,
     lesson.cancelled && 'abgesagt',
-    change === 'added' && 'neuer Termin'
+    change === 'added' && 'neuer Termin',
+    calendar && `aus „${calendar}“`
   ].filter(Boolean)
   const weekday = new Date(lesson.start).toLocaleDateString('de-DE', { weekday: 'long' })
 

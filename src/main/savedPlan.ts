@@ -63,19 +63,15 @@ export function planSavedAt(dir: string): number | null {
   return fs.statSync(icsPath(dir), { throwIfNoEntry: false })?.mtimeMs ?? null
 }
 
-export function storeImport(dir: string, icsText: string): void {
-  fs.mkdirSync(dir, { recursive: true })
-  // Without a history the schedule is merely not compared, so it must not belong to another one
-  fs.rmSync(historyPath(dir), { force: true })
-  fs.writeFileSync(icsPath(dir), icsText, 'utf-8')
-}
-
 /** Stores a schedule from TraiNex and tells how it differs from the one before. */
 export function storePlan(dir: string, icsText: string, login: string): Comparison {
   const month = dayKeyFromDate(new Date()).slice(0, 7)
   const { news, ...rest } = compareWithSaved(dir, icsText, { login, month })
   const history: History = { login, month, ...rest }
-  storeImport(dir, icsText)
+  fs.mkdirSync(dir, { recursive: true })
+  // Without a history the schedule is merely not compared, so it must not belong to another one
+  fs.rmSync(historyPath(dir), { force: true })
+  fs.writeFileSync(icsPath(dir), icsText, 'utf-8')
   fs.writeFileSync(historyPath(dir), JSON.stringify(history), 'utf-8')
   return { news, ...rest }
 }
