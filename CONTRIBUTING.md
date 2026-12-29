@@ -4,7 +4,7 @@ Thanks for your interest in contributing!
 
 ## Development setup
 
-- Install Node.js (LTS recommended)
+- Install the Node.js version named in `.nvmrc`
 - Install dependencies:
   - `npm install`
 
@@ -16,17 +16,20 @@ Thanks for your interest in contributing!
 
 - Lint: `npm run lint`
 - Typecheck: `npm run typecheck`
+- Tests of the logic: `npm test`
+- Tests of the built app: `npm run test:app`
 
 ## Pull requests
 
 - Keep changes focused and small when possible.
 - Include a short description and screenshots for UI changes.
-- Ensure `npm run lint` and `npm run typecheck` pass.
+- Ensure that all checks above pass. GitHub runs them for every pull request.
 
 ## Reporting issues
 
 Please include:
-- your OS + Node.js version
+
+- your Windows version and the version of the app (Settings, “Allgemein”)
 - steps to reproduce
 - expected vs actual behavior
 - an example `.ics` (redact personal data if needed)

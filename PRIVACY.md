@@ -22,11 +22,13 @@ Depending on how you use the app, it may store:
 - A local cache of the last loaded schedule, what has changed in it since the ones before, and lessons of the last six months.
 - The calendars you import, until you remove them in Settings.
 - Export files you create (JSON/CSV) in a folder you choose.
-- A diagnostic log to help with troubleshooting Auto‑Sync, at most about 1 MB. Session tokens are masked.
+- A diagnostic log to help with troubleshooting the login and the refresh, at most about 1 MB. Session tokens are masked.
 - A copy of the last schedule next to the log, only while “Fehlersuche” is switched on in Settings.
 - Your Settings (e.g. username, auto‑refresh preference).
 
 “Alle lokalen Daten löschen” in Settings removes everything above except your export files.
+
+Uninstalling the app does not delete this data, so that it is still there after installing the app again. To get rid of it, use “Alle lokalen Daten löschen” before you uninstall.
 
 ## Auto refresh
 
@@ -38,6 +40,6 @@ At the start, and every 12 hours while it keeps running, the app asks GitHub whe
 
 ## Data sharing
 
-- The app does not send your schedule anywhere except to TraiNex itself when you use Auto‑Sync.
+- The app does not send your schedule anywhere. Your username and password are only sent to the TraiNex of the PHWT (`trex.phwt.de`) when you log in or the schedule is refreshed.
 - Changes of the next 7 days are shown as Windows notifications on this PC. They contain the subject, time and room and can be switched off in Settings.
 - There is no analytics/tracking built in.
