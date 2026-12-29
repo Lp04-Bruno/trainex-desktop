@@ -2,22 +2,28 @@ import { addDays, dateFromDayKey, dayKeyFromDate } from '../../../shared/date'
 import type { Lesson } from '../../../shared/lessons'
 import type { DayBucket } from './schedule'
 
-/** Monday to Friday, and the days of the weekend that have lessons. */
-export function weekOf(days: DayBucket[], dayKey: string): DayBucket[] {
-  const day = dateFromDayKey(dayKey)
-  const monday = addDays(day, -((day.getDay() + 6) % 7))
+/** Seven days in a row. */
+export function daysFrom(days: DayBucket[], monday: Date): DayBucket[] {
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i)
     const key = dayKeyFromDate(date)
     return days.find((known) => known.key === key) ?? { key, date, lessons: [] }
-  }).filter((shown, i) => i < 5 || shown.lessons.length > 0)
+  })
 }
 
-/** The day to open when browsing to a week: today, else the first one with lessons. */
-export function openingDayOf(week: DayBucket[], todayKey: string): string {
+/** Monday to Friday, and the days of the weekend that have lessons. */
+export function weekOf(days: DayBucket[], dayKey: string): DayBucket[] {
+  const day = dateFromDayKey(dayKey)
+  const monday = addDays(day, -((day.getDay() + 6) % 7))
+  return daysFrom(days, monday).filter((shown, i) => i < 5 || shown.lessons.length > 0)
+}
+
+/** The day to open when browsing to a week or month: today, else the first one with lessons. */
+export function openingDayOf(shownDays: DayBucket[], todayKey: string): string {
   const day =
-    week.find((shown) => shown.key === todayKey) ?? week.find((shown) => shown.lessons.length > 0)
-  return (day ?? week[0]).key
+    shownDays.find((shown) => shown.key === todayKey) ??
+    shownDays.find((shown) => shown.lessons.length > 0)
+  return (day ?? shownDays[0]).key
 }
 
 const LONG_MS = 8 * 60 * 60_000

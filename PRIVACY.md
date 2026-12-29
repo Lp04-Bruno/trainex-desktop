@@ -20,6 +20,7 @@ It does not run a separate app server and it does not upload your schedule to a 
 Depending on how you use the app, it may store:
 
 - A local cache of the last loaded schedule, what has changed in it since the ones before, and lessons of the last six months.
+- The calendars you import, until you remove them in Settings.
 - Export files you create (JSON/CSV) in a folder you choose.
 - A diagnostic log to help with troubleshooting Auto‑Sync, at most about 1 MB. Session tokens are masked.
 - A copy of the last schedule next to the log, only while “Fehlersuche” is switched on in Settings.

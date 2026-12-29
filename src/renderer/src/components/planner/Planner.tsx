@@ -1,16 +1,17 @@
 import type { ReactElement } from 'react'
 import { useSchedule } from '../../stores/schedule'
-import { useIsWide, useView } from '../../stores/view'
+import { useIsWide, usePeriodInTitle } from '../../stores/view'
 import { Agenda } from './Agenda'
 import { LoginNotice } from './LoginNotice'
+import { Month } from './Month'
 import { NoSchedule } from './NoSchedule'
 import { Week } from './Week'
 
-/** The day on the left and its week on the right, in small windows only one of them. */
+/** The day on the left and its week or month on the right, in small windows only one of them. */
 export function Planner(): ReactElement {
   const days = useSchedule((s) => s.days)
   const dayKey = useSchedule((s) => s.selectedDayKey)
-  const period = useView((s) => s.period)
+  const period = usePeriodInTitle()
   const isWide = useIsWide()
 
   return (
@@ -24,7 +25,8 @@ export function Planner(): ReactElement {
               lessons={days.find((day) => day.key === dayKey)?.lessons ?? []}
             />
           )}
-          {(isWide || period === 'week') && <Week days={days} dayKey={dayKey} />}
+          {period === 'week' && <Week days={days} dayKey={dayKey} />}
+          {period === 'month' && <Month days={days} dayKey={dayKey} />}
         </div>
       ) : (
         <NoSchedule />

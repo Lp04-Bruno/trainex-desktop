@@ -15,6 +15,7 @@ import { groupByDay, loadedRange, type DayBucket, type Range } from '../lib/sche
 import { withColors, type SubjectColors } from '../lib/subjectColors'
 import { withoutDoubles } from '../lib/calendars'
 import { formatTermineCount, type TrainexEvent } from '../../../shared/trainexEvent'
+import { monthKeyOf, monthOf } from '../lib/month'
 import { openingDayOf, weekOf } from '../lib/week'
 import type { ImportedCalendar, Schedule } from '../../../shared/api'
 import { showToast } from './toast'
@@ -74,6 +75,17 @@ export function goRelativeWeek(delta: number): void {
   const sameWeekday = addDays(dateFromDayKey(selectedDayKey), 7 * delta)
   const week = weekOf(days, dayKeyFromDate(sameWeekday))
   selectDay(openingDayOf(week, dayKeyFromDate(new Date())))
+}
+
+export function goRelativeMonth(delta: number): void {
+  const { days, selectedDayKey } = useSchedule.getState()
+  if (!selectedDayKey) return
+  const day = dateFromDayKey(selectedDayKey)
+  const first = dayKeyFromDate(new Date(day.getFullYear(), day.getMonth() + delta, 1))
+  const own = monthOf(days, first)
+    .flat()
+    .filter((shown) => monthKeyOf(shown.key) === monthKeyOf(first))
+  selectDay(openingDayOf(own, dayKeyFromDate(new Date())))
 }
 
 export const goToday = (): void => selectDay(dayKeyFromDate(new Date()))

@@ -9,7 +9,7 @@ Version: 0.1.4 (siehe [CHANGELOG.md](CHANGELOG.md)).
 1. App starten
 2. Benutzername und Passwort von TraiNex eingeben und auf **Anmelden** klicken, die App lädt den Stundenplan
 3. Auf Wunsch **Angemeldet bleiben** und **Über Änderungen informieren** einschalten (später: oben rechts **Einstellungen**)
-4. Auf **Zum Stundenplan** klicken: links steht der Tag, rechts seine Woche. Ein Klick auf einen Tag oder Termin öffnet ihn links, oben blätterst du durch die Wochen
+4. Auf **Zum Stundenplan** klicken: links steht der Tag, rechts seine Woche. Ein Klick auf einen Tag oder Termin öffnet ihn links, oben blätterst du durch die Wochen oder schaltest auf den **Monat** um
 
 Tasten im Plan: **←** und **→** blättern, **T** springt zu heute, **R** lädt neu.
 
@@ -24,13 +24,15 @@ Beim Schließen des Fensters endet die App. Sollen Änderungen auch danach gemel
 Du kannst auch eine Datei importieren:
 
 - Beim ersten Start auf **Nur eine Kalenderdatei öffnen** klicken, später in den **Einstellungen** unter **Kalenderdateien** auf **ICS importieren**, und deine `.ics` auswählen
+- Die Termine stehen dann zusammen mit dem Plan aus TraiNex im Kalender und bleiben beim Aktualisieren erhalten. Was in beiden steht, erscheint nur einmal
+- Unter **Kalenderdateien** lässt sich jede importierte Datei ausblenden oder entfernen
 
 ### Export & Cache
 
 In den **Einstellungen** findest du:
 
-- unter **Kalenderdateien** den Export als JSON oder CSV (die aktuell geladenen Termine)
-- unter **Lokale Daten** das Löschen von Stundenplan und Log (die Anmeldung bleibt gespeichert) oder von allen lokalen Daten (auch Anmeldung und Einstellungen)
+- unter **Kalenderdateien** den Export als JSON oder CSV (alle angezeigten Termine)
+- unter **Lokale Daten** das Löschen von Stundenplan und Log (Anmeldung und importierte Kalender bleiben gespeichert) oder von allen lokalen Daten
 
 ## Datenschutz
 

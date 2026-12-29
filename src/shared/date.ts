@@ -48,6 +48,11 @@ export function formatWeek(week: { date: Date }[], now: Date): { long: string; s
   }
 }
 
+/** "Januar 2027" */
+export function formatMonth(date: Date): string {
+  return date.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
+}
+
 /** "Mo., 28.12." */
 export function formatDayShort(date: Date): string {
   return date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })

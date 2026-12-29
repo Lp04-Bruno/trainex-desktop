@@ -4,7 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import iconv from 'iconv-lite'
-import type { Page } from 'playwright/test'
+import type { Locator, Page } from 'playwright/test'
 import { appWindow, expect, mainScript, test } from './testApp'
 
 function inDays(days: number): { ics: string; label: string } {
@@ -271,14 +271,18 @@ test('everything in the title bar stays clear of the window buttons, down to the
   const app = await start()
   const page = await appWindow(app)
   await expect(page.locator('.btn--danger')).toBeVisible()
-  for (const width of [1100, 901, 900, 760, 759, 100]) {
+  for (const width of [1100, 1041, 1040, 760, 759, 100]) {
     await app.evaluate(
       ({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 500),
       width
     )
     const expected = Math.max(width, 640)
     await expect.poll(() => page.evaluate('innerWidth')).toBe(expected)
-    expect(await page.evaluate(TITLE_BAR_FAULTS), `${expected} pixels wide`).toEqual([])
+    for (const period of ['Monat', 'Woche']) {
+      await page.getByRole('radio', { name: period }).click()
+      const faults = await page.evaluate(TITLE_BAR_FAULTS)
+      expect(faults, `${expected} pixels wide, ${period}`).toEqual([])
+    }
   }
 })
 
@@ -379,6 +383,60 @@ test('day and week stand side by side, with every name in full down to the small
   await page.locator('.week__day').nth(1).click()
   await expect(agenda).toContainText('Wirtschaftsenglisch')
   await expect(page.locator('.week')).toBeHidden()
+})
+
+test('the month leads to its days and tells free ones from those that are not loaded', async ({
+  start,
+  testEnv
+}) => {
+  const year = new Date().getFullYear() + 1
+  const lesson = (day: string, hour: string, title: string): string[] => [
+    'BEGIN:VEVENT',
+    `SUMMARY:${title} - SEM 1.12`,
+    `DTSTART:${year}${day}T${hour}0000`,
+    `DTEND:${year}${day}T${hour}4500`,
+    'END:VEVENT'
+  ]
+  const names = ['Recht', 'Automatisierungstechnik II', 'Statistik', 'Sport']
+  const cache = path.join(testEnv.TRAINEX_TEST_PROFILE, 'cache', 'latest.ics')
+  fs.mkdirSync(path.dirname(cache), { recursive: true })
+  const lines = [
+    'BEGIN:VCALENDAR',
+    ...names.flatMap((name, i) => lesson('0315', `1${i}`, name)),
+    ...lesson('0318', '10', 'Mathematik'),
+    'END:VCALENDAR'
+  ]
+  fs.writeFileSync(cache, lines.join('\r\n'))
+
+  const app = await start()
+  const page = await appWindow(app)
+  const day = (date: string): Locator => page.getByRole('button', { name: ` ${date} ${year}` })
+  await page.getByRole('radio', { name: 'Monat' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(`März ${year}`)
+  // The number of a subject survives, however short its name gets
+  await expect(day('15. März').locator('.month__lesson')).toHaveCount(3)
+  await expect(day('15. März')).toContainText('+1')
+  await expect(day('15. März').getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(day('17. März')).toHaveAccessibleName(/frei$/)
+  await expect(day('19. März')).toHaveAccessibleName(/nicht geladen$/)
+
+  // Next to it, the month stays
+  await day('18. März').click()
+  await expect(page.locator('.agenda')).toContainText('Mathematik')
+  await page.getByRole('button', { name: 'Nächster Monat' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(`April ${year}`)
+  await page.getByRole('button', { name: 'Vorheriger Monat' }).click()
+  await expect(page.locator('.agenda')).toContainText('Automatisierungstechnik II')
+
+  // In place of it, where there is only room for one
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(640, 500))
+  await expect(page.locator('.agenda')).toBeHidden()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('main')).toContainText('Dieser Monat ist nicht geladen')
+  await page.keyboard.press('ArrowLeft')
+  await day('18. März').click()
+  await expect(page.locator('.agenda')).toContainText('Mathematik')
+  await expect(page.locator('.month')).toBeHidden()
 })
 
 /** Lists lessons whose text does not fit and lessons that cover each other. */

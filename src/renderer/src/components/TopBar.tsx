@@ -1,15 +1,22 @@
 import { useState, type ReactElement } from 'react'
-import { formatWeek } from '../../../shared/date'
+import { dateFromDayKey, formatMonth, formatWeek } from '../../../shared/date'
+import { monthKeyOf } from '../lib/month'
 import { weekOf } from '../lib/week'
-import type { DayBucket } from '../lib/schedule'
 import { useNow } from '../stores/clock'
-import { goRelativeDay, goRelativeWeek, goToday, useSchedule } from '../stores/schedule'
+import {
+  goRelativeDay,
+  goRelativeMonth,
+  goRelativeWeek,
+  goToday,
+  useSchedule
+} from '../stores/schedule'
 import {
   openPlanner,
   openSettings,
   showPeriod,
   useIsWide,
   useNeedsSetup,
+  usePeriodInTitle,
   useView
 } from '../stores/view'
 import { Icon } from './Icon'
@@ -56,20 +63,22 @@ export function TopBar(): ReactElement {
 
 const PERIODS = [
   { value: 'day', label: 'Tag' },
-  { value: 'week', label: 'Woche' }
+  { value: 'week', label: 'Woche' },
+  { value: 'month', label: 'Monat' }
 ] as const
 
+const ARROWS = {
+  day: { go: goRelativeDay, back: 'Vorheriger Tag', forward: 'Nächster Tag' },
+  week: { go: goRelativeWeek, back: 'Vorherige Woche', forward: 'Nächste Woche' },
+  month: { go: goRelativeMonth, back: 'Vorheriger Monat', forward: 'Nächster Monat' }
+}
+
 function Navigation(): ReactElement {
-  const days = useSchedule((s) => s.days)
   const dayKey = useSchedule((s) => s.selectedDayKey)
   const isWide = useIsWide()
-  const byWeek = useView((s) => s.period === 'week') || isWide
+  const { go, back, forward } = ARROWS[usePeriodInTitle()]
   if (!dayKey) return <h1 className="topbar__title">TraiNex Desktop</h1>
 
-  const go = byWeek ? goRelativeWeek : goRelativeDay
-  const [back, forward] = byWeek
-    ? ['Vorherige Woche', 'Nächste Woche']
-    : ['Vorheriger Tag', 'Nächster Tag']
   return (
     <>
       <div className="pager">
@@ -83,7 +92,7 @@ function Navigation(): ReactElement {
           <Icon name="left" />
         </button>
         {/* In small windows it stands above the lessons */}
-        {isWide && <WeekTitle week={weekOf(days, dayKey)} />}
+        {isWide && <PeriodTitle dayKey={dayKey} />}
         <button
           className="btn btn--ghost btn--icon"
           onClick={() => go(1)}
@@ -107,17 +116,24 @@ function Navigation(): ReactElement {
 }
 
 /** Between the arrows in a place of a fixed width, so that they stay where they are. */
-function WeekTitle({ week }: { week: DayBucket[] }): ReactElement {
-  const title = formatWeek(week, new Date(useNow()))
-  const monday = week[0].key
+function PeriodTitle({ dayKey }: { dayKey: string }): ReactElement {
+  const days = useSchedule((s) => s.days)
+  const now = new Date(useNow())
+  const isMonth = usePeriodInTitle() === 'month'
+  const week = weekOf(days, dayKey)
+  const month = formatMonth(dateFromDayKey(dayKey))
+  const title = isMonth ? { long: month, short: month } : formatWeek(week, now)
+  const start = isMonth ? monthKeyOf(dayKey) : week[0].key
+
   // Slides in from the side it was called from
-  const [shown, setShown] = useState({ monday, from: '' })
-  if (monday !== shown.monday) {
-    setShown({ monday, from: monday > shown.monday ? 'right' : 'left' })
+  const [shown, setShown] = useState({ start, isMonth, from: '' })
+  if (start !== shown.start) {
+    const from = start > shown.start ? 'right' : 'left'
+    setShown({ start, isMonth, from: isMonth === shown.isMonth ? from : '' })
   }
   return (
     <h1 className="pager__title">
-      <span key={monday} className={shown.from && `pager__week pager__week--${shown.from}`}>
+      <span key={start} className={shown.from && `pager__week pager__week--${shown.from}`}>
         <span className="wide-only">{title.long}</span>
         <span className="narrow-only">{title.short}</span>
       </span>
@@ -126,9 +142,10 @@ function WeekTitle({ week }: { week: DayBucket[] }): ReactElement {
 }
 
 function PeriodChoice(): ReactElement | null {
-  const period = useView((s) => s.period)
+  const period = usePeriodInTitle()
   const hasDay = useSchedule((s) => s.selectedDayKey !== null)
-  const isWide = useIsWide()
-  if (!hasDay || isWide) return null
-  return <Segments label="Ansicht" value={period} options={PERIODS} onChange={showPeriod} />
+  // The day is always there in wide windows
+  const options = useIsWide() ? PERIODS.slice(1) : PERIODS
+  if (!hasDay) return null
+  return <Segments label="Ansicht" value={period} options={options} onChange={showPeriod} />
 }

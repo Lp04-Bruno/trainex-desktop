@@ -4,8 +4,8 @@ import { hasSchedule, selectDay, useSchedule } from './schedule'
 import { isSignedIn, useSettings } from './settings'
 
 type View = 'planner' | 'settings'
-/** What a small window shows, a wide one shows both */
-type Period = 'day' | 'week'
+/** What a small window shows. A wide one always has the day, next to its week or month. */
+type Period = 'day' | 'week' | 'month'
 export type SettingsArea = 'account' | 'general' | 'files' | 'data'
 
 export const useView = create<{
@@ -32,11 +32,23 @@ function followWidth(onChange: () => void): () => void {
 export const isWide = (): boolean => wide.matches
 export const useIsWide = (): boolean => useSyncExternalStore(followWidth, isWide)
 
+const besideDay = (period: Period): Period => (period === 'day' ? 'week' : period)
+/** The period that the title and the arrows are about. */
+export const periodInTitle = (): Period => {
+  const { period } = useView.getState()
+  return isWide() ? besideDay(period) : period
+}
+export function usePeriodInTitle(): Period {
+  const period = useView((s) => s.period)
+  return useIsWide() ? besideDay(period) : period
+}
+
 export const showPeriod = (period: Period): void => useView.setState({ period })
 
 export function openDay(dayKey: string): void {
   selectDay(dayKey)
-  useView.setState({ period: 'day', inSetup: false })
+  // In a wide window it is already there
+  useView.setState((s) => ({ period: isWide() ? s.period : 'day', inSetup: false }))
 }
 
 export const startSetup = (): void => useView.setState({ inSetup: true })

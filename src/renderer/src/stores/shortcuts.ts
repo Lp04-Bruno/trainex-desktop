@@ -1,12 +1,13 @@
-import { goRelativeDay, goRelativeWeek, goToday } from './schedule'
-import { isWide, needsSetup, useView } from './view'
+import { goRelativeDay, goRelativeMonth, goRelativeWeek, goToday } from './schedule'
+import { isWide, needsSetup, periodInTitle, useView } from './view'
 
 export const REFRESH_BUTTON = 'refresh'
 
 function browse(delta: number): void {
-  const onlyWeek = useView.getState().period === 'week' && !isWide()
-  if (onlyWeek) goRelativeWeek(delta)
-  else goRelativeDay(delta)
+  const period = periodInTitle()
+  if (isWide() || period === 'day') goRelativeDay(delta)
+  else if (period === 'week') goRelativeWeek(delta)
+  else goRelativeMonth(delta)
 }
 
 const ACTIONS: Record<string, () => void> = {
