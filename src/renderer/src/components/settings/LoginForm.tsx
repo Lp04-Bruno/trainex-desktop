@@ -61,7 +61,7 @@ export function LoginForm(): ReactElement {
           onChange={(e) => useSettings.setState({ autoRefreshEnabled: e.target.checked })}
           disabled={!savePassword && !passwordSaved}
         />
-        Automatisch aktualisieren (alle 2 Stunden, 06–20 Uhr)
+        Automatisch aktualisieren (beim Start und von 6 bis 20 Uhr alle 2 Stunden)
       </label>
 
       {autoRefreshEnabled && lastAutoUpdateAt && (

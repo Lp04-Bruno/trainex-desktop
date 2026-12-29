@@ -18,6 +18,7 @@ const api: TrainexApi = {
   setAnimations: (enabled) => ipcRenderer.invoke('animations:set', enabled),
   syncTrainexIcs: (login) => ipcRenderer.invoke('sync-trainex-ics', login),
   syncTrainexIcsSaved: (date) => ipcRenderer.invoke('sync-trainex-ics-saved', date),
+  onRefreshing: (callback) => listen<boolean>('refreshing', callback),
   onSyncStatus: (callback) =>
     listen<{ text: string }>('sync-status', (payload) => callback(payload.text)),
   onSyncResult: (callback) => listen<SyncResultEvent>('sync-result', callback),

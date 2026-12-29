@@ -8,6 +8,10 @@ export type ServerMode = {
   needsVisit: boolean
   /** Every password is refused, as after a change on the TraiNex side */
   passwordChanged: boolean
+  /** What the export delivers */
+  calendar: string
+  /** The export answers once this is done */
+  delay: Promise<void>
 }
 
 export type TrainexServer = {
@@ -31,7 +35,13 @@ const loginPage = `<html><body>
 
 /** A stand-in for TraiNex: form login, session cookie and calendar export. */
 export async function startTrainexServer(calendar: string): Promise<TrainexServer> {
-  const mode: ServerMode = { maintenance: false, needsVisit: false, passwordChanged: false }
+  const mode: ServerMode = {
+    maintenance: false,
+    needsVisit: false,
+    passwordChanged: false,
+    calendar,
+    delay: Promise.resolve()
+  }
   const requests: string[] = []
   let session = 0
   let visited = false
@@ -86,7 +96,8 @@ export async function startTrainexServer(calendar: string): Promise<TrainexServe
         url.searchParams.get('ujahr') === String(now.getFullYear()) &&
         url.searchParams.get('ics') === '1'
       if (!thisMonth || (mode.needsVisit && !visited)) return html('<p>Keine Daten</p>')
-      res.writeHead(200, { 'Content-Type': 'text/calendar;charset=utf-8' }).end(calendar)
+      await mode.delay
+      res.writeHead(200, { 'Content-Type': 'text/calendar;charset=utf-8' }).end(mode.calendar)
       return
     }
     html('<h1>Startseite</h1>')

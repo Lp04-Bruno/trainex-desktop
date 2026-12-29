@@ -7,6 +7,7 @@ import { showToast } from './toast'
 const RELOAD_COOLDOWN_MS = 5 * 60 * 1000
 
 type SyncState = {
+  /** A sync is running, started here or by itself */
   busy: boolean
   /** What a running sync is doing */
   progress: string

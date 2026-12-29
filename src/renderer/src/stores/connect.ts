@@ -9,6 +9,7 @@ import { showToast } from './toast'
 /** Follows the main process and the clock, and is done when everything stored is loaded. */
 export async function connect(): Promise<void> {
   window.api.onSyncProblem((problem) => useSync.setState({ problem }))
+  window.api.onRefreshing((busy) => useSync.setState({ busy }))
   window.api.onSyncStatus((progress) => useSync.setState({ progress }))
   window.api.onSyncResult((result) => {
     if (!result.ok || result.source !== 'auto') return

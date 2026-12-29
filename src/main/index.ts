@@ -65,7 +65,7 @@ const REJECTED: SyncProblem = {
 // Counts up when all data is deleted, so that a sync still running does not bring it back
 let dataGeneration = 0
 let autoRefreshTimer: NodeJS.Timeout | null = null
-let autoRefreshRunning = false
+let syncsRunning = 0
 let nextAutoRefreshAtMs = 0
 // Kept here as well as sent, since it can come up before the window listens
 let syncProblem: SyncProblem | null = null
@@ -98,7 +98,8 @@ function resolveWindowIconPath(): string | undefined {
   return undefined
 }
 
-function startOrStopAutoRefresh(): void {
+/** The first check follows at once, at the start of the app also at night. */
+function startOrStopAutoRefresh(atStart = false): void {
   if (autoRefreshTimer) {
     clearInterval(autoRefreshTimer)
     autoRefreshTimer = null
@@ -107,32 +108,38 @@ function startOrStopAutoRefresh(): void {
   if (!settings.autoRefreshEnabled) return
   if (!settings.encryptedPasswordBase64) return
 
-  autoRefreshTimer = setInterval(() => void runAutoRefreshTick(), 60 * 1000)
-  void runAutoRefreshTick()
+  autoRefreshTimer = setInterval(() => void refreshIfDue(), 60 * 1000)
+  void refreshIfDue(atStart)
 }
 
-async function runAutoRefreshTick(): Promise<void> {
-  if (autoRefreshRunning) return
+async function refreshIfDue(atAnyTime = false): Promise<void> {
+  if (syncsRunning > 0 || Date.now() < nextAutoRefreshAtMs) return
   if (!settings.autoRefreshEnabled) return
   if (!settings.encryptedPasswordBase64 || settings.loginRejected) return
 
   const now = new Date()
-  if (!inBerlinAutoWindow(now)) return
-  if (Date.now() < nextAutoRefreshAtMs) return
+  if (!atAnyTime && !inBerlinAutoWindow(now)) return
 
   const username = settings.username
   if (!username) return
 
   const { year, month, day } = berlinNowParts(now)
-  autoRefreshRunning = true
+  mainWindow?.webContents.send('refreshing', true)
   try {
     const password = await decryptStoredPassword(settings.encryptedPasswordBase64).catch(() => null)
     if (password === null) return
 
     await runSyncWithCredentials({ username, password, year, month, day }, 'auto')
   } finally {
-    autoRefreshRunning = false
+    mainWindow?.webContents.send('refreshing', false)
   }
+}
+
+/** When the saved schedule was loaded, in ms since 1970. */
+function scheduleSavedAt(): number {
+  const savedAt = fs.statSync(getLastIcsCachePath(), { throwIfNoEntry: false })?.mtimeMs ?? 0
+  // The clock may have been set back since
+  return Math.min(savedAt, Date.now())
 }
 
 function setSyncProblem(problem: SyncProblem | null): void {
@@ -148,6 +155,15 @@ function setLoginRejected(rejected: boolean): void {
 }
 
 async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Promise<SyncOutcome> {
+  syncsRunning++
+  try {
+    return await syncAndStore(args, source)
+  } finally {
+    syncsRunning--
+  }
+}
+
+async function syncAndStore(args: SyncLogin, source: SyncSource): Promise<SyncOutcome> {
   const generation = dataGeneration
   const { log } = createSyncLogger(app.getPath('userData'))
   log('sync:start', { month: args.month, year: args.year, day: args.day, source })
@@ -269,7 +285,12 @@ function createWindow(): void {
   mainWindow = window
   // Should the page fail, an empty window is still better than an app that cannot be seen
   const fallback = setTimeout(() => showWindow(window), 5000)
-  window.once('show', () => clearTimeout(fallback))
+  window.once('show', () => {
+    clearTimeout(fallback)
+    // Only now, so that it does not slow down the start and the page sees it
+    nextAutoRefreshAtMs = nextRefreshAt(scheduleSavedAt(), null)
+    startOrStopAutoRefresh(true)
+  })
   // The second one instead of the first when Windows shuts down
   window.on('close', () => rememberPlace(window))
   window.on('session-end', () => rememberPlace(window))
@@ -321,7 +342,6 @@ app.whenReady().then(() => {
   if (settings.loginRejected) setSyncProblem(REJECTED)
   // Up to 0.1.4 every sync left this copy behind
   if (!settings.troubleshooting) fs.rmSync(getDebugCopyPath(), { force: true })
-  startOrStopAutoRefresh()
   createWindow()
 
   app.on('activate', () => {

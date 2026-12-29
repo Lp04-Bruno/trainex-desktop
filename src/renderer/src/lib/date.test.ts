@@ -7,6 +7,7 @@ import {
   formatDuration,
   formatSavedAt,
   formatWeek,
+  keepDayKey,
   pickDayKey
 } from './date'
 
@@ -65,4 +66,13 @@ it.each([
     new Date(2027, 0, 13)
   )
   expect(week.long).toBe(expected)
+})
+
+it.each([
+  ['the day the user has opened', '2027-02-04', '2027-02-04'],
+  ['today, even if its last lesson is gone', '2027-02-02', '2027-02-02'],
+  ['no day the app only fell back to', '2027-01-29', '2027-02-03']
+])('keeps %s when a new schedule arrives', (_, shown, expected) => {
+  const dayKeys = { before: ['2027-01-28', '2027-01-29'], after: ['2027-02-03', '2027-02-04'] }
+  expect(keepDayKey(shown, dayKeys, '2027-02-02')).toBe(expected)
 })

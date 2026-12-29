@@ -79,6 +79,19 @@ export function pickDayKey(dayKeys: string[], todayKey: string): string | null {
   return sorted.find((key) => key >= todayKey) ?? sorted.at(-1) ?? null
 }
 
+/**
+ * The day to show once a schedule is replaced: the one the user has chosen, or today. A day the app
+ * had picked itself makes room, since an old schedule may have ended before today.
+ */
+export function keepDayKey(
+  shown: string,
+  dayKeys: { before: string[]; after: string[] },
+  todayKey: string
+): string {
+  const picked = shown !== todayKey && shown === pickDayKey(dayKeys.before, todayKey)
+  return (picked && pickDayKey(dayKeys.after, todayKey)) || shown
+}
+
 /** When the shown schedule was saved, such as "heute, 14:05" or "Sa., 19.12., 18:05". */
 export function formatSavedAt(savedAtMs: number, now: Date): string {
   const saved = new Date(savedAtMs)

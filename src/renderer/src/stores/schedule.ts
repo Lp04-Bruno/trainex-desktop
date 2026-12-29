@@ -1,5 +1,12 @@
 import { create } from 'zustand'
-import { addDays, dateFromDayKey, dayKeyFromDate, formatStamp, pickDayKey } from '../lib/date'
+import {
+  addDays,
+  dateFromDayKey,
+  dayKeyFromDate,
+  formatStamp,
+  keepDayKey,
+  pickDayKey
+} from '../lib/date'
 import { eventsToCsv } from '../lib/exportEvents'
 import { parseIcsToEvents, type TrainexEvent } from '../lib/ics/parseIcs'
 import { toLessons } from '../lib/lessons'
@@ -80,17 +87,18 @@ export function showCalendar(icsText: string, source: Source, savedAt = Date.now
   const days = groupByDay(toLessons(events))
   // A refresh of the same schedule keeps the day the user is looking at
   const keepDay = source === 'sync' || source === 'reload' || source === 'auto'
-  const dayKey = pickDayKey(
-    days.map((day) => day.key),
-    dayKeyFromDate(new Date())
-  )
+  const todayKey = dayKeyFromDate(new Date())
+  const after = days.map((day) => day.key)
   useSchedule.setState((s) => ({
     events,
     days,
     colors: rememberColors(days),
     source,
     savedAt,
-    selectedDayKey: keepDay && s.selectedDayKey ? s.selectedDayKey : dayKey
+    selectedDayKey:
+      keepDay && s.selectedDayKey
+        ? keepDayKey(s.selectedDayKey, { before: s.days.map((day) => day.key), after }, todayKey)
+        : pickDayKey(after, todayKey)
   }))
 }
 

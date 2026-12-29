@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import type { Page } from 'playwright/test'
+import type { ElectronApplication, Page } from 'playwright/test'
 import { appWindow, expect, test } from './testApp'
 import { LOGIN, startTrainexServer, type TrainexServer } from './trainexServer'
 
@@ -55,6 +55,62 @@ test('loads the schedule from TraiNex and starts logged out the next time', asyn
   for (const secret of [LOGIN.username, 'Geheim', 'falsch']) expect(log).not.toContain(secret)
 })
 
+/** Logs in, saves that and switches the automatic refresh on. */
+async function saveLogin(
+  start: (env: Record<string, string>) => Promise<ElectronApplication>,
+  env: Record<string, string>
+): Promise<void> {
+  const app = await start(env)
+  const page = await appWindow(app)
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await load(page, LOGIN.password)
+  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
+  await page.getByLabel(/verschlüsselt speichern/).check()
+  await page.getByLabel(/Automatisch aktualisieren/).check()
+  await page.getByRole('button', { name: 'Einstellungen speichern' }).click()
+  await expect(page.getByRole('alert')).toContainText('Einstellungen gespeichert')
+  await app.close()
+}
+
+/** As if the schedule had been loaded a little more than two hours ago. */
+function makeOld(dir: string): void {
+  const then = new Date(Date.now() - 121 * 60_000)
+  fs.utimesSync(path.join(dir, 'profile', 'cache', 'latest.ics'), then, then)
+}
+
+test('refreshes only an old schedule at the start, and leaves the chosen day alone', async ({
+  start,
+  dir
+}) => {
+  const env = { TRAINEX_BASE_URL: server.url }
+  await saveLogin(start, env)
+
+  const before = server.requests.length
+  let app = await start(env)
+  await (await appWindow(app)).waitForTimeout(1500) // long enough for a request that must not happen
+  expect(server.requests.length).toBe(before)
+  await app.close()
+
+  makeOld(dir)
+  server.mode.calendar = calendar.replace('Raum 204', 'Raum 305')
+  let answer = (): void => {}
+  server.mode.delay = new Promise((resolve) => (answer = resolve))
+  app = await start(env)
+  const page = await appWindow(app)
+  // The old schedule can be used while the new one is on its way
+  await expect(page.getByRole('button', { name: 'Lädt…' })).toBeVisible()
+  await expect(page.locator('.agenda')).toContainText('Raum 204')
+  await page.keyboard.press('ArrowLeft')
+  const day = page.getByRole('heading', { level: 2 })
+  const chosen = await day.innerText()
+
+  answer()
+  await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
+  await expect(day).toHaveText(chosen)
+  await page.keyboard.press('t')
+  await expect(page.locator('.agenda')).toContainText('Raum 305')
+})
+
 test('names maintenance and falls back to the page with the calendar link', async ({
   start,
   dir
@@ -101,27 +157,17 @@ test('deletes everything personal on request, and keeps no second copy before', 
 })
 
 test('says when the automatic refresh fails and does not repeat a refused password', async ({
-  start
+  start,
+  dir
 }) => {
-  const noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).toISOString()
-  const env = { TRAINEX_BASE_URL: server.url, TRAINEX_TEST_NOW: noon }
-
-  // Save the login and switch the automatic refresh on
-  let app = await start(env)
-  let page = await appWindow(app)
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await load(page, LOGIN.password)
-  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
-  await page.getByLabel(/verschlüsselt speichern/).check()
-  await page.getByLabel(/Automatisch aktualisieren/).check()
-  await page.getByRole('button', { name: 'Einstellungen speichern' }).click()
-  await expect(page.getByRole('alert')).toContainText('Einstellungen gespeichert')
-  await app.close()
+  const env = { TRAINEX_BASE_URL: server.url }
+  await saveLogin(start, env)
+  makeOld(dir)
 
   // TraiNex is down when the app starts: the old schedule stays, the button for it says why
   server.mode.maintenance = true
-  app = await start(env)
-  page = await appWindow(app)
+  let app = await start(env)
+  let page = await appWindow(app)
   const age = page.locator('.btn--danger')
   await expect(age).toContainText('Stand')
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
@@ -129,7 +175,7 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await age.click()
   const reason = page.getByRole('dialog')
   await expect(reason).toContainText('Wartung')
-  await expect(reason).toContainText('Stand von heute')
+  await expect(reason).toContainText(/Stand von (heute|gestern)/)
 
   server.mode.maintenance = false
   await reason.getByRole('button', { name: 'Jetzt versuchen' }).click()
@@ -139,6 +185,7 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
 
   // The password was changed: asked once, then never again, not even after a restart
   server.mode.passwordChanged = true
+  makeOld(dir)
   app = await start(env)
   await expect((await appWindow(app)).locator('.notice')).toContainText('Login fehlgeschlagen')
   await app.close()

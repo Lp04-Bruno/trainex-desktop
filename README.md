@@ -14,7 +14,7 @@ Version: 0.1.4 (siehe [CHANGELOG.md](CHANGELOG.md)).
 
 Tasten im Plan: **←** und **→** blättern, **T** springt zu heute, **R** lädt neu.
 
-Der Knopf **Stand** oben rechts zeigt, wie alt der Stundenplan ist, und lädt ihn neu. Ist er rot, nennt ein Klick den Grund.
+Der Knopf **Stand** oben rechts zeigt, wie alt der Stundenplan ist, und lädt ihn neu. Ist er rot, nennt ein Klick den Grund. Mit eingeschalteter automatischer Aktualisierung lädt die App beim Start von selbst neu, wenn der Plan älter als zwei Stunden ist.
 
 ### Wenn du schon eine ICS-Datei hast
 

@@ -53,6 +53,8 @@ export type TrainexApi = {
   setAnimations: (enabled: boolean) => Promise<void>
   syncTrainexIcs: (login: SyncLogin) => Promise<SyncOutcome>
   syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
+  /** An automatic refresh begins or ends. */
+  onRefreshing: (callback: (running: boolean) => void) => () => void
   onSyncStatus: (callback: (text: string) => void) => () => void
   onSyncResult: (callback: (result: SyncResultEvent) => void) => () => void
   getSyncProblem: () => Promise<SyncProblem | null>
