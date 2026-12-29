@@ -11,7 +11,7 @@ asarUnpack:
 
 win:
   executableName: TraiNexDesktop
-  signAndEditExecutable: false
+  signExecutable: false
   icon: resources/phwt_logo.ico
 nsis:
   artifactName: TraiNex-Desktop-${version}-Setup.${ext}
