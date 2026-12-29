@@ -4,10 +4,10 @@ import { formatAge } from '../../../shared/date'
 import { focusPage } from '../lib/focus'
 import { useNow } from '../stores/clock'
 import { useSchedule } from '../stores/schedule'
-import { hasSavedPassword, useSettings } from '../stores/settings'
+import { isSignedIn, useSettings } from '../stores/settings'
 import { REFRESH_BUTTON } from '../stores/shortcuts'
 import { reload, useSync } from '../stores/sync'
-import { openSettings } from '../stores/view'
+import { openAccount } from '../stores/view'
 import { Icon } from './Icon'
 import { ProblemText } from './ProblemText'
 
@@ -21,7 +21,7 @@ export function RefreshButton(): ReactElement | null {
   const problem = useSync((s) => s.problem)
   const busy = useSync((s) => s.busy)
   const savedAt = useSchedule((s) => s.savedAt)
-  const canReload = useSettings(hasSavedPassword)
+  const canReload = useSettings(isSignedIn)
   const now = new Date(useNow())
 
   const loaded = savedAt !== null
@@ -84,8 +84,8 @@ export function RefreshButton(): ReactElement | null {
               <ProblemText />
             ) : (
               <>
-                <b>Zum Neuladen fehlt die Anmeldung.</b> Speichere deine Login-Daten in den
-                Einstellungen, dann lädt dieser Knopf den Stundenplan neu.
+                <b>Zum Neuladen fehlt die Anmeldung.</b> Wähle beim Anmelden „Angemeldet bleiben“,
+                dann lädt dieser Knopf den Stundenplan neu.
               </>
             )}
           </div>
@@ -94,7 +94,7 @@ export function RefreshButton(): ReactElement | null {
             onClick={() => {
               setOpen(false)
               toLogin.current = needsLogin
-              if (needsLogin) openSettings()
+              if (needsLogin) openAccount()
               else void reload()
             }}
           >

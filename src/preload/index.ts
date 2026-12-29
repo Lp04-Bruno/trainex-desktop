@@ -28,7 +28,8 @@ const api: TrainexApi = {
   onSyncProblem: (callback) => listen<SyncProblem | null>('sync-problem', callback),
   showLog: () => ipcRenderer.invoke('show-log'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
-  setSettings: (input) => ipcRenderer.invoke('settings:set', input),
+  signOut: () => ipcRenderer.invoke('sign-out'),
+  setAutoRefresh: (enabled) => ipcRenderer.invoke('auto-refresh:set', enabled),
   exportFile: (file) => ipcRenderer.invoke('export-file', file)
 }
 

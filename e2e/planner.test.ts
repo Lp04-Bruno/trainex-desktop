@@ -119,6 +119,7 @@ test('the chosen look applies at once and after a restart, with the built-in fon
   let app = await start()
   let page = await appWindow(app)
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByRole('tab', { name: 'Allgemein' }).click()
   await page.getByRole('radio', { name: 'Hell' }).click()
   await expect.poll(() => background(page)).toBe(white)
   await page.getByRole('radio', { name: 'Dunkel' }).click()
@@ -127,11 +128,13 @@ test('the chosen look applies at once and after a restart, with the built-in fon
 
   // Windows without animations changes nothing, only the switch does
   await page.emulateMedia({ colorScheme: null, reducedMotion: 'reduce' })
+  await page.getByRole('tab', { name: 'Lokale Daten' }).click()
   await page.getByRole('button', { name: 'Log anzeigen' }).click()
   const slides = (): Promise<string> =>
     page.evaluate(`getComputedStyle(document.querySelector('.toast')).transitionDuration`)
   expect(await slides()).toBe('0.2s, 0.2s')
-  await page.getByLabel('Animationen').uncheck()
+  await page.getByRole('tab', { name: 'Allgemein' }).click()
+  await page.getByRole('switch', { name: 'Animationen' }).uncheck()
   expect(await slides()).toBe('0s')
   await app.close()
 
@@ -139,7 +142,8 @@ test('the chosen look applies at once and after a restart, with the built-in fon
   page = await appWindow(app)
   await expect.poll(() => background(page)).toBe(navy)
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await expect(page.getByLabel('Animationen')).not.toBeChecked()
+  await page.getByRole('tab', { name: 'Allgemein' }).click()
+  await expect(page.getByRole('switch', { name: 'Animationen' })).not.toBeChecked()
 })
 
 test('everything works without a mouse, and shortcuts stay out of the way of typing', async ({
@@ -189,15 +193,15 @@ test('everything works without a mouse, and shortcuts stay out of the way of typ
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einstellungen')
   await expect(page.getByRole('main')).toBeFocused()
+  await keyboard.press('Tab') // the areas
   await keyboard.press('Tab')
   await keyboard.type('tr')
   await keyboard.press('ArrowLeft')
   await keyboard.type('r')
-  await expect(page.getByLabel('TraiNex-Login')).toHaveValue('trr')
-  await keyboard.press('Control+a')
-  await keyboard.press('Delete')
+  await expect(page.getByLabel('Benutzername')).toHaveValue('trr')
 
-  // The button is gone afterwards, the keyboard goes on in the planner
+  // What was typed does not hold anyone back. The button is gone afterwards, the keyboard goes on
+  // in the planner.
   await page.getByRole('button', { name: 'Zum Plan' }).press('Enter')
   await expect(day).toContainText(today.label)
   await expect(page.getByRole('main')).toBeFocused()

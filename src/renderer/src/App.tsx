@@ -3,7 +3,7 @@ import { Planner } from './components/planner/Planner'
 import { SettingsPage } from './components/settings/SettingsPage'
 import { Toast } from './components/Toast'
 import { TopBar } from './components/TopBar'
-import { focusPage } from './lib/focus'
+import { keepFocus } from './lib/focus'
 import { useSchedule } from './stores/schedule'
 import { useSettings } from './stores/settings'
 import { useView } from './stores/view'
@@ -31,9 +31,7 @@ function App(): ReactElement {
 function useKeepFocus(): void {
   const { view, period } = useView()
   const dayKey = useSchedule((s) => s.selectedDayKey)
-  useEffect(() => {
-    if (document.activeElement === document.body) focusPage()
-  }, [view, period, dayKey])
+  useEffect(keepFocus, [view, period, dayKey])
 }
 
 export default App

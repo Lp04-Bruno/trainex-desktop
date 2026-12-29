@@ -16,7 +16,6 @@ export async function connect(): Promise<void> {
     if (!result.ok || result.source !== 'auto') return
     try {
       showCalendar(result.icsText, 'auto', result.changed)
-      useSync.setState({ lastAutoUpdateAt: new Date() })
     } catch (e) {
       console.error(e)
       showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
@@ -36,7 +35,6 @@ export async function connect(): Promise<void> {
     if (dayKeyFromDate(now) === day) return
     day = dayKeyFromDate(now)
     setSyncDate(today())
-    showToast('info', 'Datum wurde auf heute aktualisiert.')
   }, 60_000)
 
   await Promise.all([

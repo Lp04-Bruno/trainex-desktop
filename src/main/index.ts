@@ -15,18 +15,12 @@ import { createHash } from 'crypto'
 import { syncTrainexIcs } from './trainexSync'
 import { createSyncLogger } from './syncLogger'
 import { decodeIcsText } from './icsEncoding'
-import {
-  exportFileSchema,
-  settingsInputSchema,
-  syncDateSchema,
-  syncLoginSchema,
-  themeSchema
-} from './ipcInput'
+import { exportFileSchema, signInSchema, syncDateSchema, themeSchema } from './ipcInput'
 import type {
   ExportOutcome,
   SavedSchedule,
-  SettingsOutcome,
   SettingsView,
+  SignIn,
   SyncLogin,
   SyncOutcome,
   SyncProblem,
@@ -45,12 +39,8 @@ import {
   loadSettings,
   saveSettings,
   toPublicSettings,
-  canUseEncryption,
-  encryptAndStorePassword,
+  encryptPassword,
   decryptStoredPassword,
-  clearSavedPassword,
-  setAutoRefreshEnabled,
-  setUsername,
   deleteSettings,
   emptySettings,
   type AppSettings
@@ -84,15 +74,10 @@ let syncsRunning = 0
 let nextAutoRefreshAtMs = 0
 // Kept here as well as sent, since it can come up before the window listens
 let syncProblem: SyncProblem | null = null
-let lastVerifiedCredentialsHash: string | null = null
 // Referenced here, or a click on it would do nothing once it is garbage collected
 let notice: Notification | null = null
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex')
-
-function credentialsHash(username: string, password: string): string {
-  return sha256(`${username}\n${password}`)
-}
 
 function resolveWindowIconPath(): string | undefined {
   const iconFile = process.platform === 'win32' ? 'phwt_logo.ico' : 'phwt_logo.png'
@@ -178,16 +163,43 @@ function setLoginRejected(rejected: boolean): void {
   saveSettings(settings)
 }
 
-async function runSyncWithCredentials(args: SyncLogin, source: SyncSource): Promise<SyncOutcome> {
+/** encryptedPassword: kept for the next times if the login works */
+async function runSyncWithCredentials(
+  args: SyncLogin,
+  source: SyncSource,
+  encryptedPassword?: string
+): Promise<SyncOutcome> {
   syncsRunning++
   try {
-    return await syncAndStore(args, source)
+    return await syncAndStore(args, source, encryptedPassword)
   } finally {
     syncsRunning--
   }
 }
 
-async function syncAndStore(args: SyncLogin, source: SyncSource): Promise<SyncOutcome> {
+/** What was just accepted by TraiNex. Without a password only the name, to fill it in next time. */
+function rememberLogin(username: string, encryptedPassword?: string): void {
+  const hadPassword = Boolean(settings.encryptedPasswordBase64)
+  if (encryptedPassword) {
+    settings = {
+      ...settings,
+      username,
+      encryptedPasswordBase64: encryptedPassword,
+      loginRejected: false,
+      // Part of staying logged in, but a new password does not switch it on again
+      autoRefreshEnabled: hadPassword ? settings.autoRefreshEnabled : true
+    }
+  } else if (!hadPassword) {
+    settings = { ...settings, username }
+  }
+  saveSettings(settings)
+}
+
+async function syncAndStore(
+  args: SyncLogin,
+  source: SyncSource,
+  encryptedPassword?: string
+): Promise<SyncOutcome> {
   const generation = dataGeneration
   const { log } = createSyncLogger(app.getPath('userData'))
   log('sync:start', { month: args.month, year: args.year, day: args.day, source })
@@ -232,10 +244,12 @@ async function syncAndStore(args: SyncLogin, source: SyncSource): Promise<SyncOu
     return res
   }
 
-  if (source !== 'manual') setLoginRejected(false)
+  if (source === 'manual') rememberLogin(args.username, encryptedPassword)
+  else setLoginRejected(false)
   // A login typed in by hand does not repair a saved one that was refused
   if (!settings.loginRejected) setSyncProblem(null)
   nextAutoRefreshAtMs = nextRefreshAt(Date.now(), null)
+  if (encryptedPassword) startOrStopAutoRefresh()
 
   const decoded = res.icsText
 
@@ -252,15 +266,6 @@ async function syncAndStore(args: SyncLogin, source: SyncSource): Promise<SyncOu
   sendStatus(source === 'auto' ? 'Stundenplan automatisch aktualisiert.' : 'Sync abgeschlossen.')
   sendResult({ ok: true, source, icsText: decoded, changed })
   announce(news)
-
-  if (source === 'manual') {
-    lastVerifiedCredentialsHash = credentialsHash(args.username, args.password)
-    // Filled in at the next start. A saved login stays as it is until the user saves another one.
-    if (!settings.encryptedPasswordBase64 && settings.username !== args.username) {
-      settings = setUsername(settings, args.username)
-      saveSettings(settings)
-    }
-  }
 
   return { ok: true, icsText: decoded, changed }
 }
@@ -466,7 +471,6 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
   settings = emptySettings()
   nativeTheme.themeSource = 'system'
   startOrStopAutoRefresh()
-  lastVerifiedCredentialsHash = null
   nextAutoRefreshAtMs = 0
   setSyncProblem(null)
   deleteSettings()
@@ -519,11 +523,20 @@ handle(
   }
 )
 
-handle<SyncLogin, SyncOutcome>(
+handle<SignIn, SyncOutcome>(
   'sync-trainex-ics',
-  syncLoginSchema,
-  (login) => runSyncWithCredentials(login, 'manual'),
-  { ok: false, error: 'Bitte Login, Passwort und Datum prüfen.' }
+  signInSchema,
+  async ({ stay, ...login }) => {
+    if (!stay) return runSyncWithCredentials(login, 'manual')
+    let encrypted: string
+    try {
+      encrypted = await encryptPassword(login.password)
+    } catch {
+      return { ok: false, error: 'Das Passwort lässt sich auf diesem PC nicht verschlüsseln.' }
+    }
+    return runSyncWithCredentials(login, 'manual', encrypted)
+  },
+  { ok: false, error: 'Bitte Benutzername und Passwort prüfen.' }
 )
 
 handle(
@@ -557,57 +570,27 @@ handle('show-log', noInput, async (): Promise<boolean> => {
 
 handle('settings:get', noInput, (): Promise<SettingsView> => toPublicSettings(settings))
 
-handle(
-  'settings:set',
-  settingsInputSchema,
-  async (args): Promise<SettingsOutcome> => {
-    const previous = settings
-    let next = setUsername(previous, args.username)
+handle('sign-out', noInput, async (): Promise<void> => {
+  settings = {
+    ...settings,
+    encryptedPasswordBase64: undefined,
+    loginRejected: false,
+    autoRefreshEnabled: false
+  }
+  saveSettings(settings)
+  startOrStopAutoRefresh()
+  // It was about the login that is gone now
+  setSyncProblem(null)
+})
 
-    const usernameChanged = previous.username !== args.username
-    if (usernameChanged) {
-      next = clearSavedPassword(next)
-      next = setAutoRefreshEnabled(next, false)
-    }
-
-    if (args.savePassword) {
-      if (!(await canUseEncryption())) {
-        return { ok: false, error: 'Verschlüsselung ist auf diesem System nicht verfügbar.' }
-      }
-
-      if (args.password) {
-        const providedHash = credentialsHash(args.username, args.password)
-        if (!lastVerifiedCredentialsHash || lastVerifiedCredentialsHash !== providedHash) {
-          return {
-            ok: false,
-            error:
-              'Bitte zuerst einmal erfolgreich synchronisieren, bevor du die Login-Daten speicherst.'
-          }
-        }
-
-        next = {
-          ...next,
-          encryptedPasswordBase64: await encryptAndStorePassword(args.password),
-          loginRejected: false
-        }
-      } else if (!next.encryptedPasswordBase64) {
-        return { ok: false, error: 'Bitte ein Passwort eingeben, um es zu speichern.' }
-      }
-
-      next = setAutoRefreshEnabled(next, args.autoRefreshEnabled)
-    } else {
-      next = clearSavedPassword(next)
-      next = setAutoRefreshEnabled(next, false)
-    }
-
-    settings = next
-    saveSettings(settings)
-    if (!settings.loginRejected && syncProblem?.reason === 'login') setSyncProblem(null)
-    startOrStopAutoRefresh()
-    return { ok: true, settings: await toPublicSettings(settings) }
-  },
-  { ok: false, error: 'Bitte die Eingaben prüfen.' }
-)
+handle('auto-refresh:set', z.boolean(), async (enabled): Promise<void> => {
+  settings = {
+    ...settings,
+    autoRefreshEnabled: enabled && Boolean(settings.encryptedPasswordBase64)
+  }
+  saveSettings(settings)
+  startOrStopAutoRefresh()
+})
 
 function getCacheDir(): string {
   return join(app.getPath('userData'), 'cache')

@@ -90,19 +90,7 @@ export async function toPublicSettings(settings: AppSettings): Promise<SettingsV
   }
 }
 
-export function setUsername(settings: AppSettings, username: string): AppSettings {
-  return { ...settings, username }
-}
-
-export function setAutoRefreshEnabled(settings: AppSettings, enabled: boolean): AppSettings {
-  return { ...settings, autoRefreshEnabled: enabled }
-}
-
-export function clearSavedPassword(settings: AppSettings): AppSettings {
-  return { ...settings, encryptedPasswordBase64: undefined, loginRejected: false }
-}
-
-export async function encryptAndStorePassword(password: string): Promise<string> {
+export async function encryptPassword(password: string): Promise<string> {
   const buf = await safeStorage.encryptStringAsync(password)
   return buf.toString('base64')
 }

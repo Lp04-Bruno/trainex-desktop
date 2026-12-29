@@ -12,8 +12,8 @@ It does not run a separate app server and it does not upload your schedule to a 
 
 - You enter your TraiNex credentials yourself.
 - The password is **not stored by default**.
-- If you enable **“encrypted credential storage”** in Settings, the app can store your username and password locally in an encrypted form using the operating system’s protection.
-- You can disable this at any time.
+- If you choose **“Angemeldet bleiben”** when logging in, the app stores your username and your password on this PC once TraiNex has accepted them. The password is encrypted with the operating system’s protection.
+- **“Abmelden”** in Settings deletes the stored password at any time.
 
 ## Data stored on disk
 
@@ -29,7 +29,7 @@ Depending on how you use the app, it may store:
 
 ## Auto refresh
 
-If enabled, the app can refresh your schedule automatically while it is running (every 2 hours between 06:00 and 20:00 German time).
+While you stay logged in, the app refreshes your schedule automatically: at the start if it is older than 2 hours, and while it is running every 2 hours between 06:00 and 20:00 German time. This can be switched off in Settings.
 
 ## Data sharing
 

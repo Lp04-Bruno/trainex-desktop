@@ -5,6 +5,8 @@ import type { TrainexEvent } from './trainexEvent'
 
 export type SyncDate = { day: number; month: number; year: number }
 export type SyncLogin = SyncDate & { username: string; password: string }
+/** stay: keep the password for later if TraiNex accepts it */
+export type SignIn = SyncLogin & { stay: boolean }
 export type SyncSource = 'manual' | 'saved' | 'auto'
 
 /** network: no connection, unavailable: TraiNex is down or slow, login: password rejected */
@@ -31,13 +33,6 @@ export type SettingsView = {
   animations: boolean
   notifyChanges: boolean
 }
-export type SettingsInput = {
-  username: string
-  savePassword: boolean
-  password?: string
-  autoRefreshEnabled: boolean
-}
-export type SettingsOutcome = { ok: true; settings: SettingsView } | Failure
 
 export type ExportFile = { format: 'json' | 'csv'; suggestedName: string; content: string }
 export type ExportOutcome = { ok: true; path: string } | { ok: false; canceled: true }
@@ -57,7 +52,7 @@ export type TrainexApi = {
   setAnimations: (enabled: boolean) => Promise<void>
   /** Whether Windows tells about changes of the next days. */
   setNotifyChanges: (enabled: boolean) => Promise<void>
-  syncTrainexIcs: (login: SyncLogin) => Promise<SyncOutcome>
+  syncTrainexIcs: (login: SignIn) => Promise<SyncOutcome>
   syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
   /** The user has clicked a message about changes, dayKey is the first changed day. */
   onOpenDay: (callback: (dayKey: string) => void) => () => void
@@ -70,6 +65,9 @@ export type TrainexApi = {
   /** Shows the sync log in the file manager. False if there is none yet. */
   showLog: () => Promise<boolean>
   getSettings: () => Promise<SettingsView>
-  setSettings: (input: SettingsInput) => Promise<SettingsOutcome>
+  /** Forgets the saved password, the schedule stays. */
+  signOut: () => Promise<void>
+  /** Only while a password is saved. */
+  setAutoRefresh: (enabled: boolean) => Promise<void>
   exportFile: (file: ExportFile) => Promise<ExportOutcome>
 }

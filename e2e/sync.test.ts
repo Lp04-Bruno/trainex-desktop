@@ -25,9 +25,9 @@ test.beforeEach(async () => {
 test.afterEach(() => server.close())
 
 async function load(page: Page, password: string): Promise<void> {
-  await page.getByLabel('TraiNex-Login').fill(LOGIN.username)
+  await page.getByLabel('Benutzername').fill(LOGIN.username)
   await page.getByLabel('Passwort', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Stundenplan laden' }).click()
+  await page.getByRole('button', { name: 'Anmelden' }).click()
 }
 
 test('loads the schedule from TraiNex and starts logged out the next time', async ({
@@ -55,7 +55,7 @@ test('loads the schedule from TraiNex and starts logged out the next time', asyn
   for (const secret of [LOGIN.username, 'Geheim', 'falsch']) expect(log).not.toContain(secret)
 })
 
-/** Logs in, saves that and switches the automatic refresh on. */
+/** Logs in to stay, which also switches the automatic refresh on. */
 async function saveLogin(
   start: (env: Record<string, string>) => Promise<ElectronApplication>,
   env: Record<string, string>
@@ -63,12 +63,9 @@ async function saveLogin(
   const app = await start(env)
   const page = await appWindow(app)
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByLabel(/Angemeldet bleiben/).check()
   await load(page, LOGIN.password)
-  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
-  await page.getByLabel(/verschlüsselt speichern/).check()
-  await page.getByLabel(/Automatisch aktualisieren/).check()
-  await page.getByRole('button', { name: 'Einstellungen speichern' }).click()
-  await expect(page.getByRole('alert')).toContainText('Einstellungen gespeichert')
+  await expect(page.getByText(`Angemeldet als ${LOGIN.username}`)).toBeVisible()
   await app.close()
 }
 
@@ -200,10 +197,13 @@ test('deletes everything personal on request, and keeps no second copy before', 
   expect(filesWith(dir, 'Raum 204')).toEqual(['latest.ics'])
   expect(filesWith(dir, LOGIN.username)).toEqual(['settings.json'])
 
-  await page.getByLabel(/Fehlersuche/).check()
+  await page.getByRole('tab', { name: 'Lokale Daten' }).click()
+  await page.getByRole('switch', { name: 'Fehlersuche' }).check()
+  await page.getByRole('tab', { name: 'Konto' }).click()
   await load(page, LOGIN.password)
   await expect.poll(() => filesWith(dir, 'Raum 204')).toEqual(['last-sync.ics', 'latest.ics'])
 
+  await page.getByRole('tab', { name: 'Lokale Daten' }).click()
   await page.getByRole('button', { name: 'Alle lokalen Daten löschen' }).click()
   await expect(page.locator('.planner')).toContainText('Lade deinen Stundenplan')
   expect(filesWith(dir, 'Raum 204')).toEqual([])
@@ -252,6 +252,55 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await expect(page.locator('.notice')).toContainText('Zur Anmeldung')
   await page.waitForTimeout(1500) // long enough for an attempt that must not happen
   expect(attempts()).toBe(before)
+
+  // Only a password that works takes its place
+  await page.getByRole('button', { name: 'Zur Anmeldung' }).click()
+  const change = async (password: string): Promise<void> => {
+    await page.getByLabel('Neues Passwort').fill(password)
+    await page.getByRole('button', { name: 'Prüfen und speichern' }).click()
+  }
+  await change('auch falsch')
+  await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
+  await expect(page.getByRole('main')).toContainText('abgelehnt')
+  server.mode.passwordChanged = false
+  await change(LOGIN.password)
+  await expect(page.getByRole('main')).toContainText('Verschlüsselt auf diesem PC')
+  await page.getByRole('button', { name: 'Zum Plan' }).click()
+  await expect(page.locator('.notice')).toBeHidden()
+})
+
+test('stays logged in only on request, and forgets the password on logging out', async ({
+  start,
+  dir
+}) => {
+  const saved = (): { encryptedPasswordBase64?: string; autoRefreshEnabled: boolean } =>
+    JSON.parse(fs.readFileSync(path.join(dir, 'profile', 'settings.json'), 'utf-8'))
+
+  const page = await appWindow(await start({ TRAINEX_BASE_URL: server.url }))
+  await page.getByRole('button', { name: 'Bei TraiNex anmelden' }).click()
+  await load(page, LOGIN.password)
+  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
+  expect(saved().encryptedPasswordBase64).toBeUndefined()
+
+  // A refused password is not kept either
+  await page.getByLabel(/Angemeldet bleiben/).check()
+  await load(page, 'falsch')
+  await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
+  expect(saved().encryptedPasswordBase64).toBeUndefined()
+
+  await load(page, LOGIN.password)
+  await expect(page.getByText('Angemeldet als')).toBeVisible()
+  expect(saved()).toMatchObject({
+    encryptedPasswordBase64: expect.any(String),
+    autoRefreshEnabled: true
+  })
+
+  await page.getByRole('button', { name: 'Abmelden' }).click()
+  await expect(page.getByLabel('Benutzername')).toHaveValue(LOGIN.username)
+  expect(saved().encryptedPasswordBase64).toBeUndefined()
+  expect(saved().autoRefreshEnabled).toBe(false)
+  await page.getByRole('button', { name: 'Zum Plan' }).click()
+  await expect(page.locator('.agenda')).toContainText('Raum 204')
 })
 
 /** Names of the files in the profile that contain the text, however Chromium stored it. */

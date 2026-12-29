@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { importFile, useSchedule } from '../../stores/schedule'
-import { openSettings } from '../../stores/view'
+import { openAccount } from '../../stores/view'
 
 export function NoSchedule(): ReactElement {
   const loaded = useSchedule((s) => s.source !== null)
@@ -9,7 +9,7 @@ export function NoSchedule(): ReactElement {
   return (
     <div className="empty">
       <div>Lade deinen Stundenplan, um Termine zu sehen.</div>
-      <button className="btn" onClick={openSettings}>
+      <button className="btn" onClick={openAccount}>
         Bei TraiNex anmelden
       </button>
       <button className="btn btn--ghost" onClick={importFile}>

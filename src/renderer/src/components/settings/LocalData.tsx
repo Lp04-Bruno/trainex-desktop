@@ -2,35 +2,46 @@ import type { ReactElement } from 'react'
 import { deleteSchedule } from '../../stores/schedule'
 import { deleteAllData, setTroubleshooting, showLog, useSettings } from '../../stores/settings'
 import { useSync } from '../../stores/sync'
+import { Row, SwitchRow } from './Row'
 
 export function LocalData(): ReactElement {
   const troubleshooting = useSettings((s) => s.troubleshooting)
   const busy = useSync((s) => s.busy)
   return (
     <>
-      <div className="settings__row">
+      <Row title="Log" hint="Hilft bei Problemen mit dem Laden, ohne Passwort und Termine">
         <button className="btn btn--ghost" onClick={showLog}>
           Log anzeigen
         </button>
-        <button className="btn btn--ghost" onClick={deleteSchedule} disabled={busy}>
-          Stundenplan und Log löschen
+      </Row>
+      <SwitchRow
+        title="Fehlersuche"
+        hint="Legt den geladenen Kalender zusätzlich neben dem Log ab"
+        checked={troubleshooting}
+        onChange={setTroubleshooting}
+      />
+      <Row title="Stundenplan und Log" hint="Die Anmeldung bleibt gespeichert">
+        <button
+          className="btn btn--ghost"
+          aria-label="Stundenplan und Log löschen"
+          onClick={deleteSchedule}
+          disabled={busy}
+        >
+          Löschen
         </button>
-        <button className="btn btn--ghost" onClick={deleteAllData}>
-          Alle lokalen Daten löschen
+      </Row>
+      <Row
+        title="Alle lokalen Daten"
+        hint="Auch die Anmeldung und alle Einstellungen. Exportierte Dateien bleiben erhalten."
+      >
+        <button
+          className="btn btn--ghost"
+          aria-label="Alle lokalen Daten löschen"
+          onClick={deleteAllData}
+        >
+          Löschen
         </button>
-      </div>
-      <div className="settings__hint">
-        „Alle lokalen Daten löschen“ entfernt auch die gespeicherte Anmeldung und alle
-        Einstellungen. Exportierte Dateien bleiben erhalten.
-      </div>
-      <label className="settings__checkbox">
-        <input
-          type="checkbox"
-          checked={troubleshooting}
-          onChange={(e) => void setTroubleshooting(e.target.checked)}
-        />
-        Fehlersuche: den geladenen Kalender zusätzlich neben dem Log ablegen
-      </label>
+      </Row>
     </>
   )
 }

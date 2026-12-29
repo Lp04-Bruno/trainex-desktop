@@ -7,9 +7,9 @@ Version: 0.1.4 (siehe [CHANGELOG.md](CHANGELOG.md)).
 ## So benutzt du die App
 
 1. App starten
-2. Auf **Bei TraiNex anmelden** klicken (später: oben rechts **Einstellungen**)
-3. TraiNex‑Login + Passwort eingeben
-4. **Stundenplan laden** klicken
+2. Auf **Bei TraiNex anmelden** klicken (später: oben rechts **Einstellungen**, Bereich **Konto**)
+3. Benutzername und Passwort von TraiNex eingeben, auf Wunsch **Angemeldet bleiben** ankreuzen
+4. **Anmelden** klicken, die App lädt den Stundenplan
 5. **Zum Plan** wechseln: links steht der Tag, rechts seine Woche. Ein Klick auf einen Tag oder Termin öffnet ihn links, oben blätterst du durch die Wochen
 
 Tasten im Plan: **←** und **→** blättern, **T** springt zu heute, **R** lädt neu.
@@ -26,16 +26,15 @@ Du kannst auch eine Datei importieren:
 
 ### Export & Cache
 
-In **Einstellungen** findest du:
+In den **Einstellungen** findest du:
 
-- **Export JSON** / **Export CSV** (exportiert die aktuell geladenen Termine)
-- **Stundenplan und Log löschen** (die Anmeldung bleibt gespeichert)
-- **Alle lokalen Daten löschen** (auch Anmeldung und Einstellungen)
+- unter **Kalenderdateien** den Export als JSON oder CSV (die aktuell geladenen Termine)
+- unter **Lokale Daten** das Löschen von Stundenplan und Log (die Anmeldung bleibt gespeichert) oder von allen lokalen Daten (auch Anmeldung und Einstellungen)
 
 ## Datenschutz
 
 - Die App nutzt dein TraiNex‑Konto nur zum Laden des Stundenplans.
-- Das Passwort wird standardmäßig nicht gespeichert. Wenn du es in den **Einstellungen** aktivierst, speichert die App deine Login-Daten lokal; das Passwort wird dabei über das Betriebssystem verschlüsselt.
+- Das Passwort wird standardmäßig nicht gespeichert. Mit **Angemeldet bleiben** speichert die App deine Login-Daten lokal; das Passwort wird dabei über das Betriebssystem verschlüsselt. **Abmelden** löscht es wieder.
 - Es gibt keinen Server der App – alles läuft lokal.
 
 Details: [PRIVACY.md](PRIVACY.md)

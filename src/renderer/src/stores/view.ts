@@ -1,16 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { selectDay } from './schedule'
-import { isDirty, useSettings } from './settings'
-import { showToast } from './toast'
 
 type View = 'planner' | 'settings'
 /** What a small window shows, a wide one shows both */
 type Period = 'day' | 'week'
+export type SettingsArea = 'account' | 'general' | 'files' | 'data'
 
-export const useView = create<{ view: View; period: Period }>(() => ({
+export const useView = create<{ view: View; period: Period; area: SettingsArea }>(() => ({
   view: 'planner',
-  period: 'day'
+  period: 'day',
+  area: 'account'
 }))
 
 const wide = window.matchMedia('(min-width: 760px)')
@@ -32,11 +32,11 @@ export function openDay(dayKey: string): void {
 }
 
 export const openSettings = (): void => useView.setState({ view: 'settings' })
+export const showArea = (area: SettingsArea): void => useView.setState({ area })
 
-export function openPlanner(): void {
-  if (isDirty(useSettings.getState())) {
-    showToast('info', 'Bitte erst speichern oder Änderungen verwerfen.')
-    return
-  }
-  useView.setState({ view: 'planner' })
+export function openAccount(): void {
+  showArea('account')
+  openSettings()
 }
+
+export const openPlanner = (): void => useView.setState({ view: 'planner' })

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { useSync } from '../../stores/sync'
-import { openSettings } from '../../stores/view'
+import { openAccount } from '../../stores/view'
 import { ProblemText } from '../ProblemText'
 
 /** Only a refused login gets a band of its own, since it never goes away by waiting. */
@@ -13,7 +13,7 @@ export function LoginNotice(): ReactElement | null {
       <div>
         <ProblemText />
       </div>
-      <button className="btn" onClick={openSettings}>
+      <button className="btn" onClick={openAccount}>
         Zur Anmeldung
       </button>
     </div>
