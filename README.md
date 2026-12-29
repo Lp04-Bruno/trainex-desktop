@@ -7,10 +7,9 @@ Version: 0.1.4 (siehe [CHANGELOG.md](CHANGELOG.md)).
 ## So benutzt du die App
 
 1. App starten
-2. Auf **Bei TraiNex anmelden** klicken (später: oben rechts **Einstellungen**, Bereich **Konto**)
-3. Benutzername und Passwort von TraiNex eingeben, auf Wunsch **Angemeldet bleiben** ankreuzen
-4. **Anmelden** klicken, die App lädt den Stundenplan
-5. **Zum Plan** wechseln: links steht der Tag, rechts seine Woche. Ein Klick auf einen Tag oder Termin öffnet ihn links, oben blätterst du durch die Wochen
+2. Benutzername und Passwort von TraiNex eingeben und auf **Anmelden** klicken, die App lädt den Stundenplan
+3. Auf Wunsch **Angemeldet bleiben** und **Über Änderungen informieren** einschalten (später: oben rechts **Einstellungen**)
+4. Auf **Zum Stundenplan** klicken: links steht der Tag, rechts seine Woche. Ein Klick auf einen Tag oder Termin öffnet ihn links, oben blätterst du durch die Wochen
 
 Tasten im Plan: **←** und **→** blättern, **T** springt zu heute, **R** lädt neu.
 
@@ -22,7 +21,7 @@ Nach jedem Laden vergleicht die App den neuen Plan mit dem alten. Geänderte Rä
 
 Du kannst auch eine Datei importieren:
 
-- Auf der leeren Startseite oder in den **Einstellungen** auf **ICS importieren** klicken und deine `.ics` auswählen
+- Beim ersten Start auf **Nur eine Kalenderdatei öffnen** klicken, später in den **Einstellungen** unter **Kalenderdateien** auf **ICS importieren**, und deine `.ics` auswählen
 
 ### Export & Cache
 

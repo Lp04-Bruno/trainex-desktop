@@ -39,6 +39,12 @@ export async function signOut(): Promise<void> {
   showToast('success', 'Abgemeldet. Der Stundenplan bleibt gespeichert.')
 }
 
+/** Right after a login that worked, without typing the password again. */
+export async function setStaySignedIn(stay: boolean): Promise<void> {
+  await window.api.setStaySignedIn(stay)
+  await loadSettings()
+}
+
 export async function setAutoRefresh(autoRefreshEnabled: boolean): Promise<void> {
   useSettings.setState({ autoRefreshEnabled })
   await window.api.setAutoRefresh(autoRefreshEnabled)

@@ -74,6 +74,9 @@ let syncsRunning = 0
 let nextAutoRefreshAtMs = 0
 // Kept here as well as sent, since it can come up before the window listens
 let syncProblem: SyncProblem | null = null
+// What TraiNex accepted last, with the password encrypted. Only in memory, in case the user decides
+// to stay logged in afterwards.
+let acceptedLogin: { username: string; encryptedPassword: string } | null = null
 // Referenced here, or a click on it would do nothing once it is garbage collected
 let notice: Notification | null = null
 
@@ -193,6 +196,19 @@ function rememberLogin(username: string, encryptedPassword?: string): void {
     settings = { ...settings, username }
   }
   saveSettings(settings)
+}
+
+function forgetPassword(): void {
+  settings = {
+    ...settings,
+    encryptedPasswordBase64: undefined,
+    loginRejected: false,
+    autoRefreshEnabled: false
+  }
+  saveSettings(settings)
+  startOrStopAutoRefresh()
+  // It was about the login that is gone now
+  setSyncProblem(null)
 }
 
 async function syncAndStore(
@@ -469,6 +485,7 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
 
   dataGeneration++
   settings = emptySettings()
+  acceptedLogin = null
   nativeTheme.themeSource = 'system'
   startOrStopAutoRefresh()
   nextAutoRefreshAtMs = 0
@@ -527,14 +544,14 @@ handle<SignIn, SyncOutcome>(
   'sync-trainex-ics',
   signInSchema,
   async ({ stay, ...login }) => {
-    if (!stay) return runSyncWithCredentials(login, 'manual')
-    let encrypted: string
-    try {
-      encrypted = await encryptPassword(login.password)
-    } catch {
+    const { username, password } = login
+    const encryptedPassword = await encryptPassword(password).catch(() => undefined)
+    if (stay && !encryptedPassword) {
       return { ok: false, error: 'Das Passwort lässt sich auf diesem PC nicht verschlüsseln.' }
     }
-    return runSyncWithCredentials(login, 'manual', encrypted)
+    const res = await runSyncWithCredentials(login, 'manual', stay ? encryptedPassword : undefined)
+    if (res.ok && encryptedPassword) acceptedLogin = { username, encryptedPassword }
+    return res
   },
   { ok: false, error: 'Bitte Benutzername und Passwort prüfen.' }
 )
@@ -571,16 +588,15 @@ handle('show-log', noInput, async (): Promise<boolean> => {
 handle('settings:get', noInput, (): Promise<SettingsView> => toPublicSettings(settings))
 
 handle('sign-out', noInput, async (): Promise<void> => {
-  settings = {
-    ...settings,
-    encryptedPasswordBase64: undefined,
-    loginRejected: false,
-    autoRefreshEnabled: false
-  }
-  saveSettings(settings)
+  acceptedLogin = null
+  forgetPassword()
+})
+
+handle('stay-signed-in:set', z.boolean(), async (stay): Promise<void> => {
+  if (!stay) return forgetPassword()
+  if (!acceptedLogin) return
+  rememberLogin(acceptedLogin.username, acceptedLogin.encryptedPassword)
   startOrStopAutoRefresh()
-  // It was about the login that is gone now
-  setSyncProblem(null)
 })
 
 handle('auto-refresh:set', z.boolean(), async (enabled): Promise<void> => {

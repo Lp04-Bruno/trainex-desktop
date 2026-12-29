@@ -1,5 +1,5 @@
 import { goRelativeDay, goRelativeWeek, goToday } from './schedule'
-import { isWide, useView } from './view'
+import { isWide, needsSetup, useView } from './view'
 
 export const REFRESH_BUTTON = 'refresh'
 
@@ -21,7 +21,7 @@ const ACTIONS: Record<string, () => void> = {
 export function followKeys(): void {
   document.addEventListener('keydown', (event) => {
     const action = ACTIONS[event.key.toLowerCase()]
-    if (!action || useView.getState().view !== 'planner') return
+    if (!action || useView.getState().view !== 'planner' || needsSetup()) return
     // A choice moves with the arrow keys as well and has then taken the key already
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return
     if ((event.target as Element).closest('input, [role="dialog"]')) return

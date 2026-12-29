@@ -51,7 +51,7 @@ test('a small window browses the days and opens again as it was, with the saved 
     ({ BrowserWindow }, p) => BrowserWindow.getAllWindows()[0].setBounds(p),
     place
   )
-  await page.getByRole('button', { name: 'ICS importieren' }).click()
+  await page.getByRole('button', { name: 'Nur eine Kalenderdatei öffnen' }).click()
   const agenda = page.locator('.agenda')
   const title = page.getByRole('heading', { level: 1 })
   await expect(title).toContainText(today.label)
@@ -212,7 +212,7 @@ test('invalid requests and dropped files do not get through', async ({ start, di
   fs.writeFileSync(file, '<h1>Fremde Seite</h1>')
   const electronApp = await start()
   const page = await appWindow(electronApp)
-  await expect(page.locator('.planner')).toBeVisible()
+  await expect(page.getByRole('main')).toBeVisible()
 
   // Requests with invalid input never reach the save dialog
   await electronApp.evaluate(({ dialog }) => {
@@ -230,10 +230,10 @@ test('invalid requests and dropped files do not get through', async ({ start, di
     const { webContents } = BrowserWindow.getAllWindows()[0]
     return {
       url: webContents.getURL(),
-      planner: await webContents.executeJavaScript(`Boolean(document.querySelector('.planner'))`)
+      main: await webContents.executeJavaScript(`Boolean(document.querySelector('main'))`)
     }
   })
-  expect(shown).toEqual({ url: expect.stringContaining('/out/renderer/index.html'), planner: true })
+  expect(shown).toEqual({ url: expect.stringContaining('/out/renderer/index.html'), main: true })
 })
 
 test('everything in the title bar stays clear of the window buttons, down to the smallest window', async ({

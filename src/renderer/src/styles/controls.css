@@ -30,6 +30,17 @@
   background: var(--surface);
 }
 
+.btn--link,
+.btn--link:hover {
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+}
+
+.btn--link:hover {
+  text-decoration: underline;
+}
+
 .btn--icon {
   padding: 6px 8px;
 }

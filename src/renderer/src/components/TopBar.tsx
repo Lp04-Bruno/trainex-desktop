@@ -3,7 +3,14 @@ import { formatWeek } from '../../../shared/date'
 import { weekOf } from '../lib/week'
 import { useNow } from '../stores/clock'
 import { goRelativeDay, goRelativeWeek, goToday, useSchedule } from '../stores/schedule'
-import { openPlanner, openSettings, showPeriod, useIsWide, useView } from '../stores/view'
+import {
+  openPlanner,
+  openSettings,
+  showPeriod,
+  useIsWide,
+  useNeedsSetup,
+  useView
+} from '../stores/view'
 import { Icon } from './Icon'
 import { RefreshButton } from './RefreshButton'
 import { Segments } from './Segments'
@@ -11,6 +18,7 @@ import { Segments } from './Segments'
 /** Stands in the title bar of the window, next to the window buttons that Windows draws. */
 export function TopBar(): ReactElement {
   const inSettings = useView((s) => s.view === 'settings')
+  const needsSetup = useNeedsSetup()
 
   return (
     <header className="topbar">
@@ -18,17 +26,19 @@ export function TopBar(): ReactElement {
         <>
           <button className="btn btn--ghost" onClick={openPlanner}>
             <Icon name="left" />
-            Zum Plan
+            {needsSetup ? 'Zurück' : 'Zum Plan'}
           </button>
           <h1 className="topbar__title">Einstellungen</h1>
         </>
+      ) : needsSetup ? (
+        <h1 className="topbar__title">TraiNex Desktop</h1>
       ) : (
         <Navigation />
       )}
 
       <div className="topbar__end">
-        {!inSettings && <PeriodChoice />}
-        <RefreshButton />
+        {!inSettings && !needsSetup && <PeriodChoice />}
+        {!needsSetup && <RefreshButton />}
         <button
           className="btn btn--ghost btn--icon"
           onClick={inSettings ? openPlanner : openSettings}

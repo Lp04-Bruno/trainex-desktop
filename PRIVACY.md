@@ -11,8 +11,8 @@ It does not run a separate app server and it does not upload your schedule to a 
 ## Credentials (TraiNex login)
 
 - You enter your TraiNex credentials yourself.
-- The password is **not stored by default**.
-- If you choose **“Angemeldet bleiben”** when logging in, the app stores your username and your password on this PC once TraiNex has accepted them. The password is encrypted with the operating system’s protection.
+- The password is **not stored by default**. After a login the app only keeps it encrypted in memory until it is closed, so that you can still choose to stay logged in.
+- If you choose **“Angemeldet bleiben”**, the app stores your username and your password on this PC once TraiNex has accepted them. The password is encrypted with the operating system’s protection.
 - **“Abmelden”** in Settings deletes the stored password at any time.
 
 ## Data stored on disk

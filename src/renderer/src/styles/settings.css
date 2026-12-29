@@ -126,9 +126,70 @@ label.setting:not(.setting--off) {
   max-width: 360px;
 }
 
+.form__login {
+  display: grid;
+  gap: var(--gap);
+  width: 100%;
+}
+
 .checkbox {
   display: flex;
   gap: 10px;
+}
+
+/* The first steps, see Setup.tsx */
+.setup {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  padding: 24px 20px;
+  overflow: auto;
+}
+
+.setup__page {
+  display: grid;
+  gap: 0;
+  justify-items: start;
+  width: 100%;
+  max-width: 600px;
+  /* In the middle, but never out of reach at the top */
+  margin: auto;
+}
+
+.setup h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.setup h3,
+.setup .setting__text > :first-child {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.setup__login {
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.setup .form {
+  padding: 12px 0 0;
+}
+
+.setup .form__login {
+  grid-template-columns: 1fr 1fr;
+}
+
+.setup .setting {
+  width: 100%;
+  padding: 14px 0;
+}
+
+.setup__page > .btn {
+  margin-top: 10px;
 }
 
 .buttons {

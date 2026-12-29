@@ -205,7 +205,7 @@ test('deletes everything personal on request, and keeps no second copy before', 
 
   await page.getByRole('tab', { name: 'Lokale Daten' }).click()
   await page.getByRole('button', { name: 'Alle lokalen Daten löschen' }).click()
-  await expect(page.locator('.planner')).toContainText('Lade deinen Stundenplan')
+  await expect(page.getByRole('main')).toContainText('Stundenplan einrichten')
   expect(filesWith(dir, 'Raum 204')).toEqual([])
   expect(filesWith(dir, LOGIN.username)).toEqual([])
   expect(filesWith(dir, 'sync:')).toEqual([])
@@ -269,6 +269,40 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await expect(page.locator('.notice')).toBeHidden()
 })
 
+test('a new profile gets from the login to today, and only once', async ({ start, dir }) => {
+  const env = { TRAINEX_BASE_URL: server.url }
+  const saved = (): object =>
+    JSON.parse(fs.readFileSync(path.join(dir, 'profile', 'settings.json'), 'utf-8'))
+  const app = await start(env)
+  let page = await appWindow(app)
+  const stay = page.getByRole('switch', { name: 'Angemeldet bleiben' })
+  await expect(stay).toBeDisabled()
+
+  await load(page, 'falsch')
+  await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
+  await expect(stay).toBeDisabled()
+
+  // Staying logged in is asked afterwards, without typing the password again
+  await load(page, LOGIN.password)
+  await expect(page.getByText(`Angemeldet als ${LOGIN.username}`)).toBeVisible()
+  expect(saved()).not.toHaveProperty('encryptedPasswordBase64')
+  await stay.check()
+  await expect(stay).toBeChecked()
+  expect(saved()).toHaveProperty('encryptedPasswordBase64')
+
+  // Keys of the planner do nothing yet
+  await page.keyboard.press('ArrowRight')
+  await page.getByRole('button', { name: 'Zum Stundenplan' }).click()
+  await expect(page.locator('.agenda')).toContainText('Heute')
+  await expect(page.locator('.agenda')).toContainText('Raum 204')
+  await app.close()
+
+  page = await appWindow(await start(env))
+  await expect(page.locator('.agenda')).toContainText('Raum 204')
+  await page.getByRole('button', { name: /^Stand/ }).click()
+  await expect(page.getByRole('alert')).toContainText('erfolgreich aktualisiert')
+})
+
 test('stays logged in only on request, and forgets the password on logging out', async ({
   start,
   dir
@@ -277,7 +311,7 @@ test('stays logged in only on request, and forgets the password on logging out',
     JSON.parse(fs.readFileSync(path.join(dir, 'profile', 'settings.json'), 'utf-8'))
 
   const page = await appWindow(await start({ TRAINEX_BASE_URL: server.url }))
-  await page.getByRole('button', { name: 'Bei TraiNex anmelden' }).click()
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await load(page, LOGIN.password)
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   expect(saved().encryptedPasswordBase64).toBeUndefined()

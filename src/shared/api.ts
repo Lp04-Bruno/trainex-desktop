@@ -65,6 +65,8 @@ export type TrainexApi = {
   /** Shows the sync log in the file manager. False if there is none yet. */
   showLog: () => Promise<boolean>
   getSettings: () => Promise<SettingsView>
+  /** Keeps the password of the last login that worked, or forgets it again. */
+  setStaySignedIn: (stay: boolean) => Promise<void>
   /** Forgets the saved password, the schedule stays. */
   signOut: () => Promise<void>
   /** Only while a password is saved. */

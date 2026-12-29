@@ -1,19 +1,18 @@
 import type { ReactElement } from 'react'
-import { importFile, useSchedule } from '../../stores/schedule'
-import { openAccount } from '../../stores/view'
+import { useSchedule } from '../../stores/schedule'
+import { reload, useSync } from '../../stores/sync'
 
 export function NoSchedule(): ReactElement {
   const loaded = useSchedule((s) => s.source !== null)
+  const busy = useSync((s) => s.busy)
   if (loaded) return <div className="empty">Der geladene Stundenplan enthält keine Termine.</div>
 
+  // Only while logged in, otherwise the first steps stand here
   return (
     <div className="empty">
-      <div>Lade deinen Stundenplan, um Termine zu sehen.</div>
-      <button className="btn" onClick={openAccount}>
-        Bei TraiNex anmelden
-      </button>
-      <button className="btn btn--ghost" onClick={importFile}>
-        ICS importieren
+      <div>Es ist kein Stundenplan gespeichert.</div>
+      <button className="btn" onClick={reload} aria-disabled={busy}>
+        {busy ? 'Lädt…' : 'Stundenplan laden'}
       </button>
     </div>
   )
