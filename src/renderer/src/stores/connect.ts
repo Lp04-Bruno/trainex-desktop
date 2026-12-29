@@ -5,42 +5,23 @@ import { loadSettings } from './settings'
 import { setSyncDate, today, useSync } from './sync'
 import { showToast } from './toast'
 
-/** Loads what is stored and follows the main process and the clock. Returns how to stop that. */
-export function connect(): () => void {
-  let stopped = false
-
-  void loadSettings()
-  void window.api.getSyncProblem().then((problem) => useSync.setState({ problem }))
-
-  // Show the saved schedule right away, without waiting for TraiNex
-  const showSaved = async (): Promise<void> => {
+/** Follows the main process and the clock, and is done when everything stored is loaded. */
+export async function connect(): Promise<void> {
+  window.api.onSyncProblem((problem) => useSync.setState({ problem }))
+  window.api.onSyncStatus((progress) => useSync.setState({ progress }))
+  window.api.onSyncResult((result) => {
+    if (!result.ok || result.source !== 'auto') return
     try {
-      const saved = await window.api.loadLastIcs()
-      if (saved && !stopped) showCalendar(saved.text, 'cache', saved.savedAt)
+      showCalendar(result.icsText, 'auto')
+      useSync.setState({ lastAutoUpdateAt: new Date() })
     } catch (e) {
       console.error(e)
-      if (!stopped) showToast('error', 'Gespeicherter Stundenplan konnte nicht gelesen werden.')
+      showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
     }
-  }
-  void showSaved()
-
-  const stops = [
-    window.api.onSyncProblem((problem) => useSync.setState({ problem })),
-    window.api.onSyncStatus((progress) => useSync.setState({ progress })),
-    window.api.onSyncResult((result) => {
-      if (!result.ok || result.source !== 'auto') return
-      try {
-        showCalendar(result.icsText, 'auto')
-        useSync.setState({ lastAutoUpdateAt: new Date() })
-      } catch (e) {
-        console.error(e)
-        showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
-      }
-    })
-  ]
+  })
 
   let day = dayKeyFromDate(new Date())
-  const timer = window.setInterval(() => {
+  window.setInterval(() => {
     const now = new Date()
     useClock.setState({ nowMs: now.getTime() })
     if (dayKeyFromDate(now) === day) return
@@ -49,9 +30,20 @@ export function connect(): () => void {
     showToast('info', 'Datum wurde auf heute aktualisiert.')
   }, 60_000)
 
-  return () => {
-    stopped = true
-    stops.forEach((stop) => stop())
-    window.clearInterval(timer)
+  await Promise.all([
+    showSaved(),
+    loadSettings(),
+    window.api.getSyncProblem().then((problem) => useSync.setState({ problem }))
+  ])
+}
+
+/** Shows the saved schedule right away, without waiting for TraiNex. */
+async function showSaved(): Promise<void> {
+  try {
+    const saved = await window.api.loadLastIcs()
+    if (saved) showCalendar(saved.text, 'cache', saved.savedAt)
+  } catch (e) {
+    console.error(e)
+    showToast('error', 'Gespeicherter Stundenplan konnte nicht gelesen werden.')
   }
 }

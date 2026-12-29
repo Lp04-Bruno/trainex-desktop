@@ -6,6 +6,7 @@ import { toLessons } from '../lib/lessons'
 import { groupByDay, type DayBucket } from '../lib/schedule'
 import { withColors, type SubjectColors } from '../lib/subjectColors'
 import { formatTermineCount } from '../lib/trainexEvent'
+import { openingDayOf, weekOf } from '../lib/week'
 import { showToast } from './toast'
 
 type Source = 'import' | 'cache' | 'sync' | 'reload' | 'auto'
@@ -37,6 +38,14 @@ export function goRelativeDay(delta: number): void {
   const { selectedDayKey } = useSchedule.getState()
   if (!selectedDayKey) return
   selectDay(dayKeyFromDate(addDays(dateFromDayKey(selectedDayKey), delta)))
+}
+
+export function goRelativeWeek(delta: number): void {
+  const { days, selectedDayKey } = useSchedule.getState()
+  if (!selectedDayKey) return
+  const sameWeekday = addDays(dateFromDayKey(selectedDayKey), 7 * delta)
+  const week = weekOf(days, dayKeyFromDate(sameWeekday))
+  selectDay(openingDayOf(week, dayKeyFromDate(new Date())))
 }
 
 export const goToday = (): void => selectDay(dayKeyFromDate(new Date()))

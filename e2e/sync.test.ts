@@ -94,7 +94,7 @@ test('deletes everything personal on request, and keeps no second copy before', 
   await expect.poll(() => filesWith(dir, 'Raum 204')).toEqual(['last-sync.ics', 'latest.ics'])
 
   await page.getByRole('button', { name: 'Alle lokalen Daten löschen' }).click()
-  await expect(page.locator('.sidebar')).toContainText('Lade deinen Stundenplan')
+  await expect(page.locator('.planner')).toContainText('Lade deinen Stundenplan')
   expect(filesWith(dir, 'Raum 204')).toEqual([])
   expect(filesWith(dir, LOGIN.username)).toEqual([])
   expect(filesWith(dir, 'sync:')).toEqual([])

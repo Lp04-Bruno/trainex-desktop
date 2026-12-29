@@ -13,11 +13,19 @@ export { expect }
 
 export const mainScript = path.join(__dirname, 'main.cjs')
 
-/** The window of the app. firstWindow() may also be the hidden one that a sync opens and closes. */
+/**
+ * The window of the app, once it is shown with everything loaded. firstWindow() may also be the
+ * hidden one that a sync opens and closes.
+ */
 export async function appWindow(app: ElectronApplication): Promise<Page> {
   const find = (): Page | undefined =>
     app.windows().find((page) => page.url().endsWith('/out/renderer/index.html'))
   await expect.poll(find).toBeTruthy()
+  await expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()))
+    )
+    .toBe(true)
   return find()!
 }
 

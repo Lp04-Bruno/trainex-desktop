@@ -46,16 +46,8 @@
   display: none;
 }
 
-.period-heading {
-  display: none;
-  margin: 0;
-  padding: 14px var(--gap-l) 0;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-/* Room for the longest day, an old schedule and all buttons next to the window buttons */
-@media (max-width: 1010px) {
+/* Room for the longest week, an old schedule and all buttons next to the window buttons */
+@media (max-width: 900px) {
   .wide-only {
     display: none;
   }
@@ -65,89 +57,48 @@
   }
 }
 
-@media (max-width: 780px) {
-  .topbar__title--period {
-    display: none;
-  }
-
-  .period-heading {
-    display: block;
-  }
-}
-
 .planner {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 270px minmax(0, 1fr);
-  min-height: 0;
-}
-
-@media (max-width: 780px) {
-  .planner {
-    grid-template-columns: 240px minmax(0, 1fr);
-  }
-}
-
-.planner--week {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.sidebar {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--line);
 }
 
-.sidebar__header {
-  padding: 14px var(--gap-l) 0;
-  font-weight: 600;
-}
-
-.day-list {
+.planner__views {
   display: grid;
-  gap: 2px;
-  padding: var(--gap-s) var(--gap) var(--gap);
-  overflow: auto;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
 }
 
-.day-item {
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  text-align: left;
-  cursor: pointer;
+/* The same width as in useIsWide */
+@media (min-width: 760px) {
+  .planner__views {
+    grid-template-columns: clamp(250px, 28%, 340px) minmax(0, 1fr);
+  }
+
+  .agenda {
+    border-right: 1px solid var(--line);
+  }
 }
 
-.day-item:hover {
-  background: var(--surface);
-}
-
-.day-item--active,
-.day-item--active:hover {
-  background: var(--fill);
-  color: var(--on-fill);
-}
-
-.day-item__row {
+.view-heading {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--gap-s);
+  padding: 14px 16px 0;
 }
 
-.day-item__label {
+.view-heading :is(h1, h2) {
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
 }
 
-.day-item__meta {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.day-item--active .day-item__meta {
-  color: inherit;
+.view-heading span {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .agenda {
@@ -163,7 +114,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  margin: 14px var(--gap-l) 0;
+  margin: 14px 16px 0;
   padding: var(--gap) 16px;
   border: 1px solid var(--danger);
   border-radius: var(--radius);
@@ -179,7 +130,7 @@
   align-content: start;
   gap: 8px;
   margin: 0;
-  padding: 14px var(--gap-l) var(--gap-l);
+  padding: 12px 16px 16px;
   overflow: auto;
   list-style: none;
 }
@@ -354,10 +305,6 @@
   --soft: var(--subject-8-soft);
 }
 
-.sidebar .empty {
-  justify-items: stretch;
-}
-
 .empty b {
   color: var(--text);
 }
@@ -366,7 +313,7 @@
   display: grid;
   gap: var(--gap);
   justify-items: start;
-  padding: 14px var(--gap-l);
+  padding: 14px 16px;
   color: var(--text-muted);
 }
 

@@ -144,20 +144,6 @@ input[type='checkbox'] {
   color: var(--text);
 }
 
-.pill {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.pill--tiny {
-  padding: 1px 8px;
-}
-
 .toast {
   position: fixed;
   top: 60px;

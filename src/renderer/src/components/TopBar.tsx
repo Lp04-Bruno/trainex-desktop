@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react'
-import { usePeriod } from '../stores/period'
-import { goRelativeDay, goToday, useSchedule } from '../stores/schedule'
-import { openPlanner, openSettings, showPeriod, useView } from '../stores/view'
+import { formatWeek } from '../lib/date'
+import { weekOf } from '../lib/week'
+import { useNow } from '../stores/clock'
+import { goRelativeDay, goRelativeWeek, goToday, useSchedule } from '../stores/schedule'
+import { openPlanner, openSettings, showPeriod, useIsWide, useView } from '../stores/view'
 import { Icon } from './Icon'
 import { RefreshButton } from './RefreshButton'
 import { Segments } from './Segments'
@@ -47,22 +49,30 @@ const PERIODS = [
 ] as const
 
 function Navigation(): ReactElement {
-  const inWeek = useView((s) => s.period === 'week')
-  const period = usePeriod()
-  if (!period) return <h1 className="topbar__title">TraiNex Desktop</h1>
+  const days = useSchedule((s) => s.days)
+  const dayKey = useSchedule((s) => s.selectedDayKey)
+  const now = new Date(useNow())
+  const isWide = useIsWide()
+  const byWeek = useView((s) => s.period === 'week') || isWide
+  if (!dayKey) return <h1 className="topbar__title">TraiNex Desktop</h1>
 
-  const [step, back, forward] = inWeek
-    ? [7, 'Vorherige Woche', 'Nächste Woche']
-    : [1, 'Vorheriger Tag', 'Nächster Tag']
+  const go = byWeek ? goRelativeWeek : goRelativeDay
+  const [back, forward] = byWeek
+    ? ['Vorherige Woche', 'Nächste Woche']
+    : ['Vorheriger Tag', 'Nächster Tag']
+  const title = formatWeek(weekOf(days, dayKey), now)
   return (
     <>
-      <h1 className="topbar__title topbar__title--period">
-        <span className="wide-only">{period.long}</span>
-        <span className="narrow-only">{period.short}</span>
-      </h1>
+      {/* In small windows it stands above the lessons */}
+      {isWide && (
+        <h1 className="topbar__title">
+          <span className="wide-only">{title.long}</span>
+          <span className="narrow-only">{title.short}</span>
+        </h1>
+      )}
       <button
         className="btn btn--ghost btn--icon"
-        onClick={() => goRelativeDay(-step)}
+        onClick={() => go(-1)}
         aria-label={back}
         title={back}
       >
@@ -70,7 +80,7 @@ function Navigation(): ReactElement {
       </button>
       <button
         className="btn btn--ghost btn--icon"
-        onClick={() => goRelativeDay(step)}
+        onClick={() => go(1)}
         aria-label={forward}
         title={forward}
       >
@@ -86,6 +96,7 @@ function Navigation(): ReactElement {
 function PeriodChoice(): ReactElement | null {
   const period = useView((s) => s.period)
   const hasDay = useSchedule((s) => s.selectedDayKey !== null)
-  if (!hasDay) return null
+  const isWide = useIsWide()
+  if (!hasDay || isWide) return null
   return <Segments label="Ansicht" value={period} options={PERIODS} onChange={showPeriod} />
 }

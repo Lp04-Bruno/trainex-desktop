@@ -18,15 +18,6 @@ export function dateFromDayKey(key: string): Date {
   return new Date(y, m - 1, d)
 }
 
-export function formatDayLabel(date: Date): string {
-  return date.toLocaleDateString('de-DE', {
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  })
-}
-
 /** "Montag, 28. Dezember", with the year if it is not the current one. */
 export function formatDayTitle(date: Date, now: Date): string {
   return date.toLocaleDateString('de-DE', {
@@ -43,7 +34,8 @@ export function formatDayAndMonth(date: Date): string {
 }
 
 /** "11. bis 15. Januar" or "28. Dezember bis 1. Januar 2027", in short "28.12. bis 01.01." */
-export function formatWeek(from: Date, to: Date, now: Date): { long: string; short: string } {
+export function formatWeek(week: { date: Date }[], now: Date): { long: string; short: string } {
+  const [from, to] = [week[0].date, week[week.length - 1].date]
   const sameMonth = from.getMonth() === to.getMonth()
   const start = sameMonth ? `${from.getDate()}.` : formatDayAndMonth(from)
   const year = to.getFullYear() === now.getFullYear() ? '' : ` ${to.getFullYear()}`

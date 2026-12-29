@@ -60,6 +60,9 @@ it.each([
   ['2027-03-29', '2027-04-02', '29. März bis 2. April'],
   ['2025-12-29', '2026-01-02', '29. Dezember bis 2. Januar 2026']
 ])('names the week from %s to %s', (from, to, expected) => {
-  const week = formatWeek(dateFromDayKey(from), dateFromDayKey(to), new Date(2027, 0, 13))
+  const week = formatWeek(
+    [from, to].map((key) => ({ date: dateFromDayKey(key) })),
+    new Date(2027, 0, 13)
+  )
   expect(week.long).toBe(expected)
 })

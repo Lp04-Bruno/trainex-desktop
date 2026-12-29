@@ -1,15 +1,14 @@
 import type { CSSProperties, ReactElement } from 'react'
-import { dayKeyFromDate, formatDayTitle, formatTime } from '../../lib/date'
+import { dayKeyFromDate, formatDayTitle, formatTime, formatWeek } from '../../lib/date'
 import type { Lesson } from '../../lib/lessons'
 import { stateOf, type DayBucket } from '../../lib/schedule'
 import { subjectKey } from '../../lib/subjectColors'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
 import { useNow } from '../../stores/clock'
 import { useSchedule } from '../../stores/schedule'
-import { openDay } from '../../stores/view'
+import { openDay, useIsWide } from '../../stores/view'
 import { FreeDays } from './FreeDays'
-import { LoginNotice } from './LoginNotice'
-import { PeriodHeading } from './PeriodHeading'
+import { ViewHeading } from './ViewHeading'
 
 /** Minutes per row of the time axis */
 const STEP = 5
@@ -19,15 +18,19 @@ const SMALLEST_HOUR = 38
 const FIRST_ROW = 3
 
 export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): ReactElement {
+  const now = new Date(useNow())
+  const isWide = useIsWide()
   const week = weekOf(days, dayKey)
+  const isFree = week.every((day) => day.lessons.length === 0)
+
   return (
     <section className="week">
-      <LoginNotice />
-      <PeriodHeading />
-      {week.some((day) => day.lessons.length > 0) ? (
-        <WeekGrid week={week} dayKey={dayKey} />
-      ) : (
+      {!isWide && <ViewHeading title={formatWeek(week, now).long} />}
+      {/* Next to it the day already says when it goes on */}
+      {isFree && !isWide ? (
         <FreeDays title="Keine Termine in dieser Woche" after={week[week.length - 1].key} />
+      ) : (
+        <WeekGrid week={week} dayKey={dayKey} />
       )}
     </section>
   )
@@ -54,10 +57,12 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
   const look = (lesson: Lesson): string =>
     lesson.cancelled ? 'cancelled' : today >= 0 ? stateOf(lesson, now.getTime()) : 'later'
 
+  // Free days only make room for others
+  const isFree = week.every((day) => day.lessons.length === 0)
   const style = {
     '--rows': rows,
     gridTemplateColumns: `40px ${week
-      .map((day) => (day.lessons.length > 0 ? 'minmax(0, 1fr)' : '54px'))
+      .map((day) => (isFree || day.lessons.length > 0 ? 'minmax(0, 1fr)' : '54px'))
       .join(' ')}`
   } as CSSProperties
 

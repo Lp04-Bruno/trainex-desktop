@@ -6,6 +6,8 @@ export default defineConfig({
   main: {},
   preload: {},
   renderer: {
+    // Off by default in electron-vite, the page would load three times as much
+    build: { minify: true },
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src')

@@ -8,6 +8,7 @@ function listen<T>(channel: string, callback: (payload: T) => void): () => void 
 }
 
 const api: TrainexApi = {
+  pageDrawn: () => ipcRenderer.invoke('page-drawn'),
   openIcsFile: () => ipcRenderer.invoke('open-ics-file'),
   loadLastIcs: () => ipcRenderer.invoke('load-last-ics'),
   clearCache: () => ipcRenderer.invoke('clear-cache'),

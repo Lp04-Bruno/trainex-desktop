@@ -17,7 +17,7 @@ function inDays(days: number): { ics: string; label: string } {
   return { ics: `${y}${m}${day}`, label }
 }
 
-test('opens on today, browses across a free day and shows the saved plan after a restart', async ({
+test('a small window browses the days and opens again as it was, with the saved plan', async ({
   start,
   dir
 }) => {
@@ -46,6 +46,11 @@ test('opens on today, browses across a free day and shows the saved plan after a
   }, file)
 
   let page = await appWindow(first)
+  const place = { x: 60, y: 40, width: 700, height: 520 }
+  await first.evaluate(
+    ({ BrowserWindow }, p) => BrowserWindow.getAllWindows()[0].setBounds(p),
+    place
+  )
   await page.getByRole('button', { name: 'ICS importieren' }).click()
   const agenda = page.locator('.agenda')
   const title = page.getByRole('heading', { level: 1 })
@@ -69,10 +74,15 @@ test('opens on today, browses across a free day and shows the saved plan after a
   await expect(title).toContainText(today.label)
 
   await first.close()
-  page = await appWindow(await start())
+  const second = await start()
+  page = await appWindow(second)
+  const bounds = await second.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].getBounds()
+  )
+  expect(bounds).toEqual(place)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
-  await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^\d\d:\d\d$/ })).toBeVisible()
 })
 
 test('a second start brings the open window back instead of opening another one', async ({
@@ -126,7 +136,7 @@ test('invalid requests and dropped files do not get through', async ({ start, di
   fs.writeFileSync(file, '<h1>Fremde Seite</h1>')
   const electronApp = await start()
   const page = await appWindow(electronApp)
-  await expect(page.locator('.agenda')).toBeVisible()
+  await expect(page.locator('.planner')).toBeVisible()
 
   // Requests with invalid input never reach the save dialog
   await electronApp.evaluate(({ dialog }) => {
@@ -144,10 +154,10 @@ test('invalid requests and dropped files do not get through', async ({ start, di
     const { webContents } = BrowserWindow.getAllWindows()[0]
     return {
       url: webContents.getURL(),
-      agenda: await webContents.executeJavaScript(`Boolean(document.querySelector('.agenda'))`)
+      planner: await webContents.executeJavaScript(`Boolean(document.querySelector('.planner'))`)
     }
   })
-  expect(shown).toEqual({ url: expect.stringContaining('/out/renderer/index.html'), agenda: true })
+  expect(shown).toEqual({ url: expect.stringContaining('/out/renderer/index.html'), planner: true })
 })
 
 test('everything in the title bar stays clear of the window buttons, down to the smallest window', async ({
@@ -173,7 +183,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
   const app = await start()
   const page = await appWindow(app)
   await expect(page.locator('.btn--danger')).toBeVisible()
-  for (const width of [1100, 1011, 1010, 781, 780, 100]) {
+  for (const width of [1100, 901, 900, 760, 759, 100]) {
     await app.evaluate(
       ({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 500),
       width
@@ -201,7 +211,7 @@ const TITLE_BAR_FAULTS = `(() => {
   return faults
 })()`
 
-test('the week shows every name in full, with parallel lessons side by side', async ({
+test('day and week stand side by side, with every name in full down to the smallest window', async ({
   start,
   testEnv
 }) => {
@@ -233,32 +243,50 @@ test('the week shows every name in full, with parallel lessons side by side', as
       ...event(2, '0815', '0900', 'Kurztest'),
       ...event(3, '0815', '0945', 'Mathematik'),
       ...event(5, '0815', '0945', 'Blockseminar'),
+      ...event(9, '0815', '0945', 'Statistik'),
       'END:VCALENDAR'
     ].join('\r\n')
   )
 
   const app = await start()
   const page = await appWindow(app)
-  await page.getByRole('radio', { name: 'Woche' }).click()
   await expect(page.locator('.week__day')).toHaveCount(6)
   await expect(page.locator('.week__column', { hasText: 'frei' })).toHaveCount(1)
   // The entry over ten hours stands above the axis and does not stretch it into the evening
   await expect(page.locator('.week__long', { hasText: 'Projekttag' })).toContainText('09:00–19:00')
   await expect(page.locator('.week__hour').last()).toHaveText('10')
 
-  for (const width of [1100, 640]) {
+  const agenda = page.locator('.agenda')
+  await page.locator('.week__lesson', { hasText: 'Wirtschaftsenglisch' }).click()
+  await expect(agenda).toContainText('Wirtschaftsenglisch')
+  await expect(page.locator('.week__day--selected')).toContainText(String(day(1).getDate()))
+
+  // The first day with lessons, and back to today
+  const label = (d: Date): string =>
+    d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+  const opened = agenda.getByRole('heading', { level: 2 })
+  await page.getByRole('button', { name: 'Nächste Woche' }).click()
+  await expect(opened).toContainText(label(day(9)))
+  await page.getByRole('button', { name: 'Vorherige Woche' }).click()
+  // Without lessons on it, a Sunday is not in the week
+  await expect(opened).toContainText(label(now.getDay() === 0 ? monday : now))
+
+  for (const width of [1100, 760, 640]) {
     await app.evaluate(
       ({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 500),
       width
     )
     await expect.poll(() => page.evaluate('innerWidth')).toBe(width)
+    if (width === 640) await page.getByRole('radio', { name: 'Woche' }).click()
+    await expect(page.locator('.week__lesson')).toHaveCount(7)
     expect(await page.evaluate(WEEK_FAULTS), `${width} pixels wide`).toEqual([])
   }
 
+  // With room for only one of them, a day opens in place of the week
+  await expect(agenda).toBeHidden()
   await page.locator('.week__day').nth(1).click()
-  await expect(page.locator('.agenda')).toContainText('Wirtschaftsenglisch')
-  const tuesday = day(1).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(tuesday)
+  await expect(agenda).toContainText('Wirtschaftsenglisch')
+  await expect(page.locator('.week')).toBeHidden()
 })
 
 /** Lists lessons whose text does not fit and lessons that cover each other. */

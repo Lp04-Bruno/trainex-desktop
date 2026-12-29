@@ -38,6 +38,8 @@ export type ExportFile = { format: 'json' | 'csv'; suggestedName: string; conten
 export type ExportOutcome = { ok: true; path: string } | { ok: false; canceled: true }
 
 export type TrainexApi = {
+  /** Shows the window, which stays hidden until there is something to see. */
+  pageDrawn: () => Promise<void>
   openIcsFile: () => Promise<string | null>
   loadLastIcs: () => Promise<SavedSchedule | null>
   /** Removes the saved schedule, the log and other traces of past syncs. */

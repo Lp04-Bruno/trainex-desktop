@@ -13,6 +13,13 @@ export function weekOf(days: DayBucket[], dayKey: string): DayBucket[] {
   }).filter((shown, i) => i < 5 || shown.lessons.length > 0)
 }
 
+/** The day to open when browsing to a week: today, else the first one with lessons. */
+export function openingDayOf(week: DayBucket[], todayKey: string): string {
+  const day =
+    week.find((shown) => shown.key === todayKey) ?? week.find((shown) => shown.lessons.length > 0)
+  return (day ?? week[0]).key
+}
+
 const LONG_MS = 8 * 60 * 60_000
 
 /** Fills the day, so it stands above it. A day full of joined lessons does not count. */

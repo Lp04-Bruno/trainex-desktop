@@ -1,14 +1,13 @@
-import React from 'react'
+import { useEffect, type ReactElement } from 'react'
 import { Planner } from './components/planner/Planner'
 import { SettingsPage } from './components/settings/SettingsPage'
 import { Toast } from './components/Toast'
 import { TopBar } from './components/TopBar'
-import { connect } from './stores/connect'
 import { useView } from './stores/view'
 
-function App(): React.ReactElement {
+function App(): ReactElement {
   const view = useView((s) => s.view)
-  React.useEffect(connect, [])
+  useEffect(() => void window.api.pageDrawn(), [])
 
   return (
     <div className="app-shell">

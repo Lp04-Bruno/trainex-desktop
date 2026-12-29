@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, nativeTheme, screen, shell } from 'electron'
 import { z } from 'zod'
 import { join } from 'path'
 import fs from 'fs'
@@ -25,6 +25,7 @@ import type {
   SyncSource
 } from '../shared/api'
 import { nextRefreshAt } from './autoRefresh'
+import { placeOnScreen } from './windowPlace'
 import { berlinNowParts, inBerlinAutoWindow } from './berlinTime'
 import {
   loadSettings,
@@ -240,9 +241,13 @@ function windowButtons(): Electron.TitleBarOverlayOptions {
 
 function createWindow(): void {
   const iconPath = resolveWindowIconPath()
-  mainWindow = new BrowserWindow({
+  const screens = screen.getAllDisplays().map((display) => display.workArea)
+  const window = new BrowserWindow({
     width: 1100,
-    height: 700,
+    height: 720,
+    ...(settings.window && placeOnScreen(settings.window, screens)),
+    // Shown once the page has drawn the saved schedule
+    show: false,
     // Below that the title bar has no room for its buttons
     minWidth: 640,
     minHeight: 400,
@@ -261,24 +266,43 @@ function createWindow(): void {
     }
   })
 
-  mainWindow.on('closed', () => {
+  mainWindow = window
+  // Should the page fail, an empty window is still better than an app that cannot be seen
+  const fallback = setTimeout(() => showWindow(window), 5000)
+  window.once('show', () => clearTimeout(fallback))
+  // The second one instead of the first when Windows shuts down
+  window.on('close', () => rememberPlace(window))
+  window.on('session-end', () => rememberPlace(window))
+  window.on('closed', () => {
     mainWindow = null
     // A sync may still be using its hidden window, which would keep the app running
     app.quit()
   })
-  keepOnOwnPage(mainWindow.webContents)
+  keepOnOwnPage(window.webContents)
 
   if (process.platform !== 'darwin') {
-    mainWindow.setAutoHideMenuBar(true)
-    mainWindow.setMenuBarVisibility(false)
-    mainWindow.removeMenu()
+    window.setAutoHideMenuBar(true)
+    window.setMenuBarVisibility(false)
+    window.removeMenu()
   }
 
   if (process.env.ELECTRON_RENDERER_URL) {
-    mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
+    window.loadURL(process.env.ELECTRON_RENDERER_URL)
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    window.loadFile(join(__dirname, '../renderer/index.html'))
   }
+}
+
+function showWindow(window: BrowserWindow): void {
+  if (window.isDestroyed() || window.isVisible()) return
+  if (settings.window?.maximized) window.maximize()
+  window.show()
+}
+
+function rememberPlace(window: BrowserWindow): void {
+  const place = { ...window.getNormalBounds(), maximized: window.isMaximized() }
+  settings = { ...settings, window: place }
+  saveSettings(settings)
 }
 
 app.on('second-instance', () => {
@@ -338,6 +362,10 @@ function handle<In, Out>(
     throw new Error(`${channel}: invalid ${fields}`)
   })
 }
+
+handle('page-drawn', noInput, async (): Promise<void> => {
+  if (mainWindow) showWindow(mainWindow)
+})
 
 handle('open-ics-file', noInput, async (): Promise<string | null> => {
   const result = await dialog.showOpenDialog({

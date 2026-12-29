@@ -3,6 +3,7 @@ import { join } from 'path'
 import fs from 'fs'
 import type { SettingsView, Theme } from '../shared/api'
 import { themeSchema } from './ipcInput'
+import { windowPlaceSchema, type WindowPlace } from './windowPlace'
 
 export type AppSettings = {
   version: 1
@@ -13,6 +14,7 @@ export type AppSettings = {
   /** TraiNex refused the saved password; it is not tried again on its own. */
   loginRejected?: boolean
   theme?: Theme
+  window?: WindowPlace
 }
 
 export const emptySettings = (): AppSettings => ({
@@ -52,7 +54,8 @@ export function loadSettings(): AppSettings {
       autoRefreshEnabled: Boolean(parsed.autoRefreshEnabled),
       troubleshooting: Boolean(parsed.troubleshooting),
       loginRejected: Boolean(parsed.loginRejected),
-      theme: themeSchema.safeParse(parsed.theme).data
+      theme: themeSchema.safeParse(parsed.theme).data,
+      window: windowPlaceSchema.safeParse(parsed.window).data
     }
   } catch {
     return emptySettings()
