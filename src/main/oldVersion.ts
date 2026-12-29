@@ -1,14 +1,16 @@
-import { execFile, spawn } from 'child_process'
-import { dirname, join } from 'path'
-import { setTimeout as sleep } from 'timers/promises'
+import { execFile } from 'child_process'
+import { copyFile, mkdtemp, rm } from 'fs/promises'
+import { basename, dirname, join } from 'path'
 import { promisify } from 'util'
-import { app, shell } from 'electron'
+import { app } from 'electron'
 
 export type OldVersion = { version: string; uninstaller: string; scope: string }
 
 const UNINSTALL_KEY =
   'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\993ff691-c6a1-5082-904a-024e13d839be'
-const REG = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'reg.exe')
+const SYSTEM = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32')
+const REG = join(SYSTEM, 'reg.exe')
+const POWERSHELL = join(SYSTEM, 'WindowsPowerShell', 'v1.0', 'powershell.exe')
 
 async function readInstallation(root: 'HKLM' | 'HKCU'): Promise<OldVersion | null> {
   const { stdout } = await promisify(execFile)(
@@ -34,13 +36,34 @@ export async function findOldVersion(): Promise<OldVersion | null> {
   )
 }
 
+const REMOVE = `
+$ErrorActionPreference = 'Stop'
+Get-Process TraiNexDesktop -ErrorAction Ignore | Where-Object { $_.Path -and (Split-Path $_.Path) -eq $env:OLD_DIR } | Stop-Process -Force
+$how = @{ FilePath = $env:OLD_UNINSTALLER; ArgumentList = "$env:OLD_SCOPE /S _?=$env:OLD_DIR"; Wait = $true }
+if ($env:OLD_SCOPE -eq '/allusers') { $how.Verb = 'RunAs' }
+Start-Process @how
+`
+
+/**
+ * The uninstaller of 0.1.x ends every program with the name of the app, so this one too, unless it has
+ * that name itself. Run silently, it also does not ask for the rights it needs to remove the app for all
+ * users.
+ */
 export async function removeOldVersion({ uninstaller, scope }: OldVersion): Promise<void> {
-  const started = await new Promise<boolean>((resolve) => {
-    const child = spawn(uninstaller, [scope, '/S'], { detached: true, stdio: 'ignore' })
-    child.once('spawn', () => resolve(true))
-    child.once('error', () => resolve(false))
-    child.unref()
-  })
-  if (!started) return shell.openExternal('ms-settings:appsfeatures')
-  for (let i = 0; i < 30 && (await findOldVersion()); i++) await sleep(1000)
+  const dir = await mkdtemp(join(app.getPath('temp'), 'trainex-old-'))
+  const copy = join(dir, basename(process.execPath))
+  try {
+    await copyFile(uninstaller, copy)
+    await promisify(execFile)(POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', REMOVE], {
+      windowsHide: true,
+      env: {
+        ...process.env,
+        OLD_DIR: dirname(uninstaller),
+        OLD_UNINSTALLER: copy,
+        OLD_SCOPE: scope
+      }
+    })
+  } finally {
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(() => {})
+  }
 }

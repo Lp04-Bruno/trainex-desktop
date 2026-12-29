@@ -44,7 +44,7 @@ async function checkForOld(): Promise<void> {
 
 export async function removeOld(): Promise<void> {
   const old = await findOldVersion()
-  if (old) await removeOldVersion(old)
+  if (old) await removeOldVersion(old).catch((e) => logFailure('remove-old', e))
   await checkForOld()
 }
 
@@ -85,7 +85,7 @@ export function installUpdate(): void {
 }
 
 /** The code only: the messages are long and can name folders of the user. */
-function logFailure(step: 'check' | 'load', e: unknown): void {
+function logFailure(step: 'check' | 'load' | 'remove-old', e: unknown): void {
   const { code, name } = e as { code?: string; name?: string }
   log('update:fail', { step, error: code ?? name })
 }
