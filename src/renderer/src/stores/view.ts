@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { hasSchedule, selectDay, useSchedule } from './schedule'
 import { isSignedIn, useSettings } from './settings'
+import { hideToast } from './toast'
+import { isWaiting, useUpdate } from './update'
 
 type View = 'planner' | 'settings'
 /** What a small window shows. A wide one always has the day, next to its week or month. */
@@ -72,6 +74,16 @@ export const showArea = (area: SettingsArea): void => useView.setState({ area })
 
 export function openAccount(): void {
   showArea('account')
+  openSettings()
+}
+
+/** Leads to the newer version if there is one, that is what the mark on the button is about. */
+export function openSettingsOrUpdate(): void {
+  if (isWaiting(useUpdate.getState())) {
+    showArea('general')
+    // The message about it would cover the button there
+    hideToast()
+  }
   openSettings()
 }
 

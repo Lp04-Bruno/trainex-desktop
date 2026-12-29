@@ -45,6 +45,23 @@
   padding: 6px 8px;
 }
 
+/* Something new behind it */
+.btn--marked {
+  position: relative;
+}
+
+.btn--marked::after {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+
 .btn--ghost[aria-pressed='true'] {
   border-color: var(--text-muted);
 }

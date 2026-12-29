@@ -10,9 +10,10 @@ import {
   goToday,
   useSchedule
 } from '../stores/schedule'
+import { isWaiting, useUpdate } from '../stores/update'
 import {
   openPlanner,
-  openSettings,
+  openSettingsOrUpdate,
   showPeriod,
   useIsWide,
   useNeedsSetup,
@@ -47,17 +48,25 @@ export function TopBar(): ReactElement {
       <div className="topbar__end">
         {!inSettings && !needsSetup && <PeriodChoice />}
         {!needsSetup && <RefreshButton />}
-        <button
-          className="btn btn--ghost btn--icon"
-          onClick={inSettings ? openPlanner : openSettings}
-          aria-label="Einstellungen"
-          aria-pressed={inSettings}
-          title="Einstellungen"
-        >
-          <Icon name="settings" />
-        </button>
+        <SettingsButton inSettings={inSettings} />
       </div>
     </header>
+  )
+}
+
+function SettingsButton({ inSettings }: { inSettings: boolean }): ReactElement {
+  const marked = useUpdate(isWaiting) && !inSettings
+  const name = marked ? 'Einstellungen, neue Version verfügbar' : 'Einstellungen'
+  return (
+    <button
+      className={marked ? 'btn btn--ghost btn--icon btn--marked' : 'btn btn--ghost btn--icon'}
+      onClick={inSettings ? openPlanner : openSettingsOrUpdate}
+      aria-label={name}
+      aria-pressed={inSettings}
+      title={name}
+    >
+      <Icon name="settings" />
+    </button>
   )
 }
 

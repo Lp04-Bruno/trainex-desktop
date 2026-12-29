@@ -4,6 +4,7 @@ import { loadSettings } from './settings'
 import { followKeys } from './shortcuts'
 import { reload, useSync } from './sync'
 import { showToast } from './toast'
+import { followUpdates, useUpdate } from './update'
 import { openDay, openPlanner } from './view'
 
 /** Follows the main process and the clock, and is done when everything stored is loaded. */
@@ -27,6 +28,7 @@ export async function connect(): Promise<void> {
   window.api.onReload(() => void reload())
 
   followKeys()
+  followUpdates()
 
   window.setInterval(() => useClock.setState({ nowMs: Date.now() }), 60_000)
 
@@ -34,6 +36,7 @@ export async function connect(): Promise<void> {
     showSaved(),
     window.api.loadCalendars().then(showCalendars),
     loadSettings(),
+    window.api.getUpdate().then((update) => useUpdate.setState(update)),
     window.api.getSyncProblem().then((problem) => useSync.setState({ problem }))
   ])
 }

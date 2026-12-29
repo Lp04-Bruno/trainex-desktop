@@ -53,6 +53,17 @@ export type SettingsView = {
   keepRunning: boolean
 }
 
+/**
+ * installed: the version that runs, newer: the one that can be installed, percent: loaded of it
+ * failed: looking for a newer version, or loading it if there is one
+ */
+export type UpdateState = {
+  installed: string
+  phase: 'unknown' | 'checking' | 'latest' | 'available' | 'loading' | 'ready' | 'failed'
+  newer?: string
+  percent?: number
+}
+
 export type ExportFile = { format: 'json' | 'csv'; suggestedName: string; content: string }
 export type ExportOutcome = { ok: true; path: string } | { ok: false; canceled: true }
 
@@ -101,5 +112,11 @@ export type TrainexApi = {
   signOut: () => Promise<void>
   /** Only while a password is saved. */
   setAutoRefresh: (enabled: boolean) => Promise<void>
+  getUpdate: () => Promise<UpdateState>
+  onUpdate: (callback: (state: UpdateState) => void) => () => void
+  checkForUpdate: () => Promise<void>
+  loadUpdate: () => Promise<void>
+  /** Ends the app and starts the new version. */
+  installUpdate: () => Promise<void>
   exportFile: (file: ExportFile) => Promise<ExportOutcome>
 }

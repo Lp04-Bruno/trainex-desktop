@@ -49,3 +49,51 @@ jobs:
           name: app-test-results
           path: test-results
           retention-days: 7
+
+  installer:
+    name: Build and try the installer
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: The tag names the version in package.json
+        if: github.ref_type == 'tag'
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "The tag is $env:GITHUB_REF_NAME, but package.json says $version"
+          }
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the installer
+        run: npm run build:win
+
+      # Not compressed, since only this run uses it
+      - name: Build a newer version to update to
+        run: npx electron-builder --win --publish never "-c.directories.output=dist-newer" "-c.extraMetadata.version=99.0.0" "-c.compression=store"
+
+      - name: Install the app, start it and close it again
+        run: ./scripts/try-installer.ps1
+
+      - name: Update the installed app to the newer version
+        run: node scripts/try-update.mjs
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: installer
+          # latest.yml and the blockmap are for the automatic updates
+          path: |
+            dist/*-Setup.exe
+            dist/*-Setup.exe.blockmap
+            dist/latest.yml
+          if-no-files-found: error
+          retention-days: 7

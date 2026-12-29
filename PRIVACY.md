@@ -32,6 +32,10 @@ Depending on how you use the app, it may store:
 
 While you stay logged in, the app refreshes your schedule automatically: at the start if it is older than 2 hours, and while it is running every 2 hours between 06:00 and 20:00 German time. This can be switched off in Settings. Closing the window ends the app, unless you choose “Im Infobereich weiterlaufen”: it then keeps running and refreshing until you choose “Beenden” at its icon next to the clock.
 
+## Updates
+
+At the start, and every 12 hours while it keeps running, the app asks GitHub whether there is a newer version. GitHub then sees your IP address, as with any website you visit, but the app sends nothing about you or your schedule. A newer version is only downloaded and installed after you click “Installieren”.
+
 ## Data sharing
 
 - The app does not send your schedule anywhere except to TraiNex itself when you use Auto‑Sync.

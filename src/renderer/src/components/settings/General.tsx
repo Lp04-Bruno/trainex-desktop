@@ -10,6 +10,7 @@ import {
 } from '../../stores/settings'
 import { Segments } from '../Segments'
 import { Row, SwitchRow } from './Row'
+import { Update } from './Update'
 
 const THEMES = [
   { value: 'system', label: 'System' },
@@ -22,6 +23,7 @@ export function General(): ReactElement {
   const signedIn = isSignedIn(settings)
   return (
     <>
+      <Update />
       <Row title="Design">
         <Segments label="Design" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Row>

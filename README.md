@@ -19,6 +19,10 @@ Nach jedem Laden vergleicht die App den neuen Plan mit dem alten. Geänderte Rä
 
 Beim Schließen des Fensters endet die App. Sollen Änderungen auch danach gemeldet werden, schalte in den **Einstellungen** unter **Allgemein** ein, dass sie **im Infobereich weiterläuft**. Das Symbol neben der Uhr öffnet das Fenster wieder, mit der rechten Maustaste kannst du dort aktualisieren und die App beenden.
 
+### Neue Versionen
+
+Die App sucht beim Start nach einer neuen Version. Gibt es eine, trägt das Zahnrad einen Punkt: In den **Einstellungen** unter **Allgemein** lädt **Installieren** sie, danach genügt ein Neustart der App. Ohne deinen Klick wird nichts geladen oder installiert.
+
 ### Wenn du schon eine ICS-Datei hast
 
 Du kannst auch eine Datei importieren:
@@ -70,4 +74,4 @@ Mit `npm run start:test -- --pages` speichert das Testprofil zusätzlich, wie di
 
 `npm run build:win` erstellt den Windows-Installer im Ordner `dist`. Ein zusätzlicher Browser ist nicht nötig, weder beim Bauen noch bei den Nutzern.
 
-Veröffentlicht wird über GitHub: Ein Tag wie `v1.0.0`, der zur Version in `package.json` passt, baut dort den Installer, probiert ihn aus und legt ihn als Entwurf unter **Releases** ab. Sichtbar wird er erst, wenn der Entwurf von Hand veröffentlicht wird.
+Veröffentlicht wird über GitHub: Ein Tag wie `v1.0.0`, der zur Version in `package.json` passt, baut dort den Installer, probiert ihn samt Update auf eine neuere Version aus und legt ihn als Entwurf unter **Releases** ab. Sichtbar wird er erst, wenn der Entwurf von Hand veröffentlicht wird.

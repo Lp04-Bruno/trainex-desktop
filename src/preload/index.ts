@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { SyncProblem, SyncResultEvent, TrainexApi } from '../shared/api'
+import type { SyncProblem, SyncResultEvent, TrainexApi, UpdateState } from '../shared/api'
 
 function listen<T>(channel: string, callback: (payload: T) => void): () => void {
   const handler = (_event: IpcRendererEvent, payload: T): void => callback(payload)
@@ -37,6 +37,11 @@ const api: TrainexApi = {
   setStaySignedIn: (stay) => ipcRenderer.invoke('stay-signed-in:set', stay),
   signOut: () => ipcRenderer.invoke('sign-out'),
   setAutoRefresh: (enabled) => ipcRenderer.invoke('auto-refresh:set', enabled),
+  getUpdate: () => ipcRenderer.invoke('update:get'),
+  onUpdate: (callback) => listen<UpdateState>('update', callback),
+  checkForUpdate: () => ipcRenderer.invoke('update:check'),
+  loadUpdate: () => ipcRenderer.invoke('update:load'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
   exportFile: (file) => ipcRenderer.invoke('export-file', file)
 }
 

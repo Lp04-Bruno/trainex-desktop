@@ -28,7 +28,8 @@ import type {
   SyncOutcome,
   SyncProblem,
   SyncResultEvent,
-  SyncSource
+  SyncSource,
+  UpdateState
 } from '../shared/api'
 import { dayKeyFromDate, dayKeyFromIso, formatSavedAt } from '../shared/date'
 import { toLessons } from '../shared/lessons'
@@ -57,6 +58,7 @@ import {
   type AppSettings
 } from './appSettings'
 import { hasTray, removeTray, showTray } from './tray'
+import { checkForUpdate, installUpdate, loadUpdate, updateState, watchUpdates } from './updates'
 
 // A second start only brings the running window to the front, see 'second-instance'
 const isFirstInstance = app.requestSingleInstanceLock()
@@ -358,6 +360,10 @@ function createWindow(): void {
     const savedAt = Math.min(planSavedAt(getCacheDir()) ?? 0, Date.now())
     nextAutoRefreshAtMs = nextRefreshAt(savedAt, null)
     startOrStopAutoRefresh(true)
+    watchUpdates(
+      (update) => mainWindow?.webContents.send('update', update),
+      (message, data) => createSyncLogger(app.getPath('userData')).log(message, data)
+    )
   })
   // The second one instead of the first when Windows shuts down
   window.on('close', (event) => {
@@ -671,6 +677,11 @@ handle('sync-trainex-ics-saved', noInput, async (): Promise<SyncOutcome> => {
 })
 
 handle('sync-problem:get', noInput, async (): Promise<SyncProblem | null> => syncProblem)
+
+handle('update:get', noInput, async (): Promise<UpdateState> => updateState())
+handle('update:check', noInput, () => checkForUpdate(true))
+handle('update:load', noInput, loadUpdate)
+handle('update:install', noInput, async (): Promise<void> => installUpdate())
 
 handle('show-log', noInput, async (): Promise<boolean> => {
   const log = getLogPath()

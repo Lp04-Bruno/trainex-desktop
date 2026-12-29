@@ -70,7 +70,7 @@ function Progress({ lesson }: { lesson: Lesson }): ReactElement {
   return (
     <>
       <b>noch {formatDuration(end - now)}</b>
-      <div className="lesson__progress" aria-hidden="true">
+      <div className="progress" aria-hidden="true">
         <div style={{ width: `${((now - start) / (end - start)) * 100}%` }} />
       </div>
     </>
