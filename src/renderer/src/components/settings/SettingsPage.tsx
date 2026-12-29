@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { exportEvents, importFile, useSchedule } from '../../stores/schedule'
-import { setAnimations, setTheme, useSettings } from '../../stores/settings'
+import { setAnimations, setNotifyChanges, setTheme, useSettings } from '../../stores/settings'
 import { setSyncDate, useSync } from '../../stores/sync'
 import { Segments } from '../Segments'
 import { LocalData } from './LocalData'
@@ -16,6 +16,9 @@ export function SettingsPage(): ReactElement {
 
         <Section title="Login & Sync">
           <LoginForm />
+        </Section>
+        <Section title="Änderungen">
+          <NotifySwitch />
         </Section>
         <Section title="Design">
           <ThemeChoice />
@@ -71,6 +74,25 @@ function ThemeChoice(): ReactElement {
     <div>
       <Segments label="Design" value={theme} options={THEMES} onChange={setTheme} />
     </div>
+  )
+}
+
+function NotifySwitch(): ReactElement {
+  const notifyChanges = useSettings((s) => s.notifyChanges)
+  return (
+    <>
+      <label className="settings__checkbox">
+        <input
+          type="checkbox"
+          checked={notifyChanges}
+          onChange={(e) => void setNotifyChanges(e.target.checked)}
+        />
+        Änderungen der nächsten 7 Tage über Windows melden
+      </label>
+      <div className="settings__hint">
+        Im Plan steht eine Änderung in jedem Fall am Termin, bis er vorbei ist.
+      </div>
+    </>
   )
 }
 

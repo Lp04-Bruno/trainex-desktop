@@ -111,6 +111,61 @@ test('refreshes only an old schedule at the start, and leaves the chosen day alo
   await expect(page.locator('.agenda')).toContainText('Raum 305')
 })
 
+test('announces changes once, leads to them and keeps them at the lesson', async ({
+  start,
+  dir
+}) => {
+  const env = { TRAINEX_BASE_URL: server.url }
+  const inDays = (days: number): string => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
+    return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+      .map((n) => String(n).padStart(2, '0'))
+      .join('')
+  }
+  const lesson = (days: number, subject: string, room: string): string =>
+    [
+      'BEGIN:VEVENT',
+      `SUMMARY:${subject} - ${room} - phwt_trainex`,
+      `DTSTART:${inDays(days)}T081500`,
+      `DTEND:${inDays(days)}T094500`,
+      'END:VEVENT'
+    ].join('\r\n')
+  const plan = (...lessons: string[]): string =>
+    ['BEGIN:VCALENDAR', ...lessons, 'END:VCALENDAR'].join('\r\n')
+  const later = lesson(20, 'Statistik', 'Raum 9')
+
+  server.mode.calendar = plan(lesson(3, 'Recht', 'Raum 1'), lesson(5, 'Mathe', 'Raum 2'), later)
+  await saveLogin(start, env)
+
+  // One message for both, a click leads to the first
+  server.mode.calendar = plan(lesson(3, 'Recht', 'Raum 7'), later)
+  let app = await start(env)
+  let page = await appWindow(app)
+  await page.keyboard.press('r')
+  await expect(page.getByRole('alert')).toContainText('aktualisiert')
+  expect(await notices(app)).toEqual(['2 Änderungen in den nächsten 7 Tagen'])
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await app.evaluate(() => (globalThis as unknown as WithNotices).notices[0].emit('click'))
+  await expect(page.locator('.agenda')).toContainText('Raum 7 statt Raum 1')
+  await app.close()
+
+  // Loaded again without a change: still there, but no second message
+  makeOld(dir)
+  app = await start(env)
+  page = await appWindow(app)
+  await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
+  await expect(page.locator('.agenda')).toContainText('Raum 7 statt Raum 1')
+  const gone = page.locator('.week__lesson--cancelled')
+  if (!(await gone.isVisible())) await page.getByRole('button', { name: 'Nächste Woche' }).click()
+  await expect(gone).toContainText('Mathe')
+  expect(await notices(app)).toEqual([])
+})
+
+type WithNotices = { notices: { title: string; emit: (event: string) => void }[] }
+
+const notices = (app: ElectronApplication): Promise<string[]> =>
+  app.evaluate(() => (globalThis as unknown as WithNotices).notices.map((n) => n.title))
+
 test('names maintenance and falls back to the page with the calendar link', async ({
   start,
   dir

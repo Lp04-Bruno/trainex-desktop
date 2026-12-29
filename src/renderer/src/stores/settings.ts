@@ -11,6 +11,7 @@ type SettingsState = {
   troubleshooting: boolean
   theme: Theme
   animations: boolean
+  notifyChanges: boolean
   // The form. It is only stored with saveSettings().
   username: string
   password: string
@@ -28,6 +29,7 @@ export const useSettings = create<SettingsState>(() => ({
   troubleshooting: false,
   theme: 'system',
   animations: true,
+  notifyChanges: true,
   username: '',
   password: '',
   passwordEdited: false,
@@ -64,8 +66,8 @@ export async function loadSettings(): Promise<void> {
   try {
     const view = await window.api.getSettings()
     takeOver(view)
-    const { troubleshooting, theme, animations } = view
-    useSettings.setState({ troubleshooting, theme, animations })
+    const { troubleshooting, theme, animations, notifyChanges } = view
+    useSettings.setState({ troubleshooting, theme, animations, notifyChanges })
     if (view.username) useSettings.setState({ username: view.username })
   } catch {
     /* the form starts empty */
@@ -155,6 +157,11 @@ export async function setTheme(theme: Theme): Promise<void> {
 export async function setAnimations(animations: boolean): Promise<void> {
   useSettings.setState({ animations })
   await window.api.setAnimations(animations)
+}
+
+export async function setNotifyChanges(notifyChanges: boolean): Promise<void> {
+  useSettings.setState({ notifyChanges })
+  await window.api.setNotifyChanges(notifyChanges)
 }
 
 export async function showLog(): Promise<void> {

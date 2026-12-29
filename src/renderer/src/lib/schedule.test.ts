@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Lesson } from './lessons'
+import type { Lesson } from '../../../shared/lessons'
 import { pauseBefore } from './schedule'
 
 const lesson = (from: string, to: string): Lesson =>

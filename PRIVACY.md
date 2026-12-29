@@ -19,7 +19,7 @@ It does not run a separate app server and it does not upload your schedule to a 
 
 Depending on how you use the app, it may store:
 
-- A local cache of the last loaded schedule.
+- A local cache of the last loaded schedule, and what has changed in it since the ones before.
 - Export files you create (JSON/CSV) in a folder you choose.
 - A diagnostic log to help with troubleshooting Auto‑Sync, at most about 1 MB. Session tokens are masked.
 - A copy of the last schedule next to the log, only while “Fehlersuche” is switched on in Settings.
@@ -34,4 +34,5 @@ If enabled, the app can refresh your schedule automatically while it is running 
 ## Data sharing
 
 - The app does not send your schedule anywhere except to TraiNex itself when you use Auto‑Sync.
+- Changes of the next 7 days are shown as Windows notifications on this PC. They contain the subject, time and room and can be switched off in Settings.
 - There is no analytics/tracking built in.

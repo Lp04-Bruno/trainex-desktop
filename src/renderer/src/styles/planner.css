@@ -252,6 +252,12 @@
   color: var(--text-muted);
 }
 
+/* Such as "statt SEM 1.12" */
+.changed {
+  color: var(--changed);
+  font-weight: 600;
+}
+
 .lesson--cancelled {
   padding: 11px 15px;
   border: 1px solid var(--line);
@@ -476,6 +482,16 @@
 .week__lesson--line .week__subject {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* No room for another word next to the name */
+.week__lesson--line .changed {
+  display: none;
+}
+
+.week__lesson--line:has(.changed) b {
+  color: var(--changed);
+  font-weight: 600;
 }
 
 .week__lesson--tiny {

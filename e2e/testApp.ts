@@ -47,7 +47,11 @@ export const test = base.extend<Fixtures>({
   },
 
   testEnv: async ({ dir }, provide) => {
-    const env = { ...process.env, TRAINEX_TEST_PROFILE: path.join(dir, 'profile') }
+    const env = {
+      ...process.env,
+      TRAINEX_TEST_PROFILE: path.join(dir, 'profile'),
+      TRAINEX_TEST_NOTICES: '1'
+    }
     await provide(env as Record<string, string>)
   },
 

@@ -1,6 +1,7 @@
 import { useId, useState, type ReactElement } from 'react'
-import { formatDuration, formatTime } from '../../lib/date'
-import { breaksOf, type Lesson } from '../../lib/lessons'
+import { formerRoom, formerTime } from '../../../../shared/changes'
+import { formatDuration, formatTime } from '../../../../shared/date'
+import { breaksOf, type Lesson } from '../../../../shared/lessons'
 import { subjectKey } from '../../lib/subjectColors'
 import { useNow } from '../../stores/clock'
 import { useSchedule } from '../../stores/schedule'
@@ -9,7 +10,8 @@ import { Icon } from '../Icon'
 type Props = { lesson: Lesson; state: 'past' | 'current' | 'next' | 'later' }
 
 export function LessonCard({ lesson, state }: Props): ReactElement {
-  const { subject, room, lecturer, start, end, cancelled } = lesson
+  const { subject, room, lecturer, start, end, cancelled, change } = lesson
+  const [oldRoom, oldTime] = [formerRoom(change), formerTime(change)]
   const { description } = lesson.parts[0]
   const color = useSchedule((s) => s.colors[subjectKey(subject)])
   const [open, setOpen] = useState(false)
@@ -37,9 +39,12 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
           <div className="lesson__subject">{subject}</div>
         )}
         {cancelled && <div>Abgesagt</div>}
-        {room && (
+        {change === 'added' && <div className="changed">Neuer Termin</div>}
+        {oldTime && <div className="changed">{oldTime}</div>}
+        {(room || oldRoom) && (
           <div className="lesson__room">
-            <b>{room.number}</b> {room.building}
+            <b>{room?.number ?? 'Kein Raum'}</b> {room?.building}{' '}
+            {oldRoom && <span className="changed">{oldRoom}</span>}
           </div>
         )}
         {lecturer && <div>{lecturer}</div>}

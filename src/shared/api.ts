@@ -1,6 +1,8 @@
 // The contract between the window and the main process. Types only: main checks the values at
 // runtime (src/main/ipcInput.ts), preload passes them on, the renderer calls window.api.
 
+import type { TrainexEvent } from './trainexEvent'
+
 export type SyncDate = { day: number; month: number; year: number }
 export type SyncLogin = SyncDate & { username: string; password: string }
 export type SyncSource = 'manual' | 'saved' | 'auto'
@@ -10,10 +12,11 @@ export type FailureReason = 'network' | 'unavailable' | 'login' | 'unexpected'
 export type Failure = { ok: false; error: string; hint?: string; reason?: FailureReason }
 /** Why the saved login could not refresh the schedule the last time. */
 export type SyncProblem = { reason: FailureReason; error: string }
-export type SyncOutcome = { ok: true; icsText: string } | Failure
+/** changed: the entries ahead that differ from earlier schedules, see changes.ts */
+export type SyncOutcome = { ok: true; icsText: string; changed: TrainexEvent[] } | Failure
 export type SyncResultEvent = SyncOutcome & { source: SyncSource }
 
-export type SavedSchedule = { text: string; savedAt: number }
+export type SavedSchedule = { text: string; savedAt: number; changed: TrainexEvent[] }
 
 /** 'system' follows the Windows setting */
 export type Theme = 'system' | 'light' | 'dark'
@@ -26,6 +29,7 @@ export type SettingsView = {
   troubleshooting: boolean
   theme: Theme
   animations: boolean
+  notifyChanges: boolean
 }
 export type SettingsInput = {
   username: string
@@ -51,8 +55,12 @@ export type TrainexApi = {
   setTroubleshooting: (enabled: boolean) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   setAnimations: (enabled: boolean) => Promise<void>
+  /** Whether Windows tells about changes of the next days. */
+  setNotifyChanges: (enabled: boolean) => Promise<void>
   syncTrainexIcs: (login: SyncLogin) => Promise<SyncOutcome>
   syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
+  /** The user has clicked a message about changes, dayKey is the first changed day. */
+  onOpenDay: (callback: (dayKey: string) => void) => () => void
   /** An automatic refresh begins or ends. */
   onRefreshing: (callback: (running: boolean) => void) => () => void
   onSyncStatus: (callback: (text: string) => void) => () => void

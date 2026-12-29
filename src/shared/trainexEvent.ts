@@ -1,4 +1,18 @@
-import type { TrainexEvent } from './ics/parseIcs'
+export type TrainexEvent = {
+  id: string
+  summary: string
+  start: string // ISO
+  end: string // ISO
+  location?: string
+  description?: string
+  categories?: string[]
+  cancelled?: boolean
+  /** Only on lessons ahead that differ from an earlier schedule, see changes.ts */
+  change?: Change
+}
+
+/** What happened to a lesson, or the room and time it had before. An empty room was none. */
+export type Change = 'cancelled' | 'added' | { room?: string; start?: string; end?: string }
 
 export type Room = { number: string; building: string | null }
 

@@ -1,6 +1,11 @@
 import { dayKeyFromIso } from './date'
-import type { TrainexEvent } from './ics/parseIcs'
-import { lecturerOf, subjectAndRoom, type Room } from './trainexEvent'
+import {
+  lecturerOf,
+  subjectAndRoom,
+  type Change,
+  type Room,
+  type TrainexEvent
+} from './trainexEvent'
 
 /** What the planner shows as one entry. */
 export type Lesson = {
@@ -11,6 +16,7 @@ export type Lesson = {
   start: string // ISO
   end: string // ISO
   cancelled: boolean
+  change?: Change
   /** The entries of TraiNex behind it, with short breaks between them */
   parts: TrainexEvent[]
 }
@@ -28,18 +34,25 @@ export function toLessons(events: TrainexEvent[]): Lesson[] {
     const { subject, room } = subjectAndRoom(ev)
     const lecturer = lecturerOf(ev.description)
     const cancelled = Boolean(ev.cancelled)
-    const key = JSON.stringify([dayKeyFromIso(ev.start), subject, room, lecturer, cancelled])
+    const { change } = ev
+    // Of a changed time only whether it changed, since every part had its own
+    const kind = typeof change === 'object' ? [change.room, Boolean(change.start)] : change
+    const day = dayKeyFromIso(ev.start)
+    const key = JSON.stringify([day, subject, room, lecturer, cancelled, kind])
 
     const before = latest.get(key)
     const breakMs = before ? Date.parse(ev.start) - Date.parse(before.end) : -1
     if (before && breakMs >= 0 && breakMs <= LONGEST_BREAK_MS) {
       before.end = ev.end
       before.parts.push(ev)
+      if (typeof before.change === 'object' && typeof change === 'object') {
+        before.change = { ...before.change, end: change.end }
+      }
       continue
     }
 
     const { id, start, end } = ev
-    const lesson = { id, subject, room, lecturer, start, end, cancelled, parts: [ev] }
+    const lesson = { id, subject, room, lecturer, start, end, cancelled, change, parts: [ev] }
     latest.set(key, lesson)
     lessons.push(lesson)
   }

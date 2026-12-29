@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { formatSavedAt } from '../lib/date'
+import { formatSavedAt } from '../../../shared/date'
 import { useNow } from '../stores/clock'
 import { useSchedule } from '../stores/schedule'
 import { useSettings } from '../stores/settings'

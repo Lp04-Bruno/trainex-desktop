@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { TrainexEvent } from './ics/parseIcs'
+import type { TrainexEvent } from './trainexEvent'
 import { breaksOf, toLessons } from './lessons'
 
 const ADDRESS = 'Private Hochschule // Musterweg 1 // 12345 Musterstadt'

@@ -6,13 +6,14 @@ import {
   formatStamp,
   keepDayKey,
   pickDayKey
-} from '../lib/date'
+} from '../../../shared/date'
 import { eventsToCsv } from '../lib/exportEvents'
-import { parseIcsToEvents, type TrainexEvent } from '../lib/ics/parseIcs'
-import { toLessons } from '../lib/lessons'
+import { withChanges } from '../../../shared/changes'
+import { parseIcsToEvents } from '../../../shared/parseIcs'
+import { toLessons } from '../../../shared/lessons'
 import { groupByDay, type DayBucket } from '../lib/schedule'
 import { withColors, type SubjectColors } from '../lib/subjectColors'
-import { formatTermineCount } from '../lib/trainexEvent'
+import { formatTermineCount, type TrainexEvent } from '../../../shared/trainexEvent'
 import { openingDayOf, weekOf } from '../lib/week'
 import { showToast } from './toast'
 
@@ -21,7 +22,7 @@ type Source = 'import' | 'cache' | 'sync' | 'reload' | 'auto'
 type ScheduleState = {
   /** Every entry of TraiNex, as they are exported */
   events: TrainexEvent[]
-  /** The same for reading: by day, double lessons joined */
+  /** The same for reading: by day, double lessons joined, with what has changed */
   days: DayBucket[]
   colors: SubjectColors
   /** Where the shown schedule came from, null while there is none */
@@ -82,9 +83,14 @@ function rememberColors(days: DayBucket[]): SubjectColors {
 }
 
 /** Shows a calendar. Throws if it cannot be read. */
-export function showCalendar(icsText: string, source: Source, savedAt = Date.now()): void {
+export function showCalendar(
+  icsText: string,
+  source: Source,
+  changed: TrainexEvent[] = [],
+  savedAt = Date.now()
+): void {
   const events = parseIcsToEvents(icsText)
-  const days = groupByDay(toLessons(events))
+  const days = groupByDay(toLessons(withChanges(events, changed)))
   // A refresh of the same schedule keeps the day the user is looking at
   const keepDay = source === 'sync' || source === 'reload' || source === 'auto'
   const todayKey = dayKeyFromDate(new Date())

@@ -1,5 +1,5 @@
-import { addDays, dateFromDayKey, dayKeyFromDate } from './date'
-import type { Lesson } from './lessons'
+import { addDays, dateFromDayKey, dayKeyFromDate } from '../../../shared/date'
+import type { Lesson } from '../../../shared/lessons'
 import type { DayBucket } from './schedule'
 
 /** Monday to Friday, and the days of the weekend that have lessons. */

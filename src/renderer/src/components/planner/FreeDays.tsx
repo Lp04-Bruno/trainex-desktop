@@ -1,5 +1,10 @@
 import type { ReactElement } from 'react'
-import { dayKeyFromIso, formatDayAndMonth, formatDayTitle, formatTime } from '../../lib/date'
+import {
+  dayKeyFromIso,
+  formatDayAndMonth,
+  formatDayTitle,
+  formatTime
+} from '../../../../shared/date'
 import { nextLessonAfter } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
 import { selectDay, useSchedule } from '../../stores/schedule'

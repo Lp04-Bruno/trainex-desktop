@@ -1,4 +1,13 @@
-import { app, BrowserWindow, ipcMain, dialog, nativeTheme, screen, shell } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  nativeTheme,
+  Notification,
+  screen,
+  shell
+} from 'electron'
 import { z } from 'zod'
 import { join } from 'path'
 import fs from 'fs'
@@ -24,7 +33,12 @@ import type {
   SyncResultEvent,
   SyncSource
 } from '../shared/api'
+import { dayKeyFromIso } from '../shared/date'
+import { toLessons } from '../shared/lessons'
+import type { TrainexEvent } from '../shared/trainexEvent'
 import { nextRefreshAt } from './autoRefresh'
+import { noticeFor } from './changeNotice'
+import { deletePlan, planSavedAt, readPlan, storeImport, storePlan } from './savedPlan'
 import { placeOnScreen } from './windowPlace'
 import { berlinNowParts, inBerlinAutoWindow } from './berlinTime'
 import {
@@ -52,7 +66,8 @@ app.commandLine.appendSwitch('disk-cache-dir', chromiumCacheDir)
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
 
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.lpreusker.trainexdesktop')
+  // Under its own id during development, so that Windows does not mix it up with the installed app
+  app.setAppUserModelId(app.isPackaged ? 'com.lpreusker.trainexdesktop' : process.execPath)
 }
 
 let mainWindow: BrowserWindow | null = null
@@ -70,9 +85,13 @@ let nextAutoRefreshAtMs = 0
 // Kept here as well as sent, since it can come up before the window listens
 let syncProblem: SyncProblem | null = null
 let lastVerifiedCredentialsHash: string | null = null
+// Referenced here, or a click on it would do nothing once it is garbage collected
+let notice: Notification | null = null
+
+const sha256 = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex')
 
 function credentialsHash(username: string, password: string): string {
-  return createHash('sha256').update(`${username}\n${password}`, 'utf-8').digest('hex')
+  return sha256(`${username}\n${password}`)
 }
 
 function resolveWindowIconPath(): string | undefined {
@@ -135,11 +154,16 @@ async function refreshIfDue(atAnyTime = false): Promise<void> {
   }
 }
 
-/** When the saved schedule was loaded, in ms since 1970. */
-function scheduleSavedAt(): number {
-  const savedAt = fs.statSync(getLastIcsCachePath(), { throwIfNoEntry: false })?.mtimeMs ?? 0
-  // The clock may have been set back since
-  return Math.min(savedAt, Date.now())
+/** One message for all changes. A click leads to the first of them. */
+function announce(news: TrainexEvent[]): void {
+  if (news.length === 0 || settings.notifyChanges === false || !Notification.isSupported()) return
+  const lessons = toLessons(news)
+  notice = new Notification(noticeFor(lessons))
+  notice.on('click', () => {
+    bringToFront()
+    mainWindow?.webContents.send('open-day', dayKeyFromIso(lessons[0].start))
+  })
+  notice.show()
 }
 
 function setSyncProblem(problem: SyncProblem | null): void {
@@ -220,10 +244,14 @@ async function syncAndStore(args: SyncLogin, source: SyncSource): Promise<SyncOu
     log('sync:wrote-debug-ics')
   }
 
-  writeLastIcsCache(decoded)
-  log('sync:ok', { decodedChars: decoded.length })
+  const { changed, news } = storePlan(getCacheDir(), decoded, {
+    login: sha256(args.username),
+    month: `${args.year}-${String(args.month).padStart(2, '0')}`
+  })
+  log('sync:ok', { decodedChars: decoded.length, changed: changed.length, news: news.length })
   sendStatus(source === 'auto' ? 'Stundenplan automatisch aktualisiert.' : 'Sync abgeschlossen.')
-  sendResult({ ok: true, source, icsText: decoded })
+  sendResult({ ok: true, source, icsText: decoded, changed })
+  announce(news)
 
   if (source === 'manual') {
     lastVerifiedCredentialsHash = credentialsHash(args.username, args.password)
@@ -234,7 +262,7 @@ async function syncAndStore(args: SyncLogin, source: SyncSource): Promise<SyncOu
     }
   }
 
-  return { ok: true, icsText: decoded }
+  return { ok: true, icsText: decoded, changed }
 }
 
 /** The window only ever shows the app: no links, no pop-ups, no files dropped onto it. */
@@ -288,7 +316,9 @@ function createWindow(): void {
   window.once('show', () => {
     clearTimeout(fallback)
     // Only now, so that it does not slow down the start and the page sees it
-    nextAutoRefreshAtMs = nextRefreshAt(scheduleSavedAt(), null)
+    // The clock may have been set back since the schedule was saved
+    const savedAt = Math.min(planSavedAt(getCacheDir()) ?? 0, Date.now())
+    nextAutoRefreshAtMs = nextRefreshAt(savedAt, null)
     startOrStopAutoRefresh(true)
   })
   // The second one instead of the first when Windows shuts down
@@ -326,12 +356,14 @@ function rememberPlace(window: BrowserWindow): void {
   saveSettings(settings)
 }
 
-app.on('second-instance', () => {
+function bringToFront(): void {
   if (!mainWindow) return
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
-})
+}
+
+app.on('second-instance', bringToFront)
 
 app.whenReady().then(() => {
   if (!isFirstInstance) return
@@ -400,19 +432,11 @@ handle('open-ics-file', noInput, async (): Promise<string | null> => {
   const filePath = result.filePaths[0]
   const buffer = fs.readFileSync(filePath)
   const content = decodeIcsText(buffer)
-  writeLastIcsCache(content)
+  storeImport(getCacheDir(), content)
   return content
 })
 
-handle('load-last-ics', noInput, async (): Promise<SavedSchedule | null> => {
-  try {
-    const p = getLastIcsCachePath()
-    if (!fs.existsSync(p)) return null
-    return { text: fs.readFileSync(p, 'utf-8'), savedAt: fs.statSync(p).mtimeMs }
-  } catch {
-    return null
-  }
-})
+handle('load-last-ics', noInput, async (): Promise<SavedSchedule | null> => readPlan(getCacheDir()))
 
 handle('clear-cache', noInput, async (): Promise<boolean> => {
   try {
@@ -465,6 +489,11 @@ handle('theme:set', themeSchema, async (theme): Promise<void> => {
 
 handle('animations:set', z.boolean(), async (animations): Promise<void> => {
   settings = { ...settings, animations }
+  saveSettings(settings)
+})
+
+handle('notify-changes:set', z.boolean(), async (notifyChanges): Promise<void> => {
+  settings = { ...settings, notifyChanges }
   saveSettings(settings)
 })
 
@@ -584,10 +613,6 @@ function getCacheDir(): string {
   return join(app.getPath('userData'), 'cache')
 }
 
-function getLastIcsCachePath(): string {
-  return join(getCacheDir(), 'latest.ics')
-}
-
 function getDebugCopyPath(): string {
   return join(app.getPath('userData'), 'logs', 'last-sync.ics')
 }
@@ -597,13 +622,6 @@ function getLogPath(): string {
 }
 
 function deleteScheduleFiles(): void {
-  for (const file of [getLastIcsCachePath(), getDebugCopyPath(), getLogPath()]) {
-    fs.rmSync(file, { force: true })
-  }
-}
-
-function writeLastIcsCache(icsText: string): void {
-  const dir = getCacheDir()
-  fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(getLastIcsCachePath(), icsText, 'utf-8')
+  deletePlan(getCacheDir())
+  for (const file of [getDebugCopyPath(), getLogPath()]) fs.rmSync(file, { force: true })
 }

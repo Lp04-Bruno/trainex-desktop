@@ -1,6 +1,11 @@
 import { Fragment, type ReactElement } from 'react'
-import { dateFromDayKey, dayKeyFromDate, formatDayTitle, formatDuration } from '../../lib/date'
-import type { Lesson } from '../../lib/lessons'
+import {
+  dateFromDayKey,
+  dayKeyFromDate,
+  formatDayTitle,
+  formatDuration
+} from '../../../../shared/date'
+import type { Lesson } from '../../../../shared/lessons'
 import { pauseBefore, stateOf } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
 import { FreeDays } from './FreeDays'

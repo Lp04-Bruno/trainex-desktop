@@ -22,6 +22,8 @@
 
   --danger: light-dark(#b3261e, #ff9d94);
   --danger-soft: light-dark(#fdeceb, #46201f);
+  /* What is different from before, readable on every subject */
+  --changed: light-dark(#8a3d00, #ffc46b);
   --success: light-dark(#0a5f5a, #86d9d2);
   --success-soft: light-dark(#d9f0ee, #113d3a);
 

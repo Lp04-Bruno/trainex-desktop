@@ -1,15 +1,5 @@
 import ICAL from 'ical.js'
-
-export type TrainexEvent = {
-  id: string
-  summary: string
-  start: string // ISO
-  end: string // ISO
-  location?: string
-  description?: string
-  categories?: string[]
-  cancelled?: boolean
-}
+import type { TrainexEvent } from './trainexEvent'
 
 // Recurring events without an end are shown this far ahead
 const HORIZON_DAYS = 400

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactElement } from 'react'
-import { dayKeyFromDate, formatDayTitle, formatTime, formatWeek } from '../../lib/date'
-import type { Lesson } from '../../lib/lessons'
+import { formerRoom, formerTime } from '../../../../shared/changes'
+import { dayKeyFromDate, formatDayTitle, formatTime, formatWeek } from '../../../../shared/date'
+import type { Lesson } from '../../../../shared/lessons'
 import { stateOf, type DayBucket } from '../../lib/schedule'
 import { subjectKey } from '../../lib/subjectColors'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
@@ -97,7 +98,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
             {day.lessons.filter(isLong).map((lesson) => (
               <WeekLesson key={lesson.id} lesson={lesson} dayKey={day.key} look={look(lesson)}>
                 <span>
-                  {formatTime(lesson.start)}–{formatTime(lesson.end)}
+                  {formatTime(lesson.start)}–{formatTime(lesson.end)} <NewMark lesson={lesson} />
                 </span>
               </WeekLesson>
             ))}
@@ -118,7 +119,8 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
               }}
             >
               <span>
-                {block.lesson.cancelled ? 'Abgesagt' : <b>{block.lesson.room?.number}</b>}
+                {block.lesson.cancelled ? 'Abgesagt' : <b>{block.lesson.room?.number}</b>}{' '}
+                <NewMark lesson={block.lesson} />
               </span>
             </WeekLesson>
           ))
@@ -172,6 +174,12 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
   )
 }
 
+/** Only that something is new. The day and the tooltip say what it was before. */
+function NewMark({ lesson }: { lesson: Lesson }): ReactElement | null {
+  if (!lesson.change || lesson.cancelled) return null
+  return <span className="changed">neu</span>
+}
+
 type WeekLessonProps = {
   lesson: Lesson
   dayKey: string
@@ -182,10 +190,17 @@ type WeekLessonProps = {
 
 function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps): ReactElement {
   const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
-  const { subject, room, lecturer } = lesson
+  const { subject, room, lecturer, change } = lesson
   const place = room && (room.building ? `${room.number} (${room.building})` : room.number)
   const time = `${formatTime(lesson.start)} bis ${formatTime(lesson.end)}`
-  const details = [time, subject, place, lecturer, lesson.cancelled && 'abgesagt'].filter(Boolean)
+  const details = [
+    [time, formerTime(change)].filter(Boolean).join(' '),
+    subject,
+    [place, formerRoom(change)].filter(Boolean).join(' '),
+    lecturer,
+    lesson.cancelled && 'abgesagt',
+    change === 'added' && 'neuer Termin'
+  ].filter(Boolean)
   const weekday = new Date(lesson.start).toLocaleDateString('de-DE', { weekday: 'long' })
 
   return (

@@ -1,6 +1,6 @@
 import { Popover } from 'radix-ui'
 import { useRef, useState, type ReactElement } from 'react'
-import { formatAge } from '../lib/date'
+import { formatAge } from '../../../shared/date'
 import { focusPage } from '../lib/focus'
 import { useNow } from '../stores/clock'
 import { useSchedule } from '../stores/schedule'

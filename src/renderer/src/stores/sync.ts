@@ -57,7 +57,7 @@ export async function syncNow(): Promise<void> {
       : await window.api.syncTrainexIcsSaved(date)
     if (!res.ok) return res
 
-    showCalendar(res.icsText, 'sync')
+    showCalendar(res.icsText, 'sync', res.changed)
     if (password) markVerified(username, password)
     showToast('success', `Stundenplan geladen: ${shownCount()}.`)
     return res
@@ -79,7 +79,7 @@ export async function reload(): Promise<void> {
     const res = await window.api.syncTrainexIcsSaved(date)
     if (!res.ok) return res
 
-    showCalendar(res.icsText, 'reload')
+    showCalendar(res.icsText, 'reload', res.changed)
     useSync.setState({ lastReloadAt: now })
     showToast('success', 'Stundenplan erfolgreich aktualisiert.')
     return res

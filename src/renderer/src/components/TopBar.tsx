@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { formatWeek } from '../lib/date'
+import { formatWeek } from '../../../shared/date'
 import { weekOf } from '../lib/week'
 import { useNow } from '../stores/clock'
 import { goRelativeDay, goRelativeWeek, goToday, useSchedule } from '../stores/schedule'
