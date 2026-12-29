@@ -17,6 +17,8 @@ Der Knopf **Stand** oben rechts zeigt, wie alt der Stundenplan ist, und lädt ih
 
 Nach jedem Laden vergleicht die App den neuen Plan mit dem alten. Geänderte Räume und Zeiten, Absagen und neue Termine stehen am Termin, bis er vorbei ist. Was die nächsten 7 Tage betrifft, meldet zusätzlich Windows; das lässt sich in den **Einstellungen** ausschalten.
 
+Beim Schließen des Fensters endet die App. Sollen Änderungen auch danach gemeldet werden, schalte in den **Einstellungen** unter **Allgemein** ein, dass sie **im Infobereich weiterläuft**. Das Symbol neben der Uhr öffnet das Fenster wieder, mit der rechten Maustaste kannst du dort aktualisieren und die App beenden.
+
 ### Wenn du schon eine ICS-Datei hast
 
 Du kannst auch eine Datei importieren:

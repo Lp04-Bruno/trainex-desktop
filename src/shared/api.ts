@@ -32,6 +32,7 @@ export type SettingsView = {
   theme: Theme
   animations: boolean
   notifyChanges: boolean
+  keepRunning: boolean
 }
 
 export type ExportFile = { format: 'json' | 'csv'; suggestedName: string; content: string }
@@ -52,10 +53,16 @@ export type TrainexApi = {
   setAnimations: (enabled: boolean) => Promise<void>
   /** Whether Windows tells about changes of the next days. */
   setNotifyChanges: (enabled: boolean) => Promise<void>
+  /** Whether the app goes on in the notification area when the window is closed. */
+  setKeepRunning: (enabled: boolean) => Promise<void>
+  /** Asks whether to do so. True if the user wants it, it is then already set. */
+  askToKeepRunning: () => Promise<boolean>
   syncTrainexIcs: (login: SignIn) => Promise<SyncOutcome>
   syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
-  /** The user has clicked a message about changes, dayKey is the first changed day. */
+  /** The first changed day after a click on a message, today when the closed window opens again. */
   onOpenDay: (callback: (dayKey: string) => void) => () => void
+  /** The user wants to refresh from the notification area. */
+  onReload: (callback: () => void) => () => void
   /** An automatic refresh begins or ends. */
   onRefreshing: (callback: (running: boolean) => void) => () => void
   onSyncStatus: (callback: (text: string) => void) => () => void

@@ -163,6 +163,98 @@ type WithNotices = { notices: { title: string; emit: (event: string) => void }[]
 const notices = (app: ElectronApplication): Promise<string[]> =>
   app.evaluate(() => (globalThis as unknown as WithNotices).notices.map((n) => n.title))
 
+test('goes on without its window if wanted, and ends with it otherwise', async ({ start }) => {
+  const env = { TRAINEX_BASE_URL: server.url }
+  await saveLogin(start, env)
+  let app = await start(env)
+  let page = await appWindow(app)
+  const keepRunning = page.getByRole('switch', { name: 'Im Infobereich weiterlaufen' })
+
+  // Asked when the messages are switched on, since they would end with the window
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = () => Promise.resolve({ response: 0, checkboxChecked: false })
+  })
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByRole('tab', { name: 'Allgemein' }).click()
+  await expect(keepRunning).not.toBeChecked()
+  const messages = page.getByRole('switch', { name: 'Änderungen melden' })
+  await messages.uncheck()
+  await messages.check()
+  await expect(keepRunning).toBeChecked()
+
+  await closeWindow(app)
+  await expect.poll(() => isShown(app)).toBe(false)
+  server.mode.calendar = calendar.replace('Raum 204', 'Raum 305')
+  expect(await trayMenu(app)).toEqual([
+    expect.stringMatching(/^Stand: heute, \d\d:\d\d$/),
+    'Öffnen',
+    'Aktualisieren',
+    'Beenden'
+  ])
+  await trayMenu(app, 'Aktualisieren')
+  await expect.poll(() => notices(app)).toEqual(['Raum geändert'])
+
+  // Opens like at a new start, but a minimized window stays where it was
+  const agenda = page.locator('.agenda')
+  await clickTray(app)
+  await expect.poll(() => isShown(app)).toBe(true)
+  await expect(agenda).toContainText('Raum 305 statt Raum 204')
+  await page.keyboard.press('ArrowRight')
+  await expect(agenda).toContainText('Keine Termine')
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
+  await expect.poll(() => isShown(app)).toBe(false)
+  await clickTray(app)
+  await expect.poll(() => isShown(app)).toBe(true)
+  await expect(agenda).toContainText('Keine Termine')
+  await closeWindow(app)
+  await clickTray(app)
+  await expect(agenda).toContainText('Raum 305 statt Raum 204')
+  let ended = app.waitForEvent('close')
+  await trayMenu(app, 'Beenden').catch(() => {}) // may not answer any more
+  await ended
+
+  // Refused while nobody is looking: without a message it would seem that nothing changes
+  server.mode.passwordChanged = true
+  app = await start(env)
+  page = await appWindow(app)
+  await closeWindow(app)
+  await trayMenu(app, 'Aktualisieren')
+  await expect.poll(() => notices(app)).toEqual(['Stundenplan wird nicht mehr aktualisiert'])
+  expect(await trayMenu(app)).not.toContain('Aktualisieren')
+
+  await clickTray(app)
+  await page.getByRole('button', { name: 'Zur Anmeldung' }).click()
+  await page.getByRole('button', { name: 'Abmelden' }).click()
+  await expect(page.getByLabel('Benutzername')).toBeVisible()
+  ended = app.waitForEvent('close')
+  await closeWindow(app)
+  await ended
+})
+
+type WithTray = { tray: { emit: (event: string) => boolean; menu: Electron.Menu } | null }
+
+const clickTray = (app: ElectronApplication): Promise<boolean | undefined> =>
+  app.evaluate(() => (globalThis as unknown as WithTray).tray?.emit('click'))
+
+/** What can be chosen at the icon next to the clock, after choosing one if named. */
+const trayMenu = (app: ElectronApplication, choose?: string): Promise<string[]> =>
+  app.evaluate((_, choose) => {
+    const { tray } = globalThis as unknown as WithTray
+    if (!tray) throw new Error('No icon')
+    tray.emit('right-click')
+    const items = tray.menu.items.filter((item) => item.type !== 'separator')
+    items.find((item) => item.label === choose)?.click()
+    // The first line only informs
+    return items.filter((item, i) => i === 0 || item.enabled).map((item) => item.label)
+  }, choose)
+
+const isShown = (app: ElectronApplication): Promise<boolean> =>
+  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()))
+
+/** Not page.close(), which would skip what the app does then. */
+const closeWindow = (app: ElectronApplication): Promise<void> =>
+  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {}) // may not answer any more
+
 test('names maintenance and falls back to the page with the calendar link', async ({
   start,
   dir

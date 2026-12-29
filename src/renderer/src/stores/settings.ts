@@ -11,7 +11,8 @@ export const useSettings = create<SettingsView>(() => ({
   troubleshooting: false,
   theme: 'system',
   animations: true,
-  notifyChanges: true
+  notifyChanges: true,
+  keepRunning: false
 }))
 
 export const isSignedIn = (s: SettingsView): boolean => s.hasSavedPassword
@@ -68,6 +69,19 @@ export async function setAnimations(animations: boolean): Promise<void> {
 export async function setNotifyChanges(notifyChanges: boolean): Promise<void> {
   useSettings.setState({ notifyChanges })
   await window.api.setNotifyChanges(notifyChanges)
+}
+
+export async function setKeepRunning(keepRunning: boolean): Promise<void> {
+  useSettings.setState({ keepRunning })
+  await window.api.setKeepRunning(keepRunning)
+}
+
+/** Messages are of little use if the app ends with its window, so this asks about that too. */
+export async function setNotifyChangesAndAsk(notifyChanges: boolean): Promise<void> {
+  await setNotifyChanges(notifyChanges)
+  const { hasSavedPassword, keepRunning } = useSettings.getState()
+  if (!notifyChanges || !hasSavedPassword || keepRunning) return
+  if (await window.api.askToKeepRunning()) useSettings.setState({ keepRunning: true })
 }
 
 export async function showLog(): Promise<void> {

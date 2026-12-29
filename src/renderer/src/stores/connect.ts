@@ -3,7 +3,7 @@ import { useClock } from './clock'
 import { showCalendar } from './schedule'
 import { loadSettings } from './settings'
 import { followKeys } from './shortcuts'
-import { setSyncDate, today, useSync } from './sync'
+import { reload, setSyncDate, today, useSync } from './sync'
 import { showToast } from './toast'
 import { openDay, openPlanner } from './view'
 
@@ -25,6 +25,7 @@ export async function connect(): Promise<void> {
     openPlanner()
     openDay(dayKey)
   })
+  window.api.onReload(() => void reload())
 
   followKeys()
 

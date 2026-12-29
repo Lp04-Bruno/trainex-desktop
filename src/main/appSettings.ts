@@ -18,6 +18,8 @@ export type AppSettings = {
   animations?: boolean
   /** On unless switched off here */
   notifyChanges?: boolean
+  /** Closing the window only hides it. Only while a password is saved. */
+  keepRunning?: boolean
   window?: WindowPlace
 }
 
@@ -61,6 +63,7 @@ export function loadSettings(): AppSettings {
       theme: themeSchema.safeParse(parsed.theme).data,
       animations: parsed.animations !== false,
       notifyChanges: parsed.notifyChanges !== false,
+      keepRunning: Boolean(parsed.keepRunning),
       window: windowPlaceSchema.safeParse(parsed.window).data
     }
   } catch {
@@ -86,7 +89,8 @@ export async function toPublicSettings(settings: AppSettings): Promise<SettingsV
     troubleshooting: Boolean(settings.troubleshooting),
     theme: settings.theme ?? 'system',
     animations: settings.animations ?? true,
-    notifyChanges: settings.notifyChanges ?? true
+    notifyChanges: settings.notifyChanges ?? true,
+    keepRunning: Boolean(settings.keepRunning)
   }
 }
 

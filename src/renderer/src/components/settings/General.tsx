@@ -3,7 +3,8 @@ import {
   isSignedIn,
   setAnimations,
   setAutoRefresh,
-  setNotifyChanges,
+  setKeepRunning,
+  setNotifyChangesAndAsk,
   setTheme,
   useSettings
 } from '../../stores/settings'
@@ -46,7 +47,18 @@ export function General(): ReactElement {
         title="Änderungen melden"
         hint="Windows-Meldung für die nächsten 7 Tage. Am Termin stehen Änderungen in jedem Fall."
         checked={settings.notifyChanges}
-        onChange={setNotifyChanges}
+        onChange={setNotifyChangesAndAsk}
+      />
+      <SwitchRow
+        title="Im Infobereich weiterlaufen"
+        hint={
+          signedIn
+            ? 'Nach dem Schließen läuft die App neben der Uhr weiter und meldet Änderungen'
+            : 'Dafür musst du unter „Konto“ angemeldet bleiben'
+        }
+        checked={settings.keepRunning}
+        disabled={!signedIn}
+        onChange={setKeepRunning}
       />
       <MonthRow />
       <Row

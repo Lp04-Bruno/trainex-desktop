@@ -6,7 +6,8 @@ import {
   nativeTheme,
   Notification,
   screen,
-  shell
+  shell,
+  type MenuItemConstructorOptions
 } from 'electron'
 import { z } from 'zod'
 import { join } from 'path'
@@ -27,7 +28,7 @@ import type {
   SyncResultEvent,
   SyncSource
 } from '../shared/api'
-import { dayKeyFromIso } from '../shared/date'
+import { dayKeyFromDate, dayKeyFromIso, formatSavedAt } from '../shared/date'
 import { toLessons } from '../shared/lessons'
 import type { TrainexEvent } from '../shared/trainexEvent'
 import { nextRefreshAt } from './autoRefresh'
@@ -45,6 +46,7 @@ import {
   emptySettings,
   type AppSettings
 } from './appSettings'
+import { hasTray, removeTray, showTray } from './tray'
 
 // A second start only brings the running window to the front, see 'second-instance'
 const isFirstInstance = app.requestSingleInstanceLock()
@@ -61,6 +63,10 @@ if (process.platform === 'win32') {
 }
 
 let mainWindow: BrowserWindow | null = null
+// The app is ending, so closing the window no longer just hides it
+let quitting = false
+// Closed by the user while the app goes on. Not the same as invisible, which a minimized one is too.
+let windowClosed = false
 
 let settings: AppSettings = emptySettings()
 const REJECTED: SyncProblem = {
@@ -82,27 +88,14 @@ let notice: Notification | null = null
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex')
 
-function resolveWindowIconPath(): string | undefined {
-  const iconFile = process.platform === 'win32' ? 'phwt_logo.ico' : 'phwt_logo.png'
-  const candidates = [
-    join(process.cwd(), 'resources', iconFile),
-    join(process.cwd(), 'resources', 'phwt_logo.png'),
-
-    join(app.getAppPath(), 'resources', iconFile),
-    join(app.getAppPath(), 'resources', 'phwt_logo.png'),
-    join(process.resourcesPath, iconFile),
-    join(process.resourcesPath, 'phwt_logo.png'),
-    join(process.resourcesPath, 'app.asar.unpacked', 'resources', iconFile),
-    join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'phwt_logo.png')
-  ]
-  for (const p of candidates) {
-    try {
-      if (fs.existsSync(p)) return p
-    } catch {
-      /* ignore */
-    }
-  }
-  return undefined
+/** Unpacked from the archive in the installed app, next to the sources during development. */
+function appIcon(): string | undefined {
+  const file = process.platform === 'win32' ? 'phwt_logo.ico' : 'phwt_logo.png'
+  return [
+    join(process.resourcesPath, 'app.asar.unpacked', 'resources', file),
+    join(app.getAppPath(), 'resources', file),
+    join(process.cwd(), 'resources', file)
+  ].find((path) => fs.existsSync(path))
 }
 
 /** The first check follows at once, at the start of the app also at night. */
@@ -142,16 +135,22 @@ async function refreshIfDue(atAnyTime = false): Promise<void> {
   }
 }
 
-/** One message for all changes. A click leads to the first of them. */
-function announce(news: TrainexEvent[]): void {
-  if (news.length === 0 || settings.notifyChanges === false || !Notification.isSupported()) return
-  const lessons = toLessons(news)
-  notice = new Notification(noticeFor(lessons))
+/** A message from Windows. A click on it opens the window. */
+function notify(text: { title: string; body: string }, dayKey?: string): void {
+  if (settings.notifyChanges === false || !Notification.isSupported()) return
+  notice = new Notification(text)
   notice.on('click', () => {
     bringToFront()
-    mainWindow?.webContents.send('open-day', dayKeyFromIso(lessons[0].start))
+    if (dayKey) mainWindow?.webContents.send('open-day', dayKey)
   })
   notice.show()
+}
+
+/** One message for all changes. A click leads to the first of them. */
+function announce(news: TrainexEvent[]): void {
+  if (news.length === 0) return
+  const lessons = toLessons(news)
+  notify(noticeFor(lessons), dayKeyFromIso(lessons[0].start))
 }
 
 function setSyncProblem(problem: SyncProblem | null): void {
@@ -164,6 +163,13 @@ function setLoginRejected(rejected: boolean): void {
   if (Boolean(settings.loginRejected) === rejected) return
   settings = { ...settings, loginRejected: rejected }
   saveSettings(settings)
+  // Nobody sees the notice in a closed or minimized window, and there will be no more messages about changes
+  if (rejected && !mainWindow?.isVisible()) {
+    notify({
+      title: 'Stundenplan wird nicht mehr aktualisiert',
+      body: 'TraiNex hat das gespeicherte Passwort abgelehnt. Bitte gib das neue ein.'
+    })
+  }
 }
 
 /** encryptedPassword: kept for the next times if the login works */
@@ -203,10 +209,12 @@ function forgetPassword(): void {
     ...settings,
     encryptedPasswordBase64: undefined,
     loginRejected: false,
-    autoRefreshEnabled: false
+    autoRefreshEnabled: false,
+    keepRunning: false
   }
   saveSettings(settings)
   startOrStopAutoRefresh()
+  showOrRemoveTray()
   // It was about the login that is gone now
   setSyncProblem(null)
 }
@@ -305,7 +313,7 @@ function windowButtons(): Electron.TitleBarOverlayOptions {
 }
 
 function createWindow(): void {
-  const iconPath = resolveWindowIconPath()
+  const iconPath = appIcon()
   const screens = screen.getAllDisplays().map((display) => display.workArea)
   const window = new BrowserWindow({
     width: 1100,
@@ -343,7 +351,13 @@ function createWindow(): void {
     startOrStopAutoRefresh(true)
   })
   // The second one instead of the first when Windows shuts down
-  window.on('close', () => rememberPlace(window))
+  window.on('close', (event) => {
+    rememberPlace(window)
+    if (quitting || !hasTray()) return
+    event.preventDefault()
+    windowClosed = true
+    window.hide()
+  })
   window.on('session-end', () => rememberPlace(window))
   window.on('closed', () => {
     mainWindow = null
@@ -379,12 +393,47 @@ function rememberPlace(window: BrowserWindow): void {
 
 function bringToFront(): void {
   if (!mainWindow) return
+  // Opens like at a new start
+  if (windowClosed) {
+    windowClosed = false
+    mainWindow.webContents.send('open-day', dayKeyFromDate(new Date()))
+    void refreshIfDue(true)
+  }
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
 }
 
+function showOrRemoveTray(): void {
+  const wanted = settings.keepRunning && settings.encryptedPasswordBase64
+  const icon = wanted && appIcon()
+  if (icon) showTray(icon, bringToFront, trayMenu)
+  else removeTray()
+}
+
+function trayMenu(): MenuItemConstructorOptions[] {
+  const savedAt = planSavedAt(getCacheDir())
+  const age = savedAt ? `Stand: ${formatSavedAt(savedAt, new Date())}` : 'Kein Stundenplan'
+  const running = syncsRunning > 0
+  return [
+    { label: syncProblem?.error ?? age, enabled: false },
+    { type: 'separator' },
+    { label: 'Öffnen', click: bringToFront },
+    {
+      label: running ? 'Wird aktualisiert…' : 'Aktualisieren',
+      // A refused password is not tried again
+      enabled: !running && !settings.loginRejected,
+      // Like the button in the window, with the same waiting time
+      click: () => mainWindow?.webContents.send('reload')
+    },
+    { label: 'Beenden', click: () => app.quit() }
+  ]
+}
+
 app.on('second-instance', bringToFront)
+app.on('before-quit', () => {
+  quitting = true
+})
 
 app.whenReady().then(() => {
   if (!isFirstInstance) return
@@ -396,6 +445,7 @@ app.whenReady().then(() => {
   // Up to 0.1.4 every sync left this copy behind
   if (!settings.troubleshooting) fs.rmSync(getDebugCopyPath(), { force: true })
   createWindow()
+  showOrRemoveTray()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -488,6 +538,7 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
   acceptedLogin = null
   nativeTheme.themeSource = 'system'
   startOrStopAutoRefresh()
+  showOrRemoveTray()
   nextAutoRefreshAtMs = 0
   setSyncProblem(null)
   deleteSettings()
@@ -516,6 +567,31 @@ handle('animations:set', z.boolean(), async (animations): Promise<void> => {
 handle('notify-changes:set', z.boolean(), async (notifyChanges): Promise<void> => {
   settings = { ...settings, notifyChanges }
   saveSettings(settings)
+})
+
+function setKeepRunning(enabled: boolean): void {
+  settings = { ...settings, keepRunning: enabled && Boolean(settings.encryptedPasswordBase64) }
+  saveSettings(settings)
+  showOrRemoveTray()
+}
+
+handle('keep-running:set', z.boolean(), async (enabled): Promise<void> => setKeepRunning(enabled))
+
+handle('keep-running:ask', noInput, async (): Promise<boolean> => {
+  if (!mainWindow) return false
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: 'question',
+    message: 'Auch bei geschlossenem Fenster melden?',
+    detail:
+      'Die App läuft dann nach dem Schließen im Infobereich neben der Uhr weiter. ' +
+      'Beenden kannst du sie dort mit der rechten Maustaste.',
+    buttons: ['Weiterlaufen lassen', 'Nein'],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true
+  })
+  if (response === 0) setKeepRunning(true)
+  return response === 0
 })
 
 handle('troubleshooting:set', z.boolean(), async (enabled): Promise<void> => {

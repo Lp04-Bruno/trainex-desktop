@@ -1,7 +1,13 @@
 import { useEffect, type ReactElement } from 'react'
 import { keepFocus } from '../lib/focus'
 import { importFile, shownCount, useSchedule } from '../stores/schedule'
-import { isSignedIn, setNotifyChanges, setStaySignedIn, useSettings } from '../stores/settings'
+import {
+  isSignedIn,
+  setKeepRunning,
+  setNotifyChanges,
+  setStaySignedIn,
+  useSettings
+} from '../stores/settings'
 import { signIn, useSync } from '../stores/sync'
 import { leaveSetup, startSetup } from '../stores/view'
 import { SwitchRow } from './settings/Row'
@@ -12,7 +18,8 @@ export function Setup(): ReactElement {
   const done = useSchedule((s) => s.source !== null)
   const busy = useSync((s) => s.busy)
   const settings = useSettings()
-  const { username, canEncrypt, notifyChanges } = settings
+  const { username, canEncrypt, notifyChanges, keepRunning } = settings
+  const signedIn = isSignedIn(settings)
   useEffect(keepFocus, [done])
 
   async function submit(login: Parameters<typeof signIn>[0]): Promise<boolean> {
@@ -53,7 +60,7 @@ export function Setup(): ReactElement {
               ? 'Speichert das Passwort verschlüsselt auf diesem PC und hält den Plan aktuell'
               : 'Auf diesem PC nicht möglich, weil sich das Passwort nicht verschlüsseln lässt'
           }
-          checked={isSignedIn(settings)}
+          checked={signedIn}
           disabled={!done || !canEncrypt}
           onChange={setStaySignedIn}
         />
@@ -63,6 +70,17 @@ export function Setup(): ReactElement {
           checked={done && notifyChanges}
           disabled={!done}
           onChange={setNotifyChanges}
+        />
+        <SwitchRow
+          title="Auch bei geschlossenem Fenster"
+          hint={
+            done && !signedIn
+              ? 'Dafür musst du angemeldet bleiben'
+              : 'Die App läuft dann im Infobereich neben der Uhr weiter'
+          }
+          checked={keepRunning}
+          disabled={!signedIn || !notifyChanges}
+          onChange={setKeepRunning}
         />
         {done && (
           <button className="btn" onClick={leaveSetup}>

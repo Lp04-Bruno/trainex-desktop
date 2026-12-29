@@ -188,6 +188,12 @@ label.setting:not(.setting--off) {
   padding: 14px 0;
 }
 
+/* Belongs to the step above */
+.setup .setting:last-of-type {
+  padding-left: 18px;
+  border-top: 0;
+}
+
 .setup__page > .btn {
   margin-top: 10px;
 }
