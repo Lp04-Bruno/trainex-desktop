@@ -29,6 +29,8 @@ const TRAINEX_URL = 'https://trex.phwt.de/phwt-trainex/'
 // Kept in memory only (no "persist:"), separate from the window that shows the app
 const PARTITION = 'trainex-sync'
 const STEP_TIMEOUT_MS = 30_000
+// TraiNex took up to 20 seconds for the page with all lessons of a term
+const DOWNLOAD_TIMEOUT_MS = 90_000
 // Our scripts run apart from those of the page, which cannot see or change them
 const SCRIPT_WORLD = 1001
 
@@ -117,8 +119,8 @@ async function loadCalendar(
   { month, year, log }: TrainexSyncArgs
 ): Promise<string> {
   const folder = new URL('cfm/einsatzplan/', baseUrl)
-  // TraiNex only hands out the calendar after this page was asked for. Not opened, since the page
-  // after the login may still be sending the window on.
+  // TraiNex hands out as a calendar what this page has listed before: every lesson from today on. Not
+  // opened, since the page after the login may still be sending the window on.
   const list = await page.download(new URL('einsatzplan_listenansicht_kt.cfm', folder).toString())
   log('sync:list-page', { status: list.status, bytes: list.body.length })
   assertAvailable(list.status)
@@ -174,11 +176,12 @@ function openHiddenPage(origin: string): HiddenPage {
     httpStatus = status
   })
 
-  const run = async <T>(script: string): Promise<T> => {
+  const run = async <T>(script: string, timeoutMs = STEP_TIMEOUT_MS): Promise<T> => {
     for (let attempt = 1; ; attempt++) {
       try {
         const result: unknown = await withTimeout(
-          contents.executeJavaScriptInIsolatedWorld(SCRIPT_WORLD, [{ code: script }])
+          contents.executeJavaScriptInIsolatedWorld(SCRIPT_WORLD, [{ code: script }]),
+          timeoutMs
         )
         return result as T
       } catch (e) {
@@ -228,7 +231,8 @@ function openHiddenPage(origin: string): HiddenPage {
           }
           const contentType = response.headers.get('content-type')
           return { status: response.status, contentType, body: btoa(text) }
-        })()`
+        })()`,
+        DOWNLOAD_TIMEOUT_MS
       )
       return { ...answer, body: Buffer.from(answer.body, 'base64') }
     },
@@ -279,10 +283,10 @@ function assertAvailable(httpStatus: number): void {
 const timeoutError = (): SyncError =>
   new SyncError('unavailable', 'TraiNex antwortet zu langsam. Bitte später erneut versuchen.')
 
-async function withTimeout<T>(work: Promise<T>): Promise<T> {
+async function withTimeout<T>(work: Promise<T>, timeoutMs = STEP_TIMEOUT_MS): Promise<T> {
   let timer: NodeJS.Timeout | undefined
   const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(timeoutError()), STEP_TIMEOUT_MS)
+    timer = setTimeout(() => reject(timeoutError()), timeoutMs)
   })
   try {
     return await Promise.race([work, timeout])

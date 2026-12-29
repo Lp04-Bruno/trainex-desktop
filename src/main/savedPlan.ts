@@ -91,7 +91,7 @@ function compareWithSaved(dir: string, icsText: string, { login, month }: Origin
     const after = { month, events: parseIcsToEvents(icsText, now) }
     return {
       ...findChanges({ month: known.month, events }, after, now),
-      earlier: keepEarlier(events, after, now)
+      earlier: keepEarlier(events, after.events, now)
     }
   } catch {
     // One of them cannot be read. The page says so when it tries to show it.
