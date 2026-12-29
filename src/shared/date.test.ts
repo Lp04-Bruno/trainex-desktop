@@ -58,8 +58,8 @@ it('names today and yesterday and gives older dates in full', () => {
 
 it.each([
   ['2027-01-11', '2027-01-15', '11. bis 15. Januar'],
-  ['2027-03-29', '2027-04-02', '29. März bis 2. April'],
-  ['2025-12-29', '2026-01-02', '29. Dezember bis 2. Januar 2026']
+  ['2027-03-29', '2027-04-02', '29. März bis 2. Apr.'],
+  ['2025-12-29', '2026-01-02', '29. Dez. bis 2. Jan. 2026']
 ])('names the week from %s to %s', (from, to, expected) => {
   const week = formatWeek(
     [from, to].map((key) => ({ date: dateFromDayKey(key) })),

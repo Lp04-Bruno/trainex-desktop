@@ -36,6 +36,51 @@
   text-overflow: ellipsis;
 }
 
+/* One control: the arrows at its ends stay in place, only the week between them changes */
+.pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
+.pager .btn {
+  min-height: 32px;
+  border-color: transparent;
+}
+
+/* Wide enough for "21. bis 25. September 2027" */
+.pager__title {
+  width: 232px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pager__week {
+  display: block;
+  animation: slide 180ms ease-out;
+}
+
+.pager__week--left {
+  --from: -40px;
+}
+
+.pager__week--right {
+  --from: 40px;
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
 .topbar__end {
   display: flex;
   gap: 8px;
@@ -54,6 +99,10 @@
 
   .narrow-only {
     display: inline;
+  }
+
+  .pager__title {
+    width: 136px;
   }
 }
 

@@ -341,7 +341,11 @@ test('day and week stand side by side, with every name in full down to the small
   const label = (d: Date): string =>
     d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
   const opened = agenda.getByRole('heading', { level: 2 })
-  await page.getByRole('button', { name: 'Nächste Woche' }).click()
+  // The arrow stays under the mouse, however long the name of the week is
+  const next = page.getByRole('button', { name: 'Nächste Woche' })
+  const place = await next.boundingBox()
+  await next.click()
+  expect(await next.boundingBox()).toEqual(place)
   await expect(opened).toContainText(label(day(9)))
   await page.getByRole('button', { name: 'Vorherige Woche' }).click()
   // Without lessons on it, a Sunday is not in the week

@@ -33,15 +33,17 @@ export function formatDayAndMonth(date: Date): string {
   return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
 }
 
-/** "11. bis 15. Januar" or "28. Dezember bis 1. Januar 2027", in short "28.12. bis 01.01." */
+/** "11. bis 15. Januar" or "28. Dez. bis 1. Jan. 2027", in short "28.12. bis 01.01." */
 export function formatWeek(week: { date: Date }[], now: Date): { long: string; short: string } {
   const [from, to] = [week[0].date, week[week.length - 1].date]
   const sameMonth = from.getMonth() === to.getMonth()
-  const start = sameMonth ? `${from.getDate()}.` : formatDayAndMonth(from)
+  const month = sameMonth ? 'long' : 'short'
+  const day = (date: Date): string => date.toLocaleDateString('de-DE', { day: 'numeric', month })
+  const start = sameMonth ? `${from.getDate()}.` : day(from)
   const year = to.getFullYear() === now.getFullYear() ? '' : ` ${to.getFullYear()}`
   const short = (date: Date): string => formatDayShort(date).split(', ')[1]
   return {
-    long: `${start} bis ${formatDayAndMonth(to)}${year}`,
+    long: `${start} bis ${day(to)}${year}`,
     short: `${short(from)} bis ${short(to)}`
   }
 }
