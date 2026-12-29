@@ -55,7 +55,9 @@ export function TopBar(): ReactElement {
 
 function SettingsButton({ inSettings }: { inSettings: boolean }): ReactElement {
   const marked = useUpdate(isWaiting) && !inSettings
-  const name = marked ? 'Einstellungen, neue Version verfügbar' : 'Einstellungen'
+  const onlyOld = useUpdate((s) => !isWaiting({ ...s, old: undefined }))
+  const reason = onlyOld ? 'alte Version noch installiert' : 'neue Version verfügbar'
+  const name = marked ? `Einstellungen, ${reason}` : 'Einstellungen'
   return (
     <button
       className={marked ? 'btn btn--ghost btn--icon btn--marked' : 'btn btn--ghost btn--icon'}

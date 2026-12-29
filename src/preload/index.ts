@@ -33,6 +33,7 @@ const api: TrainexApi = {
   getSyncProblem: () => ipcRenderer.invoke('sync-problem:get'),
   onSyncProblem: (callback) => listen<SyncProblem | null>('sync-problem', callback),
   showLog: () => ipcRenderer.invoke('show-log'),
+  showLicenses: () => ipcRenderer.invoke('show-licenses'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setStaySignedIn: (stay) => ipcRenderer.invoke('stay-signed-in:set', stay),
   signOut: () => ipcRenderer.invoke('sign-out'),
@@ -42,6 +43,7 @@ const api: TrainexApi = {
   checkForUpdate: () => ipcRenderer.invoke('update:check'),
   loadUpdate: () => ipcRenderer.invoke('update:load'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  removeOldVersion: () => ipcRenderer.invoke('update:remove-old'),
   exportFile: (file) => ipcRenderer.invoke('export-file', file)
 }
 

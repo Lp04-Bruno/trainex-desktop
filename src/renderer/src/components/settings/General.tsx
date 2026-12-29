@@ -9,6 +9,7 @@ import {
   useSettings
 } from '../../stores/settings'
 import { Segments } from '../Segments'
+import { OldVersion } from './OldVersion'
 import { Row, SwitchRow } from './Row'
 import { Update } from './Update'
 
@@ -24,6 +25,7 @@ export function General(): ReactElement {
   return (
     <>
       <Update />
+      <OldVersion />
       <Row title="Design">
         <Segments label="Design" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Row>
@@ -74,10 +76,14 @@ export function General(): ReactElement {
         hint={
           <>
             Kontakt: l.preusker@stud.phwt.de
-            <br />© {new Date().getFullYear()}, All Rights Reserved, Details in der Datei LICENSE
+            <br />© {new Date().getFullYear()} L. Preusker, All Rights Reserved
           </>
         }
-      />
+      >
+        <button className="btn btn--ghost" onClick={window.api.showLicenses}>
+          Lizenzen
+        </button>
+      </Row>
     </>
   )
 }

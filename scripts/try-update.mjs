@@ -1,27 +1,12 @@
 import assert from 'assert/strict'
-import { execFileSync } from 'child_process'
 import fs from 'fs'
 import { createServer } from 'http'
 import path from 'path'
-import { setTimeout as sleep } from 'timers/promises'
 import { _electron } from 'playwright'
+import { findExe, powershell, programs, until, versionOf } from './installed.mjs'
 
-assert(process.env.CI, 'Only for GitHub, see above')
-
-process.on('uncaughtException', (error) => {
-  console.log(`::error::${String(error.stack).replaceAll('\n', '%0A')}`)
-  process.exit(1)
-})
-
-const programs = path.join(process.env.LOCALAPPDATA, 'Programs')
-const exe = fs
-  .readdirSync(programs, { recursive: true })
-  .map((file) => path.join(programs, file))
-  .find((file) => path.basename(file) === 'TraiNexDesktop.exe')
+const exe = findExe(programs)
 assert(exe, 'The app is not installed')
-const powershell = (command) =>
-  execFileSync('powershell', ['-NoProfile', '-Command', command], { encoding: 'utf8' }).trim()
-const installedVersion = () => powershell(`(Get-Item '${exe}').VersionInfo.FileVersion`)
 
 const config = path.join(path.dirname(exe), 'resources', 'app-update.yml')
 const shipped = fs.readFileSync(config, 'utf8')
@@ -32,21 +17,16 @@ for (const line of ['provider: github', 'owner: Lp04-Bruno', 'repo: trainex-desk
 
 const server = createServer((req, res) => {
   const file = path.join('dist-newer', path.basename(req.url.split('?')[0]))
-  console.log(req.method, req.url, fs.existsSync(file))
-  if (!fs.existsSync(file)) return res.writeHead(404).end()
+  const found = fs.existsSync(file) && !file.endsWith('.blockmap')
+  console.log(req.method, req.url, found)
+  if (!found) return res.writeHead(404).end()
   res.writeHead(200, { 'content-length': fs.statSync(file).size })
   fs.createReadStream(file).pipe(res)
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-fs.writeFileSync(
-  config,
-  shipped.replace(
-    /provider: github/,
-    `provider: generic\nurl: http://127.0.0.1:${server.address().port}`
-  )
-)
+const url = `http://127.0.0.1:${server.address().port}`
+fs.writeFileSync(config, shipped.replace('provider: github', `provider: generic\nurl: ${url}`))
 
-const before = installedVersion()
 const app = await _electron.launch({ executablePath: exe })
 const page = await app.firstWindow()
 page.setDefaultTimeout(120_000)
@@ -56,22 +36,15 @@ await page.getByRole('button', { name: 'Installieren' }).click()
 const ended = app.waitForEvent('close', { timeout: 60_000 })
 await page.getByRole('button', { name: 'Neu starten' }).click()
 await ended
-console.log(`${before} has ended to be updated`)
 
 const windowTitle = () =>
   powershell(
     `Get-Process TraiNexDesktop -ErrorAction SilentlyContinue | Where-Object Path -eq '${exe}' | ForEach-Object MainWindowTitle | Where-Object { $_ }`
   )
-const end = Date.now() + 120_000
-while (
-  !fs.existsSync(exe) ||
-  installedVersion() !== '99.0.0' ||
-  windowTitle() !== 'TraiNex Desktop'
-) {
-  assert(Date.now() < end, 'The newer version was not installed and started')
-  await sleep(2000)
-}
-console.log('99.0.0 is installed and has started by itself')
+await until(
+  '99.0.0 is installed and has started by itself',
+  () => fs.existsSync(exe) && versionOf(exe) === '99.0.0' && windowTitle() === 'TraiNex Desktop'
+)
 
 powershell('Stop-Process -Name TraiNexDesktop -Force')
 server.close()

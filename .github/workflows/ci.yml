@@ -85,6 +85,10 @@ jobs:
       - name: Update the installed app to the newer version
         run: node scripts/try-update.mjs
 
+      - name: Replace 0.1.4 with its data
+        if: github.ref_type == 'tag'
+        run: node scripts/try-upgrade.mjs
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
         with:

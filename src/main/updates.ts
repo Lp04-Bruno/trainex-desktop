@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateState } from '../shared/api'
+import { findOldVersion, removeOldVersion } from './oldVersion'
 import type { SyncLogFn } from './syncLogger'
 
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000
@@ -11,8 +12,8 @@ let log: SyncLogFn = () => {}
 
 export const updateState = (): UpdateState => state
 
-function setState(next: Omit<UpdateState, 'installed'>): void {
-  state = { installed: state.installed, ...next }
+function setState(next: Omit<UpdateState, 'installed' | 'old'>): void {
+  state = { installed: state.installed, old: state.old, ...next }
   tell(state)
 }
 
@@ -29,8 +30,22 @@ export function watchUpdates(onChange: (state: UpdateState) => void, logger: Syn
   // Every failure also ends the call it belongs to, but without a listener it would be thrown again
   autoUpdater.on('error', () => {})
 
+  void checkForOld()
   void checkForUpdate(false)
   setInterval(() => void checkForUpdate(false), CHECK_EVERY_MS)
+}
+
+async function checkForOld(): Promise<void> {
+  const old = await findOldVersion()
+  if (old?.version === state.old) return
+  state = { ...state, old: old?.version }
+  tell(state)
+}
+
+export async function removeOld(): Promise<void> {
+  const old = await findOldVersion()
+  if (old) await removeOldVersion(old)
+  await checkForOld()
 }
 
 const isTaken = (): boolean => state.phase === 'loading' || state.phase === 'ready'

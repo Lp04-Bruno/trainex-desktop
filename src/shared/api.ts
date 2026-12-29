@@ -44,6 +44,7 @@ export type UpdateState = {
   installed: string
   phase: 'unknown' | 'checking' | 'latest' | 'available' | 'loading' | 'ready' | 'failed'
   newer?: string
+  old?: string
   percent?: number
 }
 
@@ -75,6 +76,7 @@ export type TrainexApi = {
   getSyncProblem: () => Promise<SyncProblem | null>
   onSyncProblem: (callback: (problem: SyncProblem | null) => void) => () => void
   showLog: () => Promise<boolean>
+  showLicenses: () => Promise<void>
   getSettings: () => Promise<SettingsView>
   setStaySignedIn: (stay: boolean) => Promise<void>
   signOut: () => Promise<void>
@@ -84,5 +86,6 @@ export type TrainexApi = {
   checkForUpdate: () => Promise<void>
   loadUpdate: () => Promise<void>
   installUpdate: () => Promise<void>
+  removeOldVersion: () => Promise<void>
   exportFile: (file: ExportFile) => Promise<ExportOutcome>
 }

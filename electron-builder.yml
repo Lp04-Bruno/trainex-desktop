@@ -4,8 +4,11 @@ directories:
   buildResources: build
 files:
   - out/**
+  - '!out/licenses.txt'
   - resources/**
-  - LICENSE
+extraResources:
+  - from: out/licenses.txt
+    to: licenses.txt
 asarUnpack:
   - resources/**
 
@@ -14,7 +17,7 @@ win:
   signExecutable: false
   icon: resources/phwt_logo.ico
 nsis:
-  artifactName: TraiNex-Desktop-${version}-Setup.${ext}
+  artifactName: TraiNex-Desktop-Setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   oneClick: false

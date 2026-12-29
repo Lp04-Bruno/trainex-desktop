@@ -58,7 +58,14 @@ import {
   type AppSettings
 } from './appSettings'
 import { hasTray, removeTray, showTray } from './tray'
-import { checkForUpdate, installUpdate, loadUpdate, updateState, watchUpdates } from './updates'
+import {
+  checkForUpdate,
+  installUpdate,
+  loadUpdate,
+  removeOld,
+  updateState,
+  watchUpdates
+} from './updates'
 
 const isFirstInstance = app.requestSingleInstanceLock()
 if (!isFirstInstance) app.quit()
@@ -639,6 +646,7 @@ handle('sync-problem:get', noInput, async (): Promise<SyncProblem | null> => syn
 handle('update:get', noInput, async (): Promise<UpdateState> => updateState())
 handle('update:check', noInput, () => checkForUpdate(true))
 handle('update:load', noInput, loadUpdate)
+handle('update:remove-old', noInput, removeOld)
 handle('update:install', noInput, async (): Promise<void> => installUpdate())
 
 handle('show-log', noInput, async (): Promise<boolean> => {
@@ -646,6 +654,11 @@ handle('show-log', noInput, async (): Promise<boolean> => {
   if (!fs.existsSync(log)) return false
   shell.showItemInFolder(log)
   return true
+})
+
+handle('show-licenses', noInput, async (): Promise<void> => {
+  const dir = app.isPackaged ? process.resourcesPath : join(__dirname, '..')
+  await shell.openPath(join(dir, 'licenses.txt'))
 })
 
 handle('settings:get', noInput, (): Promise<SettingsView> => toPublicSettings(settings))
