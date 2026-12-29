@@ -21,7 +21,8 @@ function followWidth(onChange: () => void): () => void {
 }
 
 /** Whether day and week fit next to each other. */
-export const useIsWide = (): boolean => useSyncExternalStore(followWidth, () => wide.matches)
+export const isWide = (): boolean => wide.matches
+export const useIsWide = (): boolean => useSyncExternalStore(followWidth, isWide)
 
 export const showPeriod = (period: Period): void => useView.setState({ period })
 

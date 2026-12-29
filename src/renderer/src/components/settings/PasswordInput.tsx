@@ -32,7 +32,6 @@ export function PasswordInput(): ReactElement {
         const { value } = e.target
         editPassword(masked && value.startsWith(MASK) ? value.slice(MASK.length) : value)
       }}
-      placeholder="TraiNex Passwort"
       autoComplete="current-password"
     />
   )

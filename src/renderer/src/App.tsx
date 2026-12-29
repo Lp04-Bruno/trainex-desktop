@@ -3,11 +3,20 @@ import { Planner } from './components/planner/Planner'
 import { SettingsPage } from './components/settings/SettingsPage'
 import { Toast } from './components/Toast'
 import { TopBar } from './components/TopBar'
+import { focusPage } from './lib/focus'
+import { useSchedule } from './stores/schedule'
+import { useSettings } from './stores/settings'
 import { useView } from './stores/view'
 
 function App(): ReactElement {
   const view = useView((s) => s.view)
+  const animations = useSettings((s) => s.animations)
   useEffect(() => void window.api.pageDrawn(), [])
+  // On the root, since popovers are drawn outside of the app
+  useEffect(() => {
+    document.documentElement.classList.toggle('no-animations', !animations)
+  }, [animations])
+  useKeepFocus()
 
   return (
     <div className="app-shell">
@@ -16,6 +25,15 @@ function App(): ReactElement {
       {view === 'settings' ? <SettingsPage /> : <Planner />}
     </div>
   )
+}
+
+/** A button may take itself off the screen. The keyboard then goes on in what it has opened. */
+function useKeepFocus(): void {
+  const { view, period } = useView()
+  const dayKey = useSchedule((s) => s.selectedDayKey)
+  useEffect(() => {
+    if (document.activeElement === document.body) focusPage()
+  }, [view, period, dayKey])
 }
 
 export default App

@@ -12,6 +12,8 @@ Version: 0.1.4 (siehe [CHANGELOG.md](CHANGELOG.md)).
 4. **Stundenplan laden** klicken
 5. **Zum Plan** wechseln: links steht der Tag, rechts seine Woche. Ein Klick auf einen Tag oder Termin öffnet ihn links, oben blätterst du durch die Wochen
 
+Tasten im Plan: **←** und **→** blättern, **T** springt zu heute, **R** lädt neu.
+
 Der Knopf **Stand** oben rechts zeigt, wie alt der Stundenplan ist, und lädt ihn neu. Ist er rot, nennt ein Klick den Grund.
 
 ### Wenn du schon eine ICS-Datei hast

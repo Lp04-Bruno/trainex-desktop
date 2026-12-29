@@ -443,6 +443,11 @@ handle('theme:set', themeSchema, async (theme): Promise<void> => {
   nativeTheme.themeSource = theme
 })
 
+handle('animations:set', z.boolean(), async (animations): Promise<void> => {
+  settings = { ...settings, animations }
+  saveSettings(settings)
+})
+
 handle('troubleshooting:set', z.boolean(), async (enabled): Promise<void> => {
   settings = { ...settings, troubleshooting: enabled }
   saveSettings(settings)

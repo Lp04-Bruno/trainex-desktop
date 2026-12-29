@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { exportEvents, importFile, useSchedule } from '../../stores/schedule'
-import { setTheme, useSettings } from '../../stores/settings'
+import { setAnimations, setTheme, useSettings } from '../../stores/settings'
 import { setSyncDate, useSync } from '../../stores/sync'
 import { Segments } from '../Segments'
 import { LocalData } from './LocalData'
@@ -8,8 +8,8 @@ import { LoginForm } from './LoginForm'
 
 export function SettingsPage(): ReactElement {
   return (
-    <main className="settings">
-      <section className="settings__panel">
+    <main className="settings" aria-label="Einstellungen" tabIndex={-1}>
+      <div className="settings__panel">
         <div className="settings__subtitle">
           Melde dich an, um deinen Stundenplan direkt aus TraiNex zu laden.
         </div>
@@ -19,6 +19,13 @@ export function SettingsPage(): ReactElement {
         </Section>
         <Section title="Design">
           <ThemeChoice />
+          <AnimationSwitch />
+        </Section>
+        <Section title="Tastenkürzel im Plan">
+          <div>
+            <b>←</b> und <b>→</b> blättern, <b>T</b> springt zu heute, <b>R</b> lädt den Stundenplan
+            neu.
+          </div>
         </Section>
         <Section title="Dateien">
           <Files />
@@ -38,17 +45,17 @@ export function SettingsPage(): ReactElement {
             Lizenz: <b>All Rights Reserved</b> (Details in <b>LICENSE</b>).
           </div>
         </Section>
-      </section>
+      </div>
     </main>
   )
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }): ReactElement {
   return (
-    <div className="settings__section">
-      <div className="settings__sectionTitle">{title}</div>
+    <section className="settings__section">
+      <h2 className="settings__sectionTitle">{title}</h2>
       {children}
-    </div>
+    </section>
   )
 }
 
@@ -64,6 +71,20 @@ function ThemeChoice(): ReactElement {
     <div>
       <Segments label="Design" value={theme} options={THEMES} onChange={setTheme} />
     </div>
+  )
+}
+
+function AnimationSwitch(): ReactElement {
+  const animations = useSettings((s) => s.animations)
+  return (
+    <label className="settings__checkbox">
+      <input
+        type="checkbox"
+        checked={animations}
+        onChange={(e) => void setAnimations(e.target.checked)}
+      />
+      Animationen
+    </label>
   )
 }
 

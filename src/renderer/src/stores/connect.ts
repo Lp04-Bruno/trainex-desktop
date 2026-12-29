@@ -2,6 +2,7 @@ import { dayKeyFromDate } from '../lib/date'
 import { useClock } from './clock'
 import { showCalendar } from './schedule'
 import { loadSettings } from './settings'
+import { followKeys } from './shortcuts'
 import { setSyncDate, today, useSync } from './sync'
 import { showToast } from './toast'
 
@@ -19,6 +20,8 @@ export async function connect(): Promise<void> {
       showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
     }
   })
+
+  followKeys()
 
   let day = dayKeyFromDate(new Date())
   window.setInterval(() => {

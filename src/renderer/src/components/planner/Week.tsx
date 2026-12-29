@@ -148,13 +148,16 @@ type DayColumnProps = { day: DayBucket; column: number; isToday: boolean; isSele
 
 function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactElement {
   const free = day.lessons.length === 0
+  const title = formatDayTitle(day.date, new Date())
   return (
     <>
       <button
         className={isSelected ? 'week__day week__day--selected' : 'week__day'}
         style={{ gridColumn: column }}
         aria-current={isToday ? 'date' : undefined}
-        title={formatDayTitle(day.date, new Date())}
+        aria-pressed={isSelected}
+        aria-label={free ? `${title}, frei` : title}
+        title={title}
         onClick={() => openDay(day.key)}
       >
         {day.date.toLocaleDateString('de-DE', { weekday: 'short' })} <b>{day.date.getDate()}</b>
@@ -182,12 +185,17 @@ function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps):
   const { subject, room, lecturer } = lesson
   const place = room && (room.building ? `${room.number} (${room.building})` : room.number)
   const time = `${formatTime(lesson.start)} bis ${formatTime(lesson.end)}`
+  const details = [time, subject, place, lecturer, lesson.cancelled && 'abgesagt'].filter(Boolean)
+  const weekday = new Date(lesson.start).toLocaleDateString('de-DE', { weekday: 'long' })
 
   return (
     <button
       className={`week__lesson subject-${color} week__lesson--${look}`}
       style={style}
-      title={[time, subject, place, lecturer].filter(Boolean).join('\n')}
+      title={details.join('\n')}
+      aria-label={[weekday, ...details].join(', ')}
+      // The name of the day does the same with fewer stops
+      tabIndex={-1}
       onClick={() => openDay(dayKey)}
     >
       <span className="week__subject">{subject}</span>

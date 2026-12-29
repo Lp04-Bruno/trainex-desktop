@@ -74,7 +74,8 @@ function Navigation(): ReactElement {
         className="btn btn--ghost btn--icon"
         onClick={() => go(-1)}
         aria-label={back}
-        title={back}
+        title={isWide ? back : `${back} (←)`}
+        aria-keyshortcuts={isWide ? undefined : 'ArrowLeft'}
       >
         <Icon name="left" />
       </button>
@@ -82,11 +83,17 @@ function Navigation(): ReactElement {
         className="btn btn--ghost btn--icon"
         onClick={() => go(1)}
         aria-label={forward}
-        title={forward}
+        title={isWide ? forward : `${forward} (→)`}
+        aria-keyshortcuts={isWide ? undefined : 'ArrowRight'}
       >
         <Icon name="right" />
       </button>
-      <button className="btn btn--ghost" onClick={goToday}>
+      <button
+        className="btn btn--ghost"
+        onClick={goToday}
+        title="Zu heute springen (T)"
+        aria-keyshortcuts="T"
+      >
         Heute
       </button>
     </>

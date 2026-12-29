@@ -50,6 +50,11 @@ input {
   outline-offset: 2px;
 }
 
+/* Only gets the focus when the button that had it is gone, see focusPage */
+main:focus {
+  outline: none;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;

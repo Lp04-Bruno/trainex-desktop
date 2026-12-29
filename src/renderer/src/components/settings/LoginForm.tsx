@@ -22,15 +22,20 @@ export function LoginForm(): ReactElement {
 
   return (
     <div className="settings__grid">
-      <input
-        className="input"
-        type="text"
-        value={username}
-        onChange={(e) => editUsername(e.target.value)}
-        placeholder="TraiNex Login"
-        autoComplete="username"
-      />
-      <PasswordInput />
+      <label className="field">
+        TraiNex-Login
+        <input
+          className="input"
+          type="text"
+          value={username}
+          onChange={(e) => editUsername(e.target.value)}
+          autoComplete="username"
+        />
+      </label>
+      <label className="field">
+        Passwort
+        <PasswordInput />
+      </label>
 
       {passwordSaved && username !== saved?.username && password.length === 0 && (
         <div className="settings__hint settings__hint--warn">
@@ -66,7 +71,8 @@ export function LoginForm(): ReactElement {
         </div>
       )}
 
-      <button className="btn" onClick={syncNow} disabled={busy}>
+      {/* Not disabled, it would lose the focus */}
+      <button className="btn" onClick={syncNow} aria-disabled={busy}>
         {busy ? `Stundenplan wird geladen: ${progress}` : 'Stundenplan laden'}
       </button>
       <div className="settings__hint">

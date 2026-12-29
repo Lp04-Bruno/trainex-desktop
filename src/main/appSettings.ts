@@ -14,6 +14,8 @@ export type AppSettings = {
   /** TraiNex refused the saved password; it is not tried again on its own. */
   loginRejected?: boolean
   theme?: Theme
+  /** On unless switched off here. What Windows says about animations does not count. */
+  animations?: boolean
   window?: WindowPlace
 }
 
@@ -55,6 +57,7 @@ export function loadSettings(): AppSettings {
       troubleshooting: Boolean(parsed.troubleshooting),
       loginRejected: Boolean(parsed.loginRejected),
       theme: themeSchema.safeParse(parsed.theme).data,
+      animations: parsed.animations !== false,
       window: windowPlaceSchema.safeParse(parsed.window).data
     }
   } catch {
@@ -78,7 +81,8 @@ export async function toPublicSettings(settings: AppSettings): Promise<SettingsV
     autoRefreshEnabled: settings.autoRefreshEnabled,
     canEncrypt: await canUseEncryption(),
     troubleshooting: Boolean(settings.troubleshooting),
-    theme: settings.theme ?? 'system'
+    theme: settings.theme ?? 'system',
+    animations: settings.animations ?? true
   }
 }
 

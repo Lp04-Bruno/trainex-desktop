@@ -25,6 +25,7 @@ export type SettingsView = {
   canEncrypt: boolean
   troubleshooting: boolean
   theme: Theme
+  animations: boolean
 }
 export type SettingsInput = {
   username: string
@@ -49,6 +50,7 @@ export type TrainexApi = {
   /** While on, the last schedule from TraiNex is also kept next to the log. */
   setTroubleshooting: (enabled: boolean) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
+  setAnimations: (enabled: boolean) => Promise<void>
   syncTrainexIcs: (login: SyncLogin) => Promise<SyncOutcome>
   syncTrainexIcsSaved: (date: SyncDate) => Promise<SyncOutcome>
   onSyncStatus: (callback: (text: string) => void) => () => void

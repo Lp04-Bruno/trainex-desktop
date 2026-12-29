@@ -82,7 +82,7 @@ test('a small window browses the days and opens again as it was, with the saved 
   expect(bounds).toEqual(place)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
-  await expect(page.getByRole('button', { name: /^\d\d:\d\d$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
 })
 
 test('a second start brings the open window back instead of opening another one', async ({
@@ -109,7 +109,7 @@ test('a second start brings the open window back instead of opening another one'
     .toEqual(['open'])
 })
 
-test('the chosen theme applies at once and after a restart, with the built-in font', async ({
+test('the chosen look applies at once and after a restart, with the built-in font', async ({
   start
 }) => {
   const background = (page: Page): Promise<string> =>
@@ -124,11 +124,83 @@ test('the chosen theme applies at once and after a restart, with the built-in fo
   await page.getByRole('radio', { name: 'Dunkel' }).click()
   await expect.poll(() => background(page)).toBe(navy)
   expect(await page.evaluate(`document.fonts.load('600 14px Inter').then((f) => f.length)`)).toBe(1)
+
+  // Windows without animations changes nothing, only the switch does
+  await page.emulateMedia({ colorScheme: null, reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: 'Log anzeigen' }).click()
+  const slides = (): Promise<string> =>
+    page.evaluate(`getComputedStyle(document.querySelector('.toast')).transitionDuration`)
+  expect(await slides()).toBe('0.2s, 0.2s')
+  await page.getByLabel('Animationen').uncheck()
+  expect(await slides()).toBe('0s')
   await app.close()
 
   app = await start()
   page = await appWindow(app)
   await expect.poll(() => background(page)).toBe(navy)
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await expect(page.getByLabel('Animationen')).not.toBeChecked()
+})
+
+test('everything works without a mouse, and shortcuts stay out of the way of typing', async ({
+  start,
+  testEnv
+}) => {
+  const [today, tomorrow] = [0, 1].map(inDays)
+  const cache = path.join(testEnv.TRAINEX_TEST_PROFILE, 'cache', 'latest.ics')
+  fs.mkdirSync(path.dirname(cache), { recursive: true })
+  fs.writeFileSync(
+    cache,
+    [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'SUMMARY:Statistik - Raum 9',
+      'DESCRIPTION:Bitte Laptop mitbringen',
+      `DTSTART:${today.ics}T081500`,
+      `DTEND:${today.ics}T094500`,
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n')
+  )
+  const page = await appWindow(await start())
+  const { keyboard } = page
+  const day = page.getByRole('heading', { level: 2 })
+  const tabTo = async (name: string): Promise<void> => {
+    const target = page.getByRole('button', { name, exact: true })
+    for (let i = 0; i < 20; i++) {
+      await keyboard.press('Tab')
+      if (await target.evaluate((element) => element.matches(':focus-visible'))) return
+    }
+    throw new Error(`Tab does not reach "${name}"`)
+  }
+
+  await keyboard.press('ArrowRight')
+  await expect(day).toContainText(tomorrow.label)
+  await keyboard.press('t')
+  await expect(day).toContainText(today.label)
+  await tabTo('Statistik')
+  await keyboard.press('Enter')
+  await expect(page.getByText('Bitte Laptop mitbringen')).toBeVisible()
+
+  // Without a login R explains what is missing
+  await keyboard.press('r')
+  await expect(page.getByRole('dialog')).toContainText('fehlt die Anmeldung')
+  await page.getByRole('button', { name: 'Zur Anmeldung' }).press('Enter')
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einstellungen')
+  await expect(page.getByRole('main')).toBeFocused()
+  await keyboard.press('Tab')
+  await keyboard.type('tr')
+  await keyboard.press('ArrowLeft')
+  await keyboard.type('r')
+  await expect(page.getByLabel('TraiNex-Login')).toHaveValue('trr')
+  await keyboard.press('Control+a')
+  await keyboard.press('Delete')
+
+  // The button is gone afterwards, the keyboard goes on in the planner
+  await page.getByRole('button', { name: 'Zum Plan' }).press('Enter')
+  await expect(day).toContainText(today.label)
+  await expect(page.getByRole('main')).toBeFocused()
 })
 
 test('invalid requests and dropped files do not get through', async ({ start, dir }) => {

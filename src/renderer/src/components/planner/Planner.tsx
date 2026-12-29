@@ -14,7 +14,7 @@ export function Planner(): ReactElement {
   const isWide = useIsWide()
 
   return (
-    <main className="planner">
+    <main className="planner" aria-label="Stundenplan" tabIndex={-1}>
       <LoginNotice />
       {dayKey ? (
         <div className="planner__views">

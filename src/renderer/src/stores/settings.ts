@@ -10,6 +10,7 @@ type SettingsState = {
   canEncrypt: boolean
   troubleshooting: boolean
   theme: Theme
+  animations: boolean
   // The form. It is only stored with saveSettings().
   username: string
   password: string
@@ -26,6 +27,7 @@ export const useSettings = create<SettingsState>(() => ({
   canEncrypt: false,
   troubleshooting: false,
   theme: 'system',
+  animations: true,
   username: '',
   password: '',
   passwordEdited: false,
@@ -62,7 +64,8 @@ export async function loadSettings(): Promise<void> {
   try {
     const view = await window.api.getSettings()
     takeOver(view)
-    useSettings.setState({ troubleshooting: view.troubleshooting, theme: view.theme })
+    const { troubleshooting, theme, animations } = view
+    useSettings.setState({ troubleshooting, theme, animations })
     if (view.username) useSettings.setState({ username: view.username })
   } catch {
     /* the form starts empty */
@@ -147,6 +150,11 @@ export async function setTroubleshooting(troubleshooting: boolean): Promise<void
 export async function setTheme(theme: Theme): Promise<void> {
   useSettings.setState({ theme })
   await window.api.setTheme(theme)
+}
+
+export async function setAnimations(animations: boolean): Promise<void> {
+  useSettings.setState({ animations })
+  await window.api.setAnimations(animations)
 }
 
 export async function showLog(): Promise<void> {

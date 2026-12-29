@@ -45,7 +45,8 @@
   color: var(--danger);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   border-color: var(--line);
   background: var(--surface);
   color: var(--text-muted);
@@ -63,15 +64,26 @@
   stroke-linejoin: round;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .btn:disabled .icon--refresh {
-    animation: turn 1s linear infinite;
-  }
+.btn[aria-disabled='true'] .icon--refresh {
+  animation: turn 1s linear infinite;
+}
+
+/* Only the switch in the settings counts, not what Windows says about animations */
+.no-animations * {
+  animation: none !important;
+  transition: none !important;
 }
 
 @keyframes turn {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
   }
 }
 
@@ -87,6 +99,13 @@
   border-radius: var(--radius);
   background: var(--page);
   box-shadow: var(--shadow);
+  animation: appear 140ms ease-out;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
 }
 
 .input {
@@ -96,10 +115,7 @@
   border: 1px solid var(--text-muted);
   border-radius: var(--radius);
   background: var(--page);
-}
-
-.input::placeholder {
-  color: var(--text-muted);
+  font-weight: 400;
 }
 
 .input:focus {

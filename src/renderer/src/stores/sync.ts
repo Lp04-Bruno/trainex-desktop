@@ -37,6 +37,7 @@ export const setSyncDate = (change: Partial<SyncDate>): void =>
 
 /** Loads the schedule with what stands in the form, or with the saved password. */
 export async function syncNow(): Promise<void> {
+  if (useSync.getState().busy) return
   const settings = useSettings.getState()
   const { username, password, saved } = settings
   const refuse = (message: string): void => showToast('error', message)
@@ -65,7 +66,8 @@ export async function syncNow(): Promise<void> {
 /** Loads the schedule again with the saved login, at most every five minutes. */
 export async function reload(): Promise<void> {
   const now = Date.now()
-  const { lastReloadAt, date } = useSync.getState()
+  const { busy, lastReloadAt, date } = useSync.getState()
+  if (busy) return
   const waitMs = lastReloadAt === null ? 0 : lastReloadAt + RELOAD_COOLDOWN_MS - now
   if (waitMs > 0) {
     const minutes = Math.ceil(waitMs / 60_000)

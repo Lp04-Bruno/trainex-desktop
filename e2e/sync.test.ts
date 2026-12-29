@@ -25,8 +25,8 @@ test.beforeEach(async () => {
 test.afterEach(() => server.close())
 
 async function load(page: Page, password: string): Promise<void> {
-  await page.getByPlaceholder('TraiNex Login').fill(LOGIN.username)
-  await page.getByPlaceholder('TraiNex Passwort').fill(password)
+  await page.getByLabel('TraiNex-Login').fill(LOGIN.username)
+  await page.getByLabel('Passwort', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Stundenplan laden' }).click()
 }
 
