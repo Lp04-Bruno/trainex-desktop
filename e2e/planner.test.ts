@@ -257,8 +257,7 @@ test('invalid requests and dropped files do not get through', async ({ start, di
   await electronApp.evaluate(({ dialog }) => {
     dialog.showSaveDialog = () => Promise.resolve({ canceled: true, filePath: '' })
   })
-  const evil = JSON.stringify({ format: 'json', suggestedName: '../fremd.json', content: '{}' })
-  await expect(page.evaluate(`window.api.exportFile(${evil})`)).rejects.toThrow('suggestedName')
+  await expect(page.evaluate(`window.api.exportSchedule('exe')`)).rejects.toThrow('invalid')
 
   await page.evaluate(`location.href = ${JSON.stringify(pathToFileURL(file).href)}`)
   expect(await page.evaluate(`window.open('about:blank')`)).toBeNull()

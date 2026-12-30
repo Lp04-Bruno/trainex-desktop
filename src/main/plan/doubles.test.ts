@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { TrainexEvent } from '../../../shared/plan/trainexEvent'
-import { withoutDoubles } from './calendars'
+import type { TrainexEvent } from '../../shared/plan/trainexEvent'
+import { withoutDoubles } from './doubles'
 
 const entry = (subject: string, hour: number, room = 'SEM 1.12'): TrainexEvent => ({
   id: `${subject}${hour}${room}`,

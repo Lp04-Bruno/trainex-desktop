@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
-import { findChanges, formerRoom, formerTime, withChanges, type LoadedPlan } from './changes'
-import { toLessons, type Lesson } from './lessons'
+import { toLessons, type Lesson } from '../../shared/plan/lessons'
+import { formerRoom, formerTime } from '../../shared/plan/trainexEvent'
+import { findChanges, withChanges, type LoadedPlan } from './changes'
 import { parseIcsToEvents } from './parseIcs'
 
 const NOW = new Date('2027-01-11T07:00')

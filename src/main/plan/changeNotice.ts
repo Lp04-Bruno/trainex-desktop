@@ -1,6 +1,6 @@
-import { formerRoom } from '../../shared/plan/changes'
 import { formatDayShort, formatTime } from '../../shared/date'
 import type { Lesson } from '../../shared/plan/lessons'
+import { formerRoom } from '../../shared/plan/trainexEvent'
 
 const MOST_LINES = 3
 

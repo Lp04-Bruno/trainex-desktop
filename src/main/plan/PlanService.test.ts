@@ -11,15 +11,25 @@ import { PlanStore } from './PlanStore'
 import type { TrainexAnswer, TrainexClient } from './TrainexClient'
 
 vi.mock('electron', () => ({
-  safeStorage: { encryptStringAsync: async (text: string) => Buffer.from(text) }
+  safeStorage: {
+    encryptStringAsync: async (text: string) => Buffer.from(text),
+    decryptStringAsync: async (saved: Buffer) => ({ result: saved.toString() })
+  }
 }))
 
-it('keeps nothing of a plan that arrives after all data was deleted', async () => {
+const LOGIN = { username: 'test', password: 'geheim', stay: true }
+
+type Setup = {
+  dir: string
+  settings: SettingsService
+  account: AccountService
+  plan: PlanService
+}
+
+function setUp(loadPlan: () => Promise<TrainexAnswer>): Setup {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trainex-plan-'))
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }))
 
-  const answer = Promise.withResolvers<TrainexAnswer>()
-  const loadPlan = vi.fn(() => answer.promise)
   const settings = new SettingsService(new SettingsStore(dir, '1.0.0'))
   const account = new AccountService(settings)
   const plan = new PlanService(
@@ -29,8 +39,15 @@ it('keeps nothing of a plan that arrives after all data was deleted', async () =
     settings,
     new SyncLog(dir)
   )
+  return { dir, settings, account, plan }
+}
 
-  const outcome = plan.signIn({ username: 'test', password: 'geheim', stay: true })
+it('keeps nothing of a plan that arrives after all data was deleted', async () => {
+  const answer = Promise.withResolvers<TrainexAnswer>()
+  const loadPlan = vi.fn(() => answer.promise)
+  const { dir, settings, account, plan } = setUp(loadPlan)
+
+  const outcome = plan.signIn(LOGIN)
   await vi.waitFor(() => expect(loadPlan).toHaveBeenCalled())
   settings.reset()
   plan.reset()
@@ -39,4 +56,15 @@ it('keeps nothing of a plan that arrives after all data was deleted', async () =
   expect(await outcome).toMatchObject({ ok: false })
   expect(account.hasLogin).toBe(false)
   expect(fs.readdirSync(dir)).toEqual([])
+})
+
+it('keeps the saved plan if the new one cannot be read', async () => {
+  const lesson = ['SUMMARY:Recht', 'DTSTART:20270112T081500', 'DTEND:20270112T094500']
+  const good = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', ...lesson, 'END:VEVENT', 'END:VCALENDAR']
+  const answers = [good, good.slice(0, -2)]
+  const { dir, plan } = setUp(async () => ({ ok: true, icsText: answers.shift()!.join('\n') }))
+
+  expect(await plan.signIn(LOGIN)).toEqual({ ok: true })
+  expect(await plan.refresh()).toMatchObject({ ok: false, reason: 'unexpected' })
+  expect(new PlanStore(dir).read()?.delivered).toMatchObject([{ summary: 'Recht' }])
 })

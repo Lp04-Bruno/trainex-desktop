@@ -5,6 +5,7 @@ import changelog from '../../CHANGELOG.md?raw'
 import { CalendarStore } from './plan/CalendarStore'
 import { PlanService } from './plan/PlanService'
 import { PlanStore } from './plan/PlanStore'
+import { ScheduleService } from './plan/ScheduleService'
 import { TrainexClient } from './plan/TrainexClient'
 import { answerRequests } from './requests'
 import { AccountService } from './settings/AccountService'
@@ -38,6 +39,7 @@ function start(): void {
   const log = new SyncLog(join(userData, 'logs'))
   const planStore = new PlanStore(cacheDir)
   const calendars = new CalendarStore(cacheDir)
+  const schedule = new ScheduleService(planStore, calendars)
   const client = new TrainexClient(
     log.write,
     app.isPackaged ? undefined : process.env.TRAINEX_BASE_URL
@@ -59,7 +61,7 @@ function start(): void {
 
   plan.on('refreshing', (running) => window.send('refreshing', running))
   plan.on('status', (text) => window.send('syncStatus', text))
-  plan.on('result', (result) => window.send('syncResult', result))
+  plan.on('refreshed', () => window.send('schedule', schedule.current))
   plan.on('problem', (problem) => window.send('syncProblem', problem))
   plan.on('news', (events) => notices.showNews(events))
   updates.on('changed', (state) => window.send('update', state))
@@ -80,7 +82,7 @@ function start(): void {
     updates.startChecking()
   })
 
-  answerRequests({ window, settings, account, plan, planStore, calendars, updates, log })
+  answerRequests({ window, settings, account, plan, calendars, schedule, updates, log })
 
   applyTheme()
   if (!settings.current.troubleshooting) log.deletePlan()

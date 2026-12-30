@@ -7,11 +7,11 @@ import {
 } from '../../../../shared/date'
 import { nextLessonAfter } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
-import { selectDay, useSchedule } from '../../stores/schedule'
+import { hasPlan, selectDay, useSchedule } from '../../stores/schedule'
 
 export function FreeDays({ title, after }: { title: string; after: string }): ReactElement {
   const days = useSchedule((s) => s.days)
-  const hasPlan = useSchedule((s) => s.plan !== null)
+  const planned = useSchedule(hasPlan)
   const now = useNow()
   const next = nextLessonAfter(days, after)
 
@@ -37,7 +37,7 @@ export function FreeDays({ title, after }: { title: string; after: string }): Re
         </>
       ) : (
         <div>
-          {hasPlan
+          {planned
             ? 'In TraiNex sind noch keine weiteren Termine eingetragen.'
             : 'Danach sind keine weiteren Termine eingetragen.'}
         </div>

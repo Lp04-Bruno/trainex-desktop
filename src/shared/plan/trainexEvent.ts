@@ -1,3 +1,5 @@
+import { formatTime } from '../date'
+
 export type TrainexEvent = {
   id: string
   summary: string
@@ -52,4 +54,14 @@ export function lecturerOf(description: string | undefined): string | null {
 
 export function formatTermineCount(count: number): string {
   return count === 1 ? '1 Termin' : `${count} Termine`
+}
+
+export function formerRoom(change: Change | undefined): string | null {
+  if (typeof change !== 'object' || change.room === undefined) return null
+  return change.room ? `statt ${change.room}` : 'neu'
+}
+
+export function formerTime(change: Change | undefined): string | null {
+  if (typeof change !== 'object' || !change.start || !change.end) return null
+  return `statt ${formatTime(change.start)} bis ${formatTime(change.end)} Uhr`
 }

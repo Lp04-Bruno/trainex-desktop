@@ -1,5 +1,5 @@
 import { useId, useState, type ReactElement } from 'react'
-import { formerRoom, formerTime } from '../../../../shared/plan/changes'
+import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { formatDuration, formatTime } from '../../../../shared/date'
 import { breaksOf, type Lesson } from '../../../../shared/plan/lessons'
 import { subjectKey } from '../../lib/subjectColors'

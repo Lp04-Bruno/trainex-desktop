@@ -14,12 +14,7 @@ export const inputs: Inputs = {
   }),
   hideCalendar: z.strictObject({ id: z.string(), hidden: z.boolean() }),
   removeCalendar: z.string(),
-  exportFile: z.strictObject({
-    format: z.enum(['json', 'csv']),
-    // Joined with the downloads folder, so it must not be able to leave it
-    suggestedName: z.string().regex(/^[\w-]{1,100}\.(json|csv)$/),
-    content: z.string().max(20_000_000)
-  }),
+  exportSchedule: z.enum(['json', 'csv']),
   changeSettings: z.custom<Partial<Preferences>>(arePreferences),
   setStaySignedIn: z.boolean()
 }

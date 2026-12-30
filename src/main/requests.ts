@@ -1,11 +1,14 @@
 import { app, dialog, ipcMain, shell } from 'electron'
 import fs from 'fs'
 import { join } from 'path'
+import type { SyncOutcome } from '../shared/api'
+import { formatStamp } from '../shared/date'
 import { REQUESTS, type Answer, type Input, type RequestName } from '../shared/requests'
 import { inputOf } from './ipcInput'
 import type { CalendarStore } from './plan/CalendarStore'
-import type { PlanService } from './plan/PlanService'
-import type { PlanStore } from './plan/PlanStore'
+import { exportText } from './plan/exportEvents'
+import type { PlanService, SyncResult } from './plan/PlanService'
+import type { ScheduleService } from './plan/ScheduleService'
 import type { AccountService } from './settings/AccountService'
 import type { SettingsService } from './settings/SettingsService'
 import type { SyncLog } from './SyncLog'
@@ -17,8 +20,8 @@ type Parts = {
   settings: SettingsService
   account: AccountService
   plan: PlanService
-  planStore: PlanStore
   calendars: CalendarStore
+  schedule: ScheduleService
   updates: UpdateService
   log: SyncLog
 }
@@ -42,24 +45,26 @@ export function answerRequests(parts: Parts): void {
 }
 
 function answersFrom(parts: Parts): Answers {
-  const { window, settings, account, plan, planStore, calendars, updates, log } = parts
+  const { window, settings, account, plan, calendars, schedule, updates, log } = parts
+  const withSchedule = (result: SyncResult): SyncOutcome =>
+    result.ok ? { ok: true, schedule: schedule.current } : result
+
   return {
     pageDrawn: () => window.show(),
 
-    getPlan: () => planStore.read(),
-    signIn: (login) => plan.signIn(login),
-    refresh: () => plan.refresh(),
+    getSchedule: () => schedule.current,
+    signIn: async (login) => withSchedule(await plan.signIn(login)),
+    refresh: async () => withSchedule(await plan.refresh()),
     getSyncProblem: () => plan.problem,
     deletePlan: () => {
       try {
         plan.delete()
-        return true
+        return schedule.current
       } catch {
-        return false
+        return null
       }
     },
 
-    getCalendars: () => calendars.read(),
     importCalendar: async () => {
       if (!window.current) return { ok: false, canceled: true }
       const { canceled, filePaths } = await dialog.showOpenDialog(window.current, {
@@ -67,18 +72,28 @@ function answersFrom(parts: Parts): Answers {
         filters: [{ name: 'iCal', extensions: ['ics'] }]
       })
       if (canceled || !filePaths[0]) return { ok: false, canceled: true }
-      return calendars.import(filePaths[0])
+      const result = calendars.import(filePaths[0])
+      return result.ok ? { ...result, schedule: schedule.current } : { ...result, canceled: false }
     },
-    hideCalendar: ({ id, hidden }) => calendars.hide(id, hidden),
-    removeCalendar: (id) => calendars.remove(id),
-    exportFile: async (file) => {
+    hideCalendar: ({ id, hidden }) => {
+      calendars.hide(id, hidden)
+      return schedule.current
+    },
+    removeCalendar: (id) => {
+      calendars.remove(id)
+      return schedule.current
+    },
+    exportSchedule: async (format) => {
       if (!window.current) return { ok: false, canceled: true }
       const { canceled, filePath } = await dialog.showSaveDialog(window.current, {
-        defaultPath: join(app.getPath('downloads'), file.suggestedName),
-        filters: [{ name: file.format.toUpperCase(), extensions: [file.format] }]
+        defaultPath: join(
+          app.getPath('downloads'),
+          `trainex-termine-${formatStamp(new Date())}.${format}`
+        ),
+        filters: [{ name: format.toUpperCase(), extensions: [format] }]
       })
       if (canceled || !filePath) return { ok: false, canceled: true }
-      fs.writeFileSync(filePath, file.content, 'utf-8')
+      fs.writeFileSync(filePath, exportText(schedule.events, format), 'utf-8')
       return { ok: true, path: filePath }
     },
 

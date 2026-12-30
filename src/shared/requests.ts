@@ -1,17 +1,15 @@
 import type {
-  ExportFile,
+  ExportFormat,
   ExportOutcome,
   HiddenCalendar,
-  ImportedCalendar,
   ImportOutcome,
   License,
   News,
-  SavedSchedule,
+  Schedule,
   SettingsView,
   SignIn,
   SyncOutcome,
   SyncProblem,
-  SyncResultEvent,
   UpdateState
 } from './api'
 import type { Preferences } from './settings'
@@ -24,17 +22,16 @@ const event = <Payload>(): { payload: Payload } => ({}) as { payload: Payload }
 export const REQUESTS = {
   pageDrawn: request<void, void>(),
 
-  getPlan: request<void, SavedSchedule | null>(),
+  getSchedule: request<void, Schedule>(),
   signIn: request<SignIn, SyncOutcome>(),
   refresh: request<void, SyncOutcome>(),
   getSyncProblem: request<void, SyncProblem | null>(),
-  deletePlan: request<void, boolean>(),
+  deletePlan: request<void, Schedule | null>(),
 
-  getCalendars: request<void, ImportedCalendar[]>(),
   importCalendar: request<void, ImportOutcome>(),
-  hideCalendar: request<HiddenCalendar, ImportedCalendar[]>(),
-  removeCalendar: request<string, ImportedCalendar[]>(),
-  exportFile: request<ExportFile, ExportOutcome>(),
+  hideCalendar: request<HiddenCalendar, Schedule>(),
+  removeCalendar: request<string, Schedule>(),
+  exportSchedule: request<ExportFormat, ExportOutcome>(),
 
   getSettings: request<void, SettingsView>(),
   changeSettings: request<Partial<Preferences>, void>(),
@@ -59,7 +56,7 @@ export const EVENTS = {
   reload: event<void>(),
   refreshing: event<boolean>(),
   syncStatus: event<string>(),
-  syncResult: event<SyncResultEvent>(),
+  schedule: event<Schedule>(),
   syncProblem: event<SyncProblem | null>(),
   update: event<UpdateState>()
 }

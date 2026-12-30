@@ -1,20 +1,20 @@
 import { useEffect, type ReactElement } from 'react'
+import type { Calendar } from '../../../../shared/api'
 import { dayKeyFromDate, formatDayAndMonth } from '../../../../shared/date'
 import { formatTermineCount } from '../../../../shared/plan/trainexEvent'
 import { keepFocus } from '../../lib/focus'
 import {
-  exportEvents,
+  exportSchedule,
   hideCalendar,
   importFile,
   removeCalendar,
-  useSchedule,
-  type Calendar
+  useSchedule
 } from '../../stores/schedule'
 import { Row, Toggle } from './Row'
 
 export function Files(): ReactElement {
   const calendars = useSchedule((s) => s.calendars)
-  const empty = useSchedule((s) => s.events.length === 0)
+  const empty = useSchedule((s) => s.days.length === 0)
   useEffect(keepFocus, [calendars.length])
   return (
     <>
@@ -30,14 +30,14 @@ export function Files(): ReactElement {
         <div className="buttons">
           <button
             className="btn btn--ghost"
-            onClick={() => void exportEvents('json')}
+            onClick={() => void exportSchedule('json')}
             disabled={empty}
           >
             Als JSON
           </button>
           <button
             className="btn btn--ghost"
-            onClick={() => void exportEvents('csv')}
+            onClick={() => void exportSchedule('csv')}
             disabled={empty}
           >
             Als CSV

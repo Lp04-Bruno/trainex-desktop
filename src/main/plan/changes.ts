@@ -1,5 +1,10 @@
-import { addDays, dayKeyFromDate, dayKeyFromIso, formatTime } from '../date'
-import { subjectAndRoom, type Change, type Room, type TrainexEvent } from './trainexEvent'
+import { addDays, dayKeyFromDate, dayKeyFromIso } from '../../shared/date'
+import {
+  subjectAndRoom,
+  type Change,
+  type Room,
+  type TrainexEvent
+} from '../../shared/plan/trainexEvent'
 
 export type LoadedPlan = { month: string; events: TrainexEvent[] }
 
@@ -64,16 +69,6 @@ export function withChanges(events: TrainexEvent[], changed: TrainexEvent[]): Tr
     ...events.map((ev) => byId.get(ev.id) ?? ev),
     ...changed.filter((ev) => !known.has(ev.id))
   ].sort(byStart)
-}
-
-export function formerRoom(change: Change | undefined): string | null {
-  if (typeof change !== 'object' || change.room === undefined) return null
-  return change.room ? `statt ${change.room}` : 'neu'
-}
-
-export function formerTime(change: Change | undefined): string | null {
-  if (typeof change !== 'object' || !change.start || !change.end) return null
-  return `statt ${formatTime(change.start)} bis ${formatTime(change.end)} Uhr`
 }
 
 const byStart = (a: TrainexEvent, b: TrainexEvent): number => a.start.localeCompare(b.start)

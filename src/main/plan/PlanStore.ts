@@ -1,13 +1,12 @@
 import fs from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
-import type { SavedSchedule } from '../../shared/api'
-import { findChanges, withChanges } from '../../shared/plan/changes'
 import { dayKeyFromDate } from '../../shared/date'
-import { keepEarlier } from '../../shared/plan/earlier'
-import { parseIcsToEvents } from '../../shared/plan/parseIcs'
 import type { TrainexEvent } from '../../shared/plan/trainexEvent'
 import { deleteFile, readJson, replaceFile } from '../files'
+import { findChanges, withChanges } from './changes'
+import { keepEarlier } from './earlier'
+import { parseIcsToEvents } from './parseIcs'
 
 const text = z.string()
 const eventSchema: z.ZodType<TrainexEvent> = z.object({
@@ -39,12 +38,20 @@ const historySchema = z.object({
 })
 type History = z.infer<typeof historySchema>
 
+export type Plan = {
+  savedAt: number
+  delivered: TrainexEvent[]
+  earlier: TrainexEvent[]
+  changed: TrainexEvent[]
+}
+
 type Comparison = { changed: TrainexEvent[]; earlier: TrainexEvent[]; news: TrainexEvent[] }
 const NOTHING_KNOWN: Comparison = { changed: [], earlier: [], news: [] }
 
 export class PlanStore {
   private readonly icsPath: string
   private readonly historyPath: string
+  private plan: Plan | null = null
 
   constructor(private readonly dir: string) {
     this.icsPath = join(dir, 'latest.ics')
@@ -55,46 +62,47 @@ export class PlanStore {
     return fs.statSync(this.icsPath, { throwIfNoEntry: false })?.mtimeMs ?? null
   }
 
-  read(): SavedSchedule | null {
-    try {
-      const { savedAt } = this
-      if (savedAt === null) return null
-      const { changed = [], earlier = [] } = this.readHistory() ?? {}
-      return { icsText: fs.readFileSync(this.icsPath, 'utf-8'), savedAt, changed, earlier }
-    } catch {
-      return null
-    }
+  /** Fails if the saved file is broken. */
+  read(): Plan | null {
+    const { savedAt } = this
+    if (this.plan || savedAt === null) return this.plan
+    const delivered = parseIcsToEvents(fs.readFileSync(this.icsPath, 'utf-8'))
+    const { changed = [], earlier = [] } = this.readHistory() ?? {}
+    this.plan = { savedAt, delivered, earlier, changed }
+    return this.plan
   }
 
-  write(icsText: string, login: string): Comparison {
+  write(icsText: string, delivered: TrainexEvent[], login: string): Comparison {
     const month = dayKeyFromDate(new Date()).slice(0, 7)
     const known = this.readHistory()
     if (known?.login !== login) fs.rmSync(this.historyPath, { force: true })
     const { news, ...rest } =
-      known?.login === login ? this.compareWithSaved(known, { month, icsText }) : NOTHING_KNOWN
+      known?.login === login ? this.compareWithSaved(known, { month, delivered }) : NOTHING_KNOWN
     const history: History = { login, month, ...rest }
     fs.mkdirSync(this.dir, { recursive: true })
     replaceFile(this.icsPath, icsText)
+    this.plan = { savedAt: Date.now(), delivered, ...rest }
     replaceFile(this.historyPath, JSON.stringify(history))
     return { news, ...rest }
   }
 
   delete(): void {
+    this.plan = null
     for (const file of [this.icsPath, this.historyPath]) deleteFile(file)
   }
 
   private compareWithSaved(
     known: History,
-    { month, icsText }: { month: string; icsText: string }
+    { month, delivered }: { month: string; delivered: TrainexEvent[] }
   ): Comparison {
     try {
+      const saved = this.read()
+      if (!saved) return NOTHING_KNOWN
       const now = new Date()
-      const saved = parseIcsToEvents(fs.readFileSync(this.icsPath, 'utf-8'), now)
-      const events = withChanges([...known.earlier, ...saved], known.changed)
-      const after = { month, events: parseIcsToEvents(icsText, now) }
+      const events = withChanges([...known.earlier, ...saved.delivered], known.changed)
       return {
-        ...findChanges({ month: known.month, events }, after, now),
-        earlier: keepEarlier(events, after.events, now)
+        ...findChanges({ month: known.month, events }, { month, events: delivered }, now),
+        earlier: keepEarlier(events, delivered, now)
       }
     } catch {
       return NOTHING_KNOWN

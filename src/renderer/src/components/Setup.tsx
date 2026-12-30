@@ -1,6 +1,6 @@
 import { useEffect, type ReactElement } from 'react'
 import { keepFocus } from '../lib/focus'
-import { importFile, planCount, useSchedule } from '../stores/schedule'
+import { hasPlan, importFile, planCount, useSchedule } from '../stores/schedule'
 import { changeSettings, isSignedIn, setStaySignedIn, useSettings } from '../stores/settings'
 import { signIn, useSync } from '../stores/sync'
 import { leaveSetup, startSetup } from '../stores/view'
@@ -8,7 +8,7 @@ import { SwitchRow } from './settings/Row'
 import { SignInForm } from './SignInForm'
 
 export function Setup(): ReactElement {
-  const done = useSchedule((s) => s.plan !== null)
+  const done = useSchedule(hasPlan)
   const busy = useSync((s) => s.busy)
   const settings = useSettings()
   const { username, canEncrypt, notifyChanges, keepRunning } = settings

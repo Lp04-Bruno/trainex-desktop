@@ -1,29 +1,33 @@
-import type { TrainexEvent } from './plan/trainexEvent'
+import type { Lesson } from './plan/lessons'
 import type { Preferences } from './settings'
 
 export type SyncLogin = { username: string; password: string }
 export type SignIn = SyncLogin & { stay: boolean }
-export type SyncSource = 'manual' | 'saved' | 'auto'
 
 export type FailureReason = 'network' | 'unavailable' | 'login' | 'unexpected'
 export type Failure = { ok: false; error: string; hint?: string; reason?: FailureReason }
 export type SyncProblem = { reason: FailureReason; error: string }
-export type Schedule = { icsText: string; changed: TrainexEvent[]; earlier: TrainexEvent[] }
-export type SyncOutcome = ({ ok: true } & Schedule) | Failure
-export type SyncResultEvent = SyncOutcome & { source: SyncSource }
 
-export type SavedSchedule = Schedule & { savedAt: number }
-
-export type ImportedCalendar = {
+export type Calendar = {
   id: string
   name: string
   importedAt: number
   hidden: boolean
-  icsText: string
+  count: number
+  doubles: number
 }
-export type HiddenCalendar = Pick<ImportedCalendar, 'id' | 'hidden'>
+export type HiddenCalendar = Pick<Calendar, 'id' | 'hidden'>
+
+/** Lessons without a calendar are from TraiNex. No plan from there is saved while savedAt is null. */
+export type Schedule = {
+  savedAt: number | null
+  unreadable: boolean
+  lessons: Lesson[]
+  calendars: Calendar[]
+}
+export type SyncOutcome = { ok: true; schedule: Schedule } | Failure
 export type ImportOutcome =
-  | { ok: true; id: string; calendars: ImportedCalendar[] }
+  | { ok: true; id: string; schedule: Schedule }
   | { ok: false; canceled: true }
   | { ok: false; canceled: false; error: string }
 
@@ -55,5 +59,5 @@ export type UpdateState = {
   percent?: number
 }
 
-export type ExportFile = { format: 'json' | 'csv'; suggestedName: string; content: string }
+export type ExportFormat = 'json' | 'csv'
 export type ExportOutcome = { ok: true; path: string } | { ok: false; canceled: true }

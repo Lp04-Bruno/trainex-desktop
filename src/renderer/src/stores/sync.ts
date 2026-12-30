@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { SyncOutcome, SyncProblem } from '../../../shared/api'
-import { planCount, showPlan } from './schedule'
+import { planCount, showSchedule } from './schedule'
 import { loadSettings } from './settings'
 import { showToast } from './toast'
 
@@ -32,7 +32,7 @@ export async function signIn(login: {
     if (!res.ok) return res
 
     await loadSettings()
-    showPlan(res)
+    showSchedule(res.schedule)
     showToast('success', `Stundenplan geladen: ${planCount()}.`)
     return res
   })
@@ -56,7 +56,7 @@ export async function reload(): Promise<void> {
     const res = await window.api.refresh()
     if (!res.ok) return res
 
-    showPlan(res)
+    showSchedule(res.schedule)
     useSync.setState({ lastReloadAt: now })
     showToast('success', 'Stundenplan aktualisiert.')
     return res

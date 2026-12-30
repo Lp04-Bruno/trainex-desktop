@@ -1,5 +1,5 @@
 import { useClock } from './clock'
-import { showCalendars, showPlan } from './schedule'
+import { showSchedule } from './schedule'
 import { loadSettings } from './settings'
 import { followKeys } from './shortcuts'
 import { reload, useSync } from './sync'
@@ -11,15 +11,7 @@ export async function connect(): Promise<void> {
   window.api.on.syncProblem((problem) => useSync.setState({ problem }))
   window.api.on.refreshing((busy) => useSync.setState({ busy }))
   window.api.on.syncStatus((progress) => useSync.setState({ progress }))
-  window.api.on.syncResult((result) => {
-    if (!result.ok || result.source !== 'auto') return
-    try {
-      showPlan(result)
-    } catch (e) {
-      console.error(e)
-      showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
-    }
-  })
+  window.api.on.schedule(showSchedule)
   window.api.on.openDay((dayKey) => {
     openPlanner()
     openDay(dayKey)
@@ -33,7 +25,6 @@ export async function connect(): Promise<void> {
 
   await Promise.all([
     showSaved(),
-    window.api.getCalendars().then(showCalendars),
     loadSettings(),
     window.api.getUpdate().then((update) => useUpdate.setState(update)),
     window.api.getSyncProblem().then((problem) => useSync.setState({ problem }))
@@ -42,10 +33,11 @@ export async function connect(): Promise<void> {
 
 async function showSaved(): Promise<void> {
   try {
-    const saved = await window.api.getPlan()
-    if (saved) showPlan(saved, saved.savedAt)
+    const saved = await window.api.getSchedule()
+    showSchedule(saved)
+    if (!saved.unreadable) return
   } catch (e) {
     console.error(e)
-    showToast('error', 'Der gespeicherte Stundenplan konnte nicht gelesen werden.')
   }
+  showToast('error', 'Der gespeicherte Stundenplan konnte nicht gelesen werden.')
 }

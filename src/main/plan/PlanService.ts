@@ -1,26 +1,23 @@
 import { createHash } from 'crypto'
 import { EventEmitter } from 'events'
-import type {
-  SignIn,
-  SyncLogin,
-  SyncOutcome,
-  SyncProblem,
-  SyncResultEvent,
-  SyncSource
-} from '../../shared/api'
+import type { Failure, SignIn, SyncLogin, SyncProblem } from '../../shared/api'
 import type { TrainexEvent } from '../../shared/plan/trainexEvent'
 import type { AccountService } from '../settings/AccountService'
 import { encrypt } from '../settings/encryption'
 import type { SettingsService } from '../settings/SettingsService'
 import type { SyncLog } from '../SyncLog'
 import { nextRefreshAt } from './autoRefresh'
+import { parseIcsToEvents } from './parseIcs'
 import type { PlanStore } from './PlanStore'
-import type { TrainexClient } from './TrainexClient'
+import type { TrainexAnswer, TrainexClient } from './TrainexClient'
+
+type SyncSource = 'manual' | 'saved' | 'auto'
+export type SyncResult = { ok: true } | Failure
 
 type PlanEvents = {
   refreshing: [running: boolean]
   status: [text: string]
-  result: [result: SyncResultEvent]
+  refreshed: []
   problem: [problem: SyncProblem | null]
   news: [events: TrainexEvent[]]
 }
@@ -79,7 +76,7 @@ export class PlanService extends EventEmitter<PlanEvents> {
     }
   }
 
-  async signIn({ stay, ...login }: SignIn): Promise<SyncOutcome> {
+  async signIn({ stay, ...login }: SignIn): Promise<SyncResult> {
     const encryptedPassword = await encrypt(login.password).catch(() => undefined)
     if (stay && !encryptedPassword) {
       return { ok: false, error: 'Das Passwort kann auf diesem PC nicht verschlüsselt werden.' }
@@ -91,7 +88,7 @@ export class PlanService extends EventEmitter<PlanEvents> {
     return outcome
   }
 
-  async refresh(): Promise<SyncOutcome> {
+  async refresh(): Promise<SyncResult> {
     try {
       const login = await this.account.savedLogin()
       if (login) return this.sync(login, 'saved')
@@ -123,7 +120,7 @@ export class PlanService extends EventEmitter<PlanEvents> {
     login: SyncLogin,
     source: SyncSource,
     encryptedPassword?: string
-  ): Promise<SyncOutcome> {
+  ): Promise<SyncResult> {
     this.syncs++
     try {
       return await this.loadAndStore(login, source, encryptedPassword)
@@ -136,7 +133,7 @@ export class PlanService extends EventEmitter<PlanEvents> {
     login: SyncLogin,
     source: SyncSource,
     encryptedPassword?: string
-  ): Promise<SyncOutcome> {
+  ): Promise<SyncResult> {
     const { account, log, resets } = this
     const isAuto = source === 'auto'
     log.tidy()
@@ -146,7 +143,7 @@ export class PlanService extends EventEmitter<PlanEvents> {
       isAuto ? 'Stundenplan wird automatisch aktualisiert…' : 'Stundenplan wird aktualisiert…'
     )
 
-    const answer = await this.client.loadPlan(login, (text) => this.emit('status', text))
+    const answer = read(await this.client.loadPlan(login, (text) => this.emit('status', text)))
 
     if (resets !== this.resets) {
       this.delete()
@@ -161,7 +158,6 @@ export class PlanService extends EventEmitter<PlanEvents> {
         this.setProblem({ reason, error })
         this.refreshAt = nextRefreshAt(Date.now(), reason)
       }
-      this.emit('result', { ...answer, source })
       return answer
     }
 
@@ -170,13 +166,13 @@ export class PlanService extends EventEmitter<PlanEvents> {
     if (!account.isRejected) this.setProblem(null)
     this.refreshAt = nextRefreshAt(Date.now(), null)
 
-    const { icsText } = answer
+    const { icsText, events } = answer
     if (this.settings.current.troubleshooting) {
       log.keepPlan(icsText)
       log.write('sync:wrote-debug-ics')
     }
 
-    const { changed, earlier, news } = this.store.write(icsText, sha256(login.username))
+    const { changed, earlier, news } = this.store.write(icsText, events, sha256(login.username))
     log.write('sync:ok', {
       decodedChars: icsText.length,
       changed: changed.length,
@@ -187,9 +183,24 @@ export class PlanService extends EventEmitter<PlanEvents> {
       'status',
       isAuto ? 'Stundenplan automatisch aktualisiert.' : 'Stundenplan aktualisiert.'
     )
-    const schedule = { icsText, changed, earlier }
-    this.emit('result', { ok: true, source, ...schedule })
+    if (isAuto) this.emit('refreshed')
     if (news.length > 0) this.emit('news', news)
-    return { ok: true, ...schedule }
+    return { ok: true }
+  }
+}
+
+type ReadAnswer =
+  { ok: true; icsText: string; events: TrainexEvent[] } | Extract<TrainexAnswer, { ok: false }>
+
+function read(answer: TrainexAnswer): ReadAnswer {
+  if (!answer.ok) return answer
+  try {
+    return { ...answer, events: parseIcsToEvents(answer.icsText) }
+  } catch {
+    return {
+      ok: false,
+      error: 'Der neue Stundenplan konnte nicht gelesen werden.',
+      reason: 'unexpected'
+    }
   }
 }

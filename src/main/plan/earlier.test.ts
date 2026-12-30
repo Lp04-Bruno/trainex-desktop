@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
+import type { TrainexEvent } from '../../shared/plan/trainexEvent'
 import { keepEarlier } from './earlier'
-import type { TrainexEvent } from './trainexEvent'
 
 const lesson = (day: string, from = '08:15', to = '09:45'): TrainexEvent => ({
   id: day + from,

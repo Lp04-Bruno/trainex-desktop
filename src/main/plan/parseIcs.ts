@@ -1,5 +1,5 @@
 import ICAL from 'ical.js'
-import type { TrainexEvent } from './trainexEvent'
+import type { TrainexEvent } from '../../shared/plan/trainexEvent'
 
 const HORIZON_DAYS = 400
 const MAX_OCCURRENCES = 1000
