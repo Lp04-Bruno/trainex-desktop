@@ -26,5 +26,9 @@ export default defineConfig(
       ...eslintPluginReactHooks.configs.recommended.rules
     }
   },
+  {
+    files: ['**/*.{cjs,mjs}'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
   eslintConfigPrettier
 )

@@ -4,9 +4,14 @@ directories:
   buildResources: build
 files:
   - out/**
-  - resources/**
+  - resources/icon.ico
+  - resources/splash*.png
 asarUnpack:
   - resources/**
+electronLanguages:
+  - de
+  - en-US
+afterPack: build/afterPack.mjs
 
 win:
   executableName: TraiNexDesktop
