@@ -1,0 +1,29 @@
+name: Fehler melden
+description: Etwas funktioniert nicht so, wie es soll
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Alles hier ist öffentlich. Bitte keine Zugangsdaten und nichts Persönliches aus deinem Stundenplan posten.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was ist passiert?
+      placeholder: Was hast du gemacht, und was hättest du stattdessen erwartet?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version der App
+      description: Steht in den Einstellungen unter Allgemein
+      placeholder: 1.0.1
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options: [Windows 11, Windows 10]
+    validations:
+      required: true

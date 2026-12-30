@@ -159,4 +159,4 @@ Weitere Hinweise stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
-[Changelog](CHANGELOG.md) · [Datenschutz](PRIVACY.md) · [Sicherheitslücke melden](SECURITY.md) · [Fehler melden](https://github.com/Lp04-Bruno/trainex-desktop/issues) · [Lizenz](LICENSE): Nutzung und Änderungen für den eigenen Gebrauch sind erlaubt, die Weitergabe nicht.
+[Changelog](CHANGELOG.md) · [Datenschutz](PRIVACY.md) · [Sicherheitslücke melden](SECURITY.md) · [Fehler melden](https://github.com/Lp04-Bruno/trainex-desktop/issues/new/choose) · [Lizenz](LICENSE): Nutzung und Änderungen für den eigenen Gebrauch sind erlaubt, die Weitergabe nicht.

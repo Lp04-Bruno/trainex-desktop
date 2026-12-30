@@ -1,0 +1,11 @@
+name: Idee vorschlagen
+description: Etwas fehlt oder könnte besser sein
+labels: [feature]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Was wünschst du dir?
+      placeholder: Wobei würde dir das helfen?
+    validations:
+      required: true

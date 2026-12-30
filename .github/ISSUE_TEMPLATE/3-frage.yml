@@ -1,0 +1,10 @@
+name: Frage stellen
+description: Du kommst an einer Stelle nicht weiter
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Was möchtest du wissen?
+    validations:
+      required: true
