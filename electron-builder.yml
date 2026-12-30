@@ -24,7 +24,7 @@ nsis:
   perMachine: false
   allowElevation: true
   allowToChangeInstallationDirectory: true
-  license: build/license.txt
+  license: LICENSE
   runAfterFinish: true
   installerIcon: resources/icon.ico
   uninstallerIcon: resources/icon.ico

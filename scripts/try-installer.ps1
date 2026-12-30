@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 if (-not $env:CI) { throw 'Only for GitHub: it replaces the installed app' }
 
+if ((Get-Content LICENSE -Raw) -match '[^\x00-\x7F]') { throw 'The installer garbles special characters in LICENSE' }
+
 $setup = Get-Item dist/*-Setup.exe
 Start-Process $setup -ArgumentList '/S', '/currentuser' -Wait
 
