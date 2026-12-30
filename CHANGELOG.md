@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.1] - 2026-12-30
+
+### Neu
+
+- Neues App-Symbol
+- In der Monatsansicht öffnet ein Doppelklick auf einen Tag oder ein Fach die passende Woche
+
+### Geändert
+
+- Der Stundenplan wird jetzt rund um die Uhr alle 2 Stunden aktualisiert, solange du angemeldet bleibst. Der Schalter dafür ist weggefallen
+- Meldungen blenden sanft ein und aus, lassen sich schließen und bleiben stehen, solange die Maus darauf liegt
+- Die Lizenzen werden in der App angezeigt statt in einer Textdatei
+
+### Behoben
+
+- Nach dem Umstieg von 0.1.4 konnte auf dem Desktop noch das alte Symbol zu sehen sein
+- Ein Sonderzeichen im Lizenztext des Installers wurde falsch dargestellt
+
 ## [1.0.0] - 2026-12-30
 
 Die App wurde komplett überarbeitet. Dein Stundenplan und deine Anmeldung aus Version 0.1.4 bleiben erhalten.
