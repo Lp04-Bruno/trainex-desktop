@@ -11,7 +11,6 @@ jobs:
   checks:
     uses: ./.github/workflows/ci.yml
 
-  # Apart from the build, so that nothing from npm ever runs with the right to write
   draft:
     name: Create the draft
     needs: checks
@@ -24,6 +23,10 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.ref_name }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: installer
@@ -37,8 +40,9 @@ jobs:
           fi
           kind=()
           if [[ "$TAG" == *-* ]]; then kind=(--prerelease); fi
+          notes=$(awk -v heading="## [${TAG#v}]" '/^## /{on = index($0, heading) == 1; next} on' CHANGELOG.md)
           gh release create "$TAG" files/* --draft --verify-tag "${kind[@]}" \
-            --title "TraiNex Desktop ${TAG#v}" --notes "Siehe CHANGELOG.md"
+            --title "TraiNex Desktop ${TAG#v}" --notes "${notes:-Siehe CHANGELOG.md}"
 
           expected=$(cd files && stat --format '%n %s' * | sort)
           actual=$(gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"' | sort)

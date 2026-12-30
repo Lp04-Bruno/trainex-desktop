@@ -1,26 +1,76 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+## [1.0.0] - 2026-12-30
 
-## [0.1.0] - 2026-01-06
+Die App wurde komplett überarbeitet. Dein Stundenplan und deine Anmeldung aus Version 0.1.4 bleiben erhalten.
+
+### Neu
+
+- Wochen- und Monatsansicht neben dem ausgewählten Tag
+- Änderungen im Stundenplan: Absagen, Verschiebungen, neue Termine und Raumwechsel stehen direkt am Termin
+- Windows-Benachrichtigung bei Änderungen in den nächsten 7 Tagen
+- Die App kann im Infobereich neben der Uhr weiterlaufen, wenn das Fenster geschlossen ist
+- Importierte Kalenderdateien werden zusammen mit dem Stundenplan angezeigt und lassen sich einzeln ausblenden oder entfernen
+- Vergangene Termine bleiben 6 Monate lang sichtbar
+- Helles und dunkles Design, Farben für die einzelnen Fächer und Tastenkürzel
+- Hinweis auf neue Versionen, die sich direkt in den Einstellungen installieren lassen
+- Hinweis auf eine noch installierte alte Version, die sich in den Einstellungen entfernen lässt
+- Alle lokalen Daten lassen sich in den Einstellungen löschen
+
+### Geändert
+
+- Neue Oberfläche mit Einrichtung in drei Schritten und übersichtlicheren Einstellungen
+- Die App öffnet sich mit dem zuletzt geladenen Stundenplan am heutigen Tag und aktualisiert ihn danach
+- Doppelstunden werden zusammengefasst, Pausen und verbleibende Zeit angezeigt
+- Zum Laden des Stundenplans wird kein zusätzlicher Browser mehr benötigt, deshalb gibt es nur noch einen Installer
+- Ein von TraiNex abgelehntes Passwort wird nicht noch einmal automatisch verwendet
+
+### Behoben
+
+- Beim Blättern bleibt man an Tagen ohne Termine nicht mehr hängen
+- Sitzungsdaten von TraiNex werden im Log unkenntlich gemacht
+
+## [0.1.4] - 2026-01-06
 
 ### Added
 
-- Planner-style UI (day list + agenda view)
-- Open local TraiNex `.ics` exports
-- Local cache (load last / clear)
-- Export events as JSON/CSV
-- Auto-Sync (logs in to TraiNex and downloads the iCal/ICS export)
-- Persistent sync log file under the app userData folder
+- Planner: highlight current/next event in the agenda
+- Planner: "Heute" badge in the day list
+- Agenda header hint pill with formatted relative time (minutes/hours/days)
+- Day list scrollbar styling aligned with the dark UI
 
 ### Fixed
 
-- Robust ICS text decoding (UTF-8 vs Windows-1252; UTF-16 BOM handling)
-- Windows Chromium cache permission issues by using an app-local cache directory
+- Windows/Linux: hide the default application menu bar (File/Edit/View)
 
-### Notes
+## [0.1.3] - 2026-01-06
 
-- Auto-Sync uses a bundled Chromium (Playwright) so end users do not need to install a browser.
+### Added
+
+- Optional smaller Windows installer variant that uses Microsoft Edge (Playwright `msedge`) instead of bundling Playwright Chromium
+- New script: `npm run build:win:edge` (builds the Edge-only installer)
+
+### Changed
+
+- Packaged app now uses bundled Playwright browsers only if `resources/playwright-browsers` exists; otherwise Playwright falls back to system browsers
+
+## [0.1.2] - 2026-01-06
+
+### Added
+
+- Source-available "All Rights Reserved" license and in-app license info block
+
+### Changed
+
+- Consistent app branding as "TraiNex Desktop" (window title, installer metadata)
+- Windows installer now uses an NSIS wizard and allows choosing the installation directory
+- Windows installer improvements: custom setup filename, license acceptance page, optional desktop shortcut, and per-user vs. all-users install option
+- Agenda cards: clearer title layout and more prominent room display
+- Status text after reload shows "vor X min aktualisiert"
+
+### Fixed
+
+- Prevented topbar actions ("ICS importieren" / "Letzte laden") during server sync
 
 ## [0.1.1] - 2026-01-06
 
@@ -47,55 +97,22 @@ All notable changes to this project will be documented in this file.
 
 - Updated `PRIVACY.md` and `SECURITY.md` to reflect current behavior and contact information
 
-## [0.1.2] - 2026-01-06
+## [0.1.0] - 2026-01-06
 
 ### Added
 
-- Source-available "All Rights Reserved" license and in-app license info block
-
-### Changed
-
-- Consistent app branding as "TraiNex Desktop" (window title, installer metadata)
-- Windows installer now uses an NSIS wizard and allows choosing the installation directory
-- Windows installer improvements: custom setup filename, license acceptance page, optional desktop shortcut, and per-user vs. all-users install option
-- Agenda cards: clearer title layout and more prominent room display
-- Status text after reload shows "vor X min aktualisiert"
+- Planner-style UI (day list + agenda view)
+- Open local TraiNex `.ics` exports
+- Local cache (load last / clear)
+- Export events as JSON/CSV
+- Auto-Sync (logs in to TraiNex and downloads the iCal/ICS export)
+- Persistent sync log file under the app userData folder
 
 ### Fixed
 
-- Prevented topbar actions ("ICS importieren" / "Letzte laden") during server sync
+- Robust ICS text decoding (UTF-8 vs Windows-1252; UTF-16 BOM handling)
+- Windows Chromium cache permission issues by using an app-local cache directory
 
-## [0.1.3] - 2026-01-06
+### Notes
 
-### Added
-
-- Optional smaller Windows installer variant that uses Microsoft Edge (Playwright `msedge`) instead of bundling Playwright Chromium
-- New script: `npm run build:win:edge` (builds the Edge-only installer)
-
-### Changed
-
-- Packaged app now uses bundled Playwright browsers only if `resources/playwright-browsers` exists; otherwise Playwright falls back to system browsers
-
-## [0.1.4] - 2026-01-06
-
-### Added
-
-- Planner: highlight current/next event in the agenda
-- Planner: "Heute" badge in the day list
-- Agenda header hint pill with formatted relative time (minutes/hours/days)
-- Day list scrollbar styling aligned with the dark UI
-
-### Fixed
-
-- Windows/Linux: hide the default application menu bar (File/Edit/View)
-
-## [Unreleased]
-
-### Fixed
-
-- Planner: the day arrows no longer get stuck on days without events
-- Sync log: TraiNex session tokens are now masked
-
-### Docs
-
-- README: mention the optional encrypted password storage
+- Auto-Sync uses a bundled Chromium (Playwright) so end users do not need to install a browser.
