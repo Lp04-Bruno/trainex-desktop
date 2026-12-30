@@ -1,5 +1,6 @@
 import { ToggleGroup } from 'radix-ui'
 import type { ReactElement } from 'react'
+import styles from './Segments.module.css'
 
 type Props<T extends string> = {
   label: string
@@ -12,7 +13,7 @@ export function Segments<T extends string>(props: Props<T>): ReactElement {
   const { label, value, options, onChange } = props
   return (
     <ToggleGroup.Root
-      className="segments"
+      className={styles.segments}
       type="single"
       aria-label={label}
       value={value}
@@ -20,7 +21,7 @@ export function Segments<T extends string>(props: Props<T>): ReactElement {
       onValueChange={(next) => next && onChange(next as T)}
     >
       {options.map((option) => (
-        <ToggleGroup.Item key={option.value} className="segments__item" value={option.value}>
+        <ToggleGroup.Item key={option.value} className={styles.item} value={option.value}>
           {option.label}
         </ToggleGroup.Item>
       ))}

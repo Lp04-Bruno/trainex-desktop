@@ -1,0 +1,55 @@
+.back {
+  position: fixed;
+  inset: 48px 0 0;
+  z-index: 10;
+  background: rgb(8 18 28 / 45%);
+  animation: fade 160ms ease-out;
+}
+
+.dialog {
+  position: fixed;
+  inset: 72px 24px 24px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100vw - 48px);
+  height: fit-content;
+  max-height: calc(100vh - 96px);
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: var(--appear);
+}
+
+.dialog:focus,
+.content:focus {
+  outline: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.content {
+  padding: 4px 20px 12px;
+  overflow: auto;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

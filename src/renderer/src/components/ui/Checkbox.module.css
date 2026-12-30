@@ -1,0 +1,12 @@
+.checkbox {
+  display: flex;
+  gap: 10px;
+}
+
+.checkbox input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--fill);
+}

@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { useSync } from '../../stores/sync'
 import { openAccount } from '../../stores/view'
 import { ProblemText } from '../ProblemText'
+import { Button } from '../ui/Button'
 
 export function LoginNotice(): ReactElement | null {
   const refused = useSync((s) => s.problem?.reason === 'login')
@@ -12,9 +13,7 @@ export function LoginNotice(): ReactElement | null {
       <div>
         <ProblemText />
       </div>
-      <button className="btn" onClick={openAccount}>
-        Zur Anmeldung
-      </button>
+      <Button onClick={openAccount}>Zur Anmeldung</Button>
     </div>
   )
 }

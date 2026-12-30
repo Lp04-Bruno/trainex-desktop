@@ -8,6 +8,7 @@ import {
 import { nextLessonAfter } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
 import { hasPlan, selectDay, useSchedule } from '../../stores/schedule'
+import { Button } from '../ui/Button'
 
 export function FreeDays({ title, after }: { title: string; after: string }): ReactElement {
   const days = useSchedule((s) => s.days)
@@ -31,9 +32,9 @@ export function FreeDays({ title, after }: { title: string; after: string }): Re
             )}
             .
           </div>
-          <button className="btn btn--ghost" onClick={() => selectDay(dayKeyFromIso(next.start))}>
+          <Button variant="ghost" onClick={() => selectDay(dayKeyFromIso(next.start))}>
             Zum {formatDayAndMonth(new Date(next.start))}
-          </button>
+          </Button>
         </>
       ) : (
         <div>

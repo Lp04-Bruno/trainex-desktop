@@ -5,7 +5,7 @@ import {
   setNotifyChangesAndAsk,
   useSettings
 } from '../../stores/settings'
-import { Segments } from '../Segments'
+import { Segments } from '../ui/Segments'
 import { Licenses } from './Licenses'
 import { Row, SwitchRow } from './Row'
 import { Update } from './Update'

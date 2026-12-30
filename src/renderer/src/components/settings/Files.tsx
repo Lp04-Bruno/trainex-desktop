@@ -10,7 +10,9 @@ import {
   removeCalendar,
   useSchedule
 } from '../../stores/schedule'
-import { Row, Toggle } from './Row'
+import { Button } from '../ui/Button'
+import { Switch } from '../ui/Switch'
+import { Row } from './Row'
 
 export function Files(): ReactElement {
   const calendars = useSchedule((s) => s.calendars)
@@ -19,29 +21,21 @@ export function Files(): ReactElement {
   return (
     <>
       <Row title="Importieren">
-        <button className="btn btn--ghost" onClick={importFile}>
+        <Button variant="ghost" onClick={importFile}>
           ICS importieren
-        </button>
+        </Button>
       </Row>
       {calendars.map((calendar) => (
         <CalendarRow key={calendar.id} calendar={calendar} />
       ))}
       <Row title="Exportieren">
         <div className="buttons">
-          <button
-            className="btn btn--ghost"
-            onClick={() => void exportSchedule('json')}
-            disabled={empty}
-          >
+          <Button variant="ghost" onClick={() => void exportSchedule('json')} disabled={empty}>
             Als JSON
-          </button>
-          <button
-            className="btn btn--ghost"
-            onClick={() => void exportSchedule('csv')}
-            disabled={empty}
-          >
+          </Button>
+          <Button variant="ghost" onClick={() => void exportSchedule('csv')} disabled={empty}>
             Als CSV
-          </button>
+          </Button>
         </div>
       </Row>
     </>
@@ -64,19 +58,19 @@ function CalendarRow({ calendar }: { calendar: Calendar }): ReactElement {
       }
     >
       <div className="buttons">
-        <Toggle
+        <Switch
           aria-label={`„${name}“ anzeigen`}
           title={hidden ? 'Anzeigen' : 'Ausblenden'}
           checked={!hidden}
           onCheckedChange={(shown) => void hideCalendar(id, !shown)}
         />
-        <button
-          className="btn btn--ghost"
+        <Button
+          variant="ghost"
           aria-label={`„${name}“ entfernen`}
           onClick={() => void removeCalendar(calendar)}
         >
           Entfernen
-        </button>
+        </Button>
       </div>
     </Row>
   )

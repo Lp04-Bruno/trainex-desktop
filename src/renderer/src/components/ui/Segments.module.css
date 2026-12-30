@@ -1,0 +1,27 @@
+.segments {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
+.item {
+  min-height: 34px;
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.item:hover {
+  color: var(--text);
+}
+
+.item[data-state='on'] {
+  border-color: var(--text-muted);
+  background: var(--surface);
+  color: var(--text);
+}

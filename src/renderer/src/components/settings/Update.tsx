@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import type { UpdateState } from '../../../../shared/api'
 import { useUpdate } from '../../stores/update'
+import { Button } from '../ui/Button'
 import { Row } from './Row'
 
 type Step = { title: string; hint: string; action: string; run: () => Promise<void> }
@@ -63,15 +64,15 @@ export function Update(): ReactElement {
         </>
       }
     >
-      <button
-        className={update.newer ? 'btn' : 'btn btn--ghost'}
+      <Button
+        variant={update.newer ? undefined : 'ghost'}
         aria-disabled={busy}
         onClick={() => {
           if (!busy) void run()
         }}
       >
         {percent === null ? action : `${percent} %`}
-      </button>
+      </Button>
     </Row>
   )
 }

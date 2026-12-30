@@ -1,0 +1,22 @@
+.field {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  max-width: 360px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius);
+  background: var(--page);
+  font-weight: 400;
+}
+
+.input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}

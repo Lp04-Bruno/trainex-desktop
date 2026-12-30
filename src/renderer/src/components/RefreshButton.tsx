@@ -8,8 +8,10 @@ import { isSignedIn, useSettings } from '../stores/settings'
 import { REFRESH_BUTTON } from '../stores/shortcuts'
 import { reload, useSync } from '../stores/sync'
 import { openAccount } from '../stores/view'
-import { Icon } from './Icon'
 import { ProblemText } from './ProblemText'
+import styles from './RefreshButton.module.css'
+import { Button } from './ui/Button'
+import { Icon } from './ui/Icon'
 
 export function RefreshButton(): ReactElement | null {
   const [open, setOpen] = useState(false)
@@ -38,29 +40,31 @@ export function RefreshButton(): ReactElement | null {
 
   return (
     <Popover.Root open={open} onOpenChange={press}>
-      <Popover.Trigger
-        id={REFRESH_BUTTON}
-        className={failed ? 'btn btn--danger' : 'btn btn--ghost'}
-        aria-disabled={busy}
-        aria-haspopup={explains ? 'dialog' : undefined}
-        aria-expanded={explains ? open : undefined}
-        aria-keyshortcuts="R"
-        aria-label={busy ? undefined : (name ?? undefined)}
-        title={explains ? undefined : 'Stundenplan aktualisieren (R)'}
-      >
-        <Icon name={failed ? 'warning' : 'refresh'} />
-        {busy && 'Lädt…'}
-        {!busy && !age && 'Nicht geladen'}
-        {!busy && age && (
-          <>
-            <span className="wide-only">Stand {age.long}</span>
-            <span className="narrow-only">{age.short}</span>
-          </>
-        )}
+      <Popover.Trigger asChild>
+        <Button
+          id={REFRESH_BUTTON}
+          variant={failed ? 'danger' : 'ghost'}
+          aria-disabled={busy}
+          aria-haspopup={explains ? 'dialog' : undefined}
+          aria-expanded={explains ? open : undefined}
+          aria-keyshortcuts="R"
+          aria-label={busy ? undefined : (name ?? undefined)}
+          title={explains ? undefined : 'Stundenplan aktualisieren (R)'}
+        >
+          <Icon name={failed ? 'warning' : 'refresh'} turning={busy} />
+          {busy && 'Lädt…'}
+          {!busy && !age && 'Nicht geladen'}
+          {!busy && age && (
+            <>
+              <span className="wide-only">Stand {age.long}</span>
+              <span className="narrow-only">{age.short}</span>
+            </>
+          )}
+        </Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className="popover"
+          className={styles.popover}
           align="end"
           sideOffset={8}
           collisionPadding={12}
@@ -82,8 +86,7 @@ export function RefreshButton(): ReactElement | null {
               </>
             )}
           </div>
-          <button
-            className="btn"
+          <Button
             onClick={() => {
               setOpen(false)
               toLogin.current = needsLogin
@@ -92,7 +95,7 @@ export function RefreshButton(): ReactElement | null {
             }}
           >
             {needsLogin ? 'Zur Anmeldung' : 'Erneut versuchen'}
-          </button>
+          </Button>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

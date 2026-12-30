@@ -39,6 +39,8 @@
 
   --shadow: 0 6px 18px light-dark(rgb(16 32 47 / 18%), rgb(0 0 0 / 45%));
 
+  --appear: appear 140ms ease-out;
+
   --radius: 12px;
   --radius-small: 8px;
 

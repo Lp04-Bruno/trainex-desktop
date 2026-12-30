@@ -41,8 +41,12 @@
   background: var(--page);
 }
 
-.pager .btn {
+.pager button {
   min-height: 32px;
+}
+
+.pager button,
+.pager button:hover {
   border-color: transparent;
 }
 
@@ -101,7 +105,7 @@
 
 /* The same width as in useIsWide */
 @media (max-width: 759.98px) {
-  .topbar .segments__item {
+  .topbar [role='radio'] {
     padding-inline: 9px;
   }
 }
@@ -246,7 +250,7 @@
   outline-offset: 2px;
 }
 
-.lesson__toggle .icon {
+.lesson__toggle svg {
   margin-top: 3px;
   opacity: 0;
   transition:
@@ -254,20 +258,20 @@
     opacity 140ms ease-out;
 }
 
-.lesson:hover .icon,
-.lesson__toggle:focus-visible .icon,
-.lesson__toggle[aria-expanded='true'] .icon {
+.lesson:hover svg,
+.lesson__toggle:focus-visible svg,
+.lesson__toggle[aria-expanded='true'] svg {
   opacity: 1;
 }
 
-.lesson__toggle[aria-expanded='true'] .icon {
+.lesson__toggle[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
 
 .lesson__description {
   margin-top: 6px;
   color: var(--text);
-  animation: appear 140ms ease-out;
+  animation: var(--appear);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }

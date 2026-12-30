@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react'
-import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { dayKeyFromDate, formatDayTitle, formatTime, formatWeek } from '../../../../shared/date'
 import type { Lesson } from '../../../../shared/plan/lessons'
+import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
 import { subjectKey } from '../../lib/subjectColors'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'

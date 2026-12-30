@@ -6,6 +6,7 @@ import { signIn, useSync } from '../stores/sync'
 import { leaveSetup, startSetup } from '../stores/view'
 import { SwitchRow } from './settings/Row'
 import { SignInForm } from './SignInForm'
+import { Button } from './ui/Button'
 
 export function Setup(): ReactElement {
   const done = useSchedule(hasPlan)
@@ -34,14 +35,14 @@ export function Setup(): ReactElement {
             </div>
           ) : (
             <SignInForm onSubmit={submit}>
-              <button
+              <Button
                 type="button"
-                className="btn btn--link"
+                variant="link"
                 onClick={() => !busy && void importFile()}
                 aria-disabled={busy}
               >
                 Nur eine Kalenderdatei öffnen
-              </button>
+              </Button>
             </SignInForm>
           )}
         </section>
@@ -74,11 +75,7 @@ export function Setup(): ReactElement {
           disabled={!signedIn || !notifyChanges}
           onChange={(on) => changeSettings({ keepRunning: on })}
         />
-        {done && (
-          <button className="btn" onClick={leaveSetup}>
-            Zum Stundenplan
-          </button>
-        )}
+        {done && <Button onClick={leaveSetup}>Zum Stundenplan</Button>}
       </div>
     </main>
   )

@@ -1,11 +1,11 @@
 import { useId, useState, type ReactElement } from 'react'
-import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { formatDuration, formatTime } from '../../../../shared/date'
 import { breaksOf, type Lesson } from '../../../../shared/plan/lessons'
+import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { subjectKey } from '../../lib/subjectColors'
 import { useNow } from '../../stores/clock'
 import { useSchedule } from '../../stores/schedule'
-import { Icon } from '../Icon'
+import { Icon } from '../ui/Icon'
 
 type Props = { lesson: Lesson; state: 'past' | 'current' | 'next' | 'later' }
 

@@ -130,20 +130,10 @@ label.setting:not(.setting--off) {
   padding: 4px 0 14px;
 }
 
-.form .field {
-  width: 100%;
-  max-width: 360px;
-}
-
 .form__login {
   display: grid;
   gap: var(--gap);
   width: 100%;
-}
-
-.checkbox {
-  display: flex;
-  gap: 10px;
 }
 
 .setup {
@@ -200,7 +190,7 @@ label.setting:not(.setting--off) {
   border-top: 0;
 }
 
-.setup__page > .btn {
+.setup__page > button {
   margin-top: 10px;
 }
 
@@ -229,14 +219,14 @@ label.setting:not(.setting--off) {
   text-decoration: underline;
 }
 
-.license .icon {
+.license svg {
   width: 14px;
   color: var(--text-muted);
   transform: rotate(-90deg);
   transition: transform 150ms ease;
 }
 
-.license[open] .icon {
+.license[open] svg {
   transform: none;
 }
 

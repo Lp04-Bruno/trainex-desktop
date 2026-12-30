@@ -20,9 +20,10 @@ import {
   usePeriodInTitle,
   useView
 } from '../stores/view'
-import { Icon } from './Icon'
 import { RefreshButton } from './RefreshButton'
-import { Segments } from './Segments'
+import { Button } from './ui/Button'
+import { Icon } from './ui/Icon'
+import { Segments } from './ui/Segments'
 
 export function TopBar(): ReactElement {
   const inSettings = useView((s) => s.view === 'settings')
@@ -32,10 +33,10 @@ export function TopBar(): ReactElement {
     <header className="topbar">
       {inSettings ? (
         <>
-          <button className="btn btn--ghost" onClick={openPlanner}>
+          <Button variant="ghost" onClick={openPlanner}>
             <Icon name="left" />
             {needsSetup ? 'Zurück' : 'Zum Plan'}
-          </button>
+          </Button>
           <h1 className="topbar__title">Einstellungen</h1>
         </>
       ) : needsSetup ? (
@@ -57,15 +58,17 @@ function SettingsButton({ inSettings }: { inSettings: boolean }): ReactElement {
   const marked = useUpdate(isWaiting) && !inSettings
   const name = marked ? 'Einstellungen, neue Version verfügbar' : 'Einstellungen'
   return (
-    <button
-      className={marked ? 'btn btn--ghost btn--icon btn--marked' : 'btn btn--ghost btn--icon'}
+    <Button
+      variant="ghost"
+      iconOnly
+      marked={marked}
       onClick={inSettings ? openPlanner : openSettingsOrUpdate}
       aria-label={name}
       aria-pressed={inSettings}
       title={name}
     >
       <Icon name="settings" />
-    </button>
+    </Button>
   )
 }
 
@@ -90,34 +93,31 @@ function Navigation(): ReactElement {
   return (
     <>
       <div className="pager">
-        <button
-          className="btn btn--ghost btn--icon"
+        <Button
+          variant="ghost"
+          iconOnly
           onClick={() => go(-1)}
           aria-label={back}
           title={isWide ? back : `${back} (←)`}
           aria-keyshortcuts={isWide ? undefined : 'ArrowLeft'}
         >
           <Icon name="left" />
-        </button>
+        </Button>
         {isWide && <PeriodTitle dayKey={dayKey} />}
-        <button
-          className="btn btn--ghost btn--icon"
+        <Button
+          variant="ghost"
+          iconOnly
           onClick={() => go(1)}
           aria-label={forward}
           title={isWide ? forward : `${forward} (→)`}
           aria-keyshortcuts={isWide ? undefined : 'ArrowRight'}
         >
           <Icon name="right" />
-        </button>
+        </Button>
       </div>
-      <button
-        className="btn btn--ghost"
-        onClick={goToday}
-        title="Heute anzeigen (T)"
-        aria-keyshortcuts="T"
-      >
+      <Button variant="ghost" onClick={goToday} title="Heute anzeigen (T)" aria-keyshortcuts="T">
         Heute
-      </button>
+      </Button>
     </>
   )
 }

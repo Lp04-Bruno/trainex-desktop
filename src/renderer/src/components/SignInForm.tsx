@@ -2,6 +2,9 @@ import { useState, type ReactElement, type ReactNode } from 'react'
 import { useSubmit } from '../lib/useSubmit'
 import { useSettings } from '../stores/settings'
 import { useSync } from '../stores/sync'
+import { Button } from './ui/Button'
+import { Checkbox } from './ui/Checkbox'
+import { Field } from './ui/Field'
 
 type Login = { username: string; password: string; stay: boolean }
 type Props = {
@@ -25,44 +28,30 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
   return (
     <form className="form" onSubmit={submit}>
       <div className="form__login">
-        <label className="field">
-          Benutzername
-          <input
-            className="input"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            spellCheck={false}
-          />
-        </label>
-        <label className="field">
-          Passwort
-          <input
-            className="input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-          />
-        </label>
+        <Field
+          label="Benutzername"
+          value={username}
+          onChange={setUsername}
+          autoComplete="username"
+          spellCheck={false}
+        />
+        <Field
+          label="Passwort"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="current-password"
+        />
       </div>
       {canStay && (
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={stay}
-            disabled={!canEncrypt}
-            onChange={(e) => setStay(e.target.checked)}
-          />
-          <span>
-            Angemeldet bleiben
-            <span className="hint">
-              {canEncrypt
-                ? 'Dein Passwort wird verschlüsselt auf diesem PC gespeichert'
-                : 'Nicht verfügbar, da das Passwort auf diesem PC nicht verschlüsselt werden kann'}
-            </span>
+        <Checkbox checked={stay} disabled={!canEncrypt} onChange={setStay}>
+          Angemeldet bleiben
+          <span className="hint">
+            {canEncrypt
+              ? 'Dein Passwort wird verschlüsselt auf diesem PC gespeichert'
+              : 'Nicht verfügbar, da das Passwort auf diesem PC nicht verschlüsselt werden kann'}
           </span>
-        </label>
+        </Checkbox>
       )}
       <SignInError text={error} />
       <div className="buttons">
@@ -85,9 +74,5 @@ export function SignInError({ text }: { text: string | null }): ReactElement | n
 export function SubmitButton({ label }: { label: string }): ReactElement {
   const busy = useSync((s) => s.busy)
   const progress = useSync((s) => s.progress)
-  return (
-    <button className="btn" aria-disabled={busy}>
-      {busy ? progress || 'Lädt…' : label}
-    </button>
-  )
+  return <Button aria-disabled={busy}>{busy ? progress || 'Lädt…' : label}</Button>
 }
