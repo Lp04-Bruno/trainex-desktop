@@ -1,11 +1,19 @@
-import type { ReactElement } from 'react'
+import { useRef, type MouseEvent, type ReactElement } from 'react'
 import { useSchedule } from '../../stores/schedule'
-import { useIsWide, usePeriodInTitle } from '../../stores/view'
+import { openWeek, useIsWide, usePeriodInTitle } from '../../stores/view'
 import { Agenda } from './Agenda'
 import { LoginNotice } from './LoginNotice'
 import { Month } from './Month'
 import { NoSchedule } from './NoSchedule'
 import { Week } from './Week'
+
+type DayAndLesson = Parameters<typeof openWeek>
+
+function clickedInMonth(target: Element): DayAndLesson | null {
+  const dayKey = target.closest<HTMLElement>('.month__day')?.dataset.day
+  if (!dayKey) return null
+  return [dayKey, target.closest<HTMLElement>('.month__lesson')?.dataset.lesson]
+}
 
 export function Planner(): ReactElement {
   const days = useSchedule((s) => s.days)
@@ -13,11 +21,20 @@ export function Planner(): ReactElement {
   const period = usePeriodInTitle()
   const isWide = useIsWide()
 
+  const firstClick = useRef<DayAndLesson | null>(null)
+  const rememberFirst = ({ detail, target }: MouseEvent): void => {
+    if (detail === 1) firstClick.current = clickedInMonth(target as Element)
+  }
+
   return (
     <main className="planner" aria-label="Stundenplan" tabIndex={-1}>
       <LoginNotice />
       {dayKey ? (
-        <div className="planner__views">
+        <div
+          className="planner__views"
+          onClickCapture={rememberFirst}
+          onDoubleClick={() => firstClick.current && openWeek(...firstClick.current)}
+        >
           {(isWide || period === 'day') && (
             <Agenda
               dayKey={dayKey}

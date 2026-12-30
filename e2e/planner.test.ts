@@ -430,6 +430,14 @@ test('the month leads to its days and tells free ones from those that are not lo
   await expect(day('17. März')).toHaveAccessibleName(/frei$/)
   await expect(day('19. März')).toHaveAccessibleName(/keine Daten$/)
 
+  const marked = page.locator('.week__lesson--marked')
+  await day('15. März').getByText('Statistik').dblclick()
+  await expect(marked).toContainText('Statistik')
+  await page.getByRole('radio', { name: 'Monat' }).click()
+  await day('15. März').press('Enter')
+  await expect(marked).toContainText('Recht')
+  await page.getByRole('radio', { name: 'Monat' }).click()
+
   await day('18. März').click()
   await expect(page.locator('.agenda')).toContainText('Mathematik')
   await page.getByRole('button', { name: 'Nächster Monat' }).click()
