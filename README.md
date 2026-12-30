@@ -63,7 +63,7 @@ Der zuletzt geladene Stundenplan ist auch offline verfügbar.
 1. [Installer herunterladen](https://github.com/Lp04-Bruno/trainex-desktop/releases/latest/download/TraiNex-Desktop-Setup.exe) und ausführen. Da er nicht signiert ist, zeigt Windows möglicherweise eine Warnung an. Klicke dann auf **Weitere Informationen** und anschließend auf **Trotzdem ausführen**.
 2. Mit deinem TraiNex-Konto anmelden oder über **Nur eine Kalenderdatei öffnen** eine `.ics`-Datei auswählen.
 
-Sobald es eine neue Version gibt, weist dich die App darauf hin. Installiert wird sie erst, wenn du zustimmst.
+Sobald es eine neue Version gibt, weist dich die App darauf hin. Installiert wird sie erst, wenn du zustimmst. Nach dem Update siehst du einmal, was sich geändert hat.
 
 ## Datenschutz
 
