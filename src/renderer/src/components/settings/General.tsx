@@ -9,7 +9,6 @@ import {
 } from '../../stores/settings'
 import { Segments } from '../Segments'
 import { Licenses } from './Licenses'
-import { OldVersion } from './OldVersion'
 import { Row, SwitchRow } from './Row'
 import { Update } from './Update'
 
@@ -25,7 +24,6 @@ export function General(): ReactElement {
   return (
     <>
       <Update />
-      <OldVersion />
       <Row title="Design">
         <Segments label="Design" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Row>

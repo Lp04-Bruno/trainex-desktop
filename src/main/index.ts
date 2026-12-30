@@ -64,14 +64,7 @@ import {
 } from './appSettings'
 import { openStartWindow } from './startWindow'
 import { hasTray, removeTray, showTray } from './tray'
-import {
-  checkForUpdate,
-  installUpdate,
-  loadUpdate,
-  removeOld,
-  updateState,
-  watchUpdates
-} from './updates'
+import { checkForUpdate, installUpdate, loadUpdate, updateState, watchUpdates } from './updates'
 
 const isFirstInstance = app.requestSingleInstanceLock()
 if (!isFirstInstance) app.quit()
@@ -463,7 +456,6 @@ app.on('before-quit', () => {
 
 app.whenReady().then(() => {
   if (!isFirstInstance) return
-  fs.rm(join(app.getPath('userData'), 'playwright'), { recursive: true, force: true }, () => {})
   settings = loadSettings()
   nativeTheme.themeSource = settings.theme ?? 'system'
   if (settings.loginRejected) setSyncProblem(REJECTED)
@@ -683,7 +675,6 @@ handle('sync-problem:get', noInput, async (): Promise<SyncProblem | null> => syn
 handle('update:get', noInput, async (): Promise<UpdateState> => updateState())
 handle('update:check', noInput, () => checkForUpdate(true))
 handle('update:load', noInput, loadUpdate)
-handle('update:remove-old', noInput, removeOld)
 handle('update:install', noInput, installUpdate)
 
 handle('show-log', noInput, async (): Promise<boolean> => {

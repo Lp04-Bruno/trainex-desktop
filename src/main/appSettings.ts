@@ -39,10 +39,8 @@ export async function canUseEncryption(): Promise<boolean> {
 }
 
 /** Versions up to 1.0.1 did not save their number, but each of them left other settings behind. */
-function guessVersion(saved: { autoRefreshEnabled?: boolean; window?: WindowPlace }): string {
-  if (saved.autoRefreshEnabled === undefined) return '1.0.1'
-  return saved.window ? '1.0.0' : '0.1.4'
-}
+const guessVersion = (saved: { autoRefreshEnabled?: boolean }): string =>
+  saved.autoRefreshEnabled === undefined ? '1.0.1' : '1.0.0'
 
 export function loadSettings(): AppSettings {
   try {
