@@ -229,24 +229,58 @@ input[type='checkbox'] {
   top: 60px;
   right: 16px;
   z-index: 10;
-  width: 300px;
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  width: 320px;
   max-width: calc(100vw - 32px);
-  padding: var(--gap) 16px;
+  padding: 8px 8px 8px 16px;
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   background: var(--accent-soft);
   box-shadow: var(--shadow);
   overflow-wrap: anywhere;
   opacity: 0;
-  transform: translateX(120%);
+  transform: translateY(-6px);
   transition:
-    transform 200ms ease,
-    opacity 200ms ease;
+    opacity 200ms ease-in,
+    transform 200ms ease-in;
 }
 
 .toast--show {
   opacity: 1;
   transform: none;
+  transition:
+    opacity 300ms ease-out,
+    transform 400ms cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.toast__text {
+  flex: 1;
+  padding: 4px 0;
+}
+
+.toast__close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.toast__close:hover {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  color: var(--text);
 }
 
 .toast--error {

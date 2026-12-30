@@ -1,4 +1,5 @@
 import { goRelativeDay, goRelativeMonth, goRelativeWeek, goToday } from './schedule'
+import { hideToast } from './toast'
 import { isWide, needsSetup, periodInTitle, useView } from './view'
 
 export const REFRESH_BUTTON = 'refresh'
@@ -19,6 +20,8 @@ const ACTIONS: Record<string, () => void> = {
 
 export function followKeys(): void {
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented) return hideToast()
+
     const action = ACTIONS[event.key.toLowerCase()]
     if (!action || useView.getState().view !== 'planner' || needsSetup()) return
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return

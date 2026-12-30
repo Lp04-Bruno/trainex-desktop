@@ -4,6 +4,7 @@ const PATHS = {
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
   down: 'M5 9l7 7 7-7',
+  close: 'M6 6l12 12M18 6L6 18',
   refresh: 'M20 12a8 8 0 1 1-2.4-5.7M20 3.500v4.500h-4.500',
   warning: 'M12 4 2.800 19.500h18.400zM12 10v4.500M12 17v.2',
   settings:
