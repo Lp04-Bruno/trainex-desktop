@@ -4,7 +4,7 @@ import { createHash } from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import { _electron } from 'playwright'
-import { findExe, powershell, programs, until, versionOf } from './installed.mjs'
+import { checkShortcuts, findExe, powershell, programs, until, versionOf } from './installed.mjs'
 
 const OLD = {
   url: 'https://github.com/Lp04-Bruno/trainex-desktop/releases/download/v0.1.4/TraiNex-Desktop-0.1.4-Setup-Requires-Edge.exe',
@@ -82,6 +82,7 @@ execFileSync(newSetup, ['/S', '/currentuser'])
 exe = findExe(programs)
 assert.equal(versionOf(exe), newVersion)
 assert.equal(listed('HKCU'), newVersion)
+checkShortcuts(exe)
 await start(exe, async (page, app) => {
   await page.locator('.agenda').getByText('Umstieg').waitFor()
   await page.getByRole('button', { name: 'Einstellungen' }).click()
