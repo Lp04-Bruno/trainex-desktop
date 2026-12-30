@@ -151,7 +151,7 @@ npm run dev
 
 Mit `npm run start:test -- --pages` wird zusätzlich der Aufbau der TraiNex-Seiten im Testprofil gespeichert. Erfasst werden nur Tags und Feldnamen, keine Texte, Werte oder Tokens.
 
-Für ein Release genügt ein Tag wie `v1.0.0`, der zur Version in `package.json` passt. GitHub baut und testet dann den Installer und legt ihn als Entwurf unter **Releases** ab. Veröffentlicht wird der Entwurf manuell.
+Für ein Release genügt ein Tag wie `v1.0.0` auf `main`, der zur Version in `package.json` passt. GitHub baut und testet dann den Installer und veröffentlicht ihn unter **Releases**. Vorabversionen wie `v1.1.0-test.1` und Tags außerhalb von `main` bleiben Entwürfe.
 
 Weitere Hinweise stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
 
