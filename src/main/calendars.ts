@@ -3,6 +3,7 @@ import fs from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
 import type { ImportedCalendar } from '../shared/api'
+import { deleteFile, readJson, replaceFile } from './files'
 
 const calendarsPath = (dir: string): string => join(dir, 'calendars.json')
 
@@ -17,11 +18,7 @@ const calendarsSchema: z.ZodType<ImportedCalendar[]> = z.array(
 )
 
 export function readCalendars(dir: string): ImportedCalendar[] {
-  try {
-    return calendarsSchema.parse(JSON.parse(fs.readFileSync(calendarsPath(dir), 'utf-8')))
-  } catch {
-    return []
-  }
+  return readJson(calendarsPath(dir), (saved) => calendarsSchema.parse(saved)) ?? []
 }
 
 export function addCalendar(dir: string, name: string, icsText: string): ImportedCalendar[] {
@@ -45,11 +42,11 @@ export function removeCalendar(dir: string, id: string): ImportedCalendar[] {
 }
 
 export function deleteCalendars(dir: string): void {
-  fs.rmSync(calendarsPath(dir), { force: true })
+  deleteFile(calendarsPath(dir))
 }
 
 function write(dir: string, calendars: ImportedCalendar[]): ImportedCalendar[] {
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(calendarsPath(dir), JSON.stringify(calendars), 'utf-8')
+  replaceFile(calendarsPath(dir), JSON.stringify(calendars))
   return calendars
 }

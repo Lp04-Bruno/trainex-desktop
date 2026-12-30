@@ -2,6 +2,7 @@ import { app, safeStorage } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import type { SettingsView, Theme } from '../shared/api'
+import { deleteFile, replaceFile } from './files'
 import { themeSchema } from './ipcInput'
 import { windowPlaceSchema, type WindowPlace } from './windowPlace'
 
@@ -75,12 +76,11 @@ export function loadSettings(): AppSettings {
 }
 
 export function saveSettings(next: AppSettings): void {
-  const p = settingsPath()
-  fs.writeFileSync(p, JSON.stringify(next, null, 2), 'utf-8')
+  replaceFile(settingsPath(), JSON.stringify(next, null, 2))
 }
 
 export function deleteSettings(): void {
-  fs.rmSync(settingsPath(), { force: true })
+  deleteFile(settingsPath())
 }
 
 export async function toPublicSettings(settings: AppSettings): Promise<SettingsView> {

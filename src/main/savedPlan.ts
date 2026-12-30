@@ -7,6 +7,7 @@ import { dayKeyFromDate } from '../shared/date'
 import { keepEarlier } from '../shared/earlier'
 import { parseIcsToEvents } from '../shared/parseIcs'
 import type { TrainexEvent } from '../shared/trainexEvent'
+import { deleteFile, readJson, replaceFile } from './files'
 
 const icsPath = (dir: string): string => join(dir, 'latest.ics')
 const historyPath = (dir: string): string => join(dir, 'history.json')
@@ -58,28 +59,29 @@ export function planSavedAt(dir: string): number | null {
 
 export function storePlan(dir: string, icsText: string, login: string): Comparison {
   const month = dayKeyFromDate(new Date()).slice(0, 7)
-  const { news, ...rest } = compareWithSaved(dir, icsText, { login, month })
+  const known = readHistory(dir)
+  if (known?.login !== login) fs.rmSync(historyPath(dir), { force: true })
+  const { news, ...rest } =
+    known?.login === login ? compareWithSaved(dir, known, { month, icsText }) : NOTHING_KNOWN
   const history: History = { login, month, ...rest }
   fs.mkdirSync(dir, { recursive: true })
-  fs.rmSync(historyPath(dir), { force: true })
-  fs.writeFileSync(icsPath(dir), icsText, 'utf-8')
-  fs.writeFileSync(historyPath(dir), JSON.stringify(history), 'utf-8')
+  replaceFile(icsPath(dir), icsText)
+  replaceFile(historyPath(dir), JSON.stringify(history))
   return { news, ...rest }
 }
 
 export function deletePlan(dir: string): void {
-  for (const file of [icsPath(dir), historyPath(dir)]) fs.rmSync(file, { force: true })
+  for (const file of [icsPath(dir), historyPath(dir)]) deleteFile(file)
 }
 
 type Comparison = { changed: TrainexEvent[]; earlier: TrainexEvent[]; news: TrainexEvent[] }
+const NOTHING_KNOWN: Comparison = { changed: [], earlier: [], news: [] }
 
 function compareWithSaved(
   dir: string,
-  icsText: string,
-  { login, month }: Pick<History, 'login' | 'month'>
+  known: History,
+  { month, icsText }: { month: string; icsText: string }
 ): Comparison {
-  const known = readHistory(dir)
-  if (known?.login !== login) return { changed: [], earlier: [], news: [] }
   try {
     const now = new Date()
     const saved = parseIcsToEvents(fs.readFileSync(icsPath(dir), 'utf-8'), now)
@@ -90,14 +92,10 @@ function compareWithSaved(
       earlier: keepEarlier(events, after.events, now)
     }
   } catch {
-    return { changed: [], earlier: [], news: [] }
+    return NOTHING_KNOWN
   }
 }
 
 function readHistory(dir: string): History | null {
-  try {
-    return historySchema.parse(JSON.parse(fs.readFileSync(historyPath(dir), 'utf-8')))
-  } catch {
-    return null
-  }
+  return readJson(historyPath(dir), (saved) => historySchema.parse(saved))
 }
