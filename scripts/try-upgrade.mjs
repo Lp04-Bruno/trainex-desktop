@@ -84,6 +84,8 @@ assert.equal(versionOf(exe), newVersion)
 assert.equal(listed('HKCU'), newVersion)
 checkShortcuts(exe)
 await start(exe, async (page, app) => {
+  await page.getByRole('heading', { name: 'Version 1.0.0' }).waitFor()
+  await page.getByRole('button', { name: 'Schließen' }).click()
   await page.locator('.agenda').getByText('Umstieg').waitFor()
   await page.getByRole('button', { name: 'Einstellungen' }).click()
   await page.getByText(LOGIN.username).waitFor()

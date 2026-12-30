@@ -16,11 +16,13 @@ export type AppSettings = {
   notifyChanges?: boolean
   keepRunning?: boolean
   window?: WindowPlace
+  lastVersion: string
 }
 
 export const emptySettings = (): AppSettings => ({
   version: 1,
-  username: ''
+  username: '',
+  lastVersion: app.getVersion()
 })
 
 function settingsPath(): string {
@@ -35,6 +37,12 @@ export async function canUseEncryption(): Promise<boolean> {
   }
 }
 
+/** Versions up to 1.0.1 did not save their number, but each of them left other settings behind. */
+function guessVersion(saved: { autoRefreshEnabled?: boolean; window?: WindowPlace }): string {
+  if (saved.autoRefreshEnabled === undefined) return '1.0.1'
+  return saved.window ? '1.0.0' : '0.1.4'
+}
+
 export function loadSettings(): AppSettings {
   try {
     const p = settingsPath()
@@ -42,7 +50,7 @@ export function loadSettings(): AppSettings {
       return emptySettings()
     }
     const raw = fs.readFileSync(p, 'utf-8')
-    const parsed = JSON.parse(raw) as Partial<AppSettings>
+    const parsed = JSON.parse(raw) as Partial<AppSettings> & { autoRefreshEnabled?: boolean }
 
     return {
       version: 1,
@@ -57,7 +65,9 @@ export function loadSettings(): AppSettings {
       animations: parsed.animations !== false,
       notifyChanges: parsed.notifyChanges !== false,
       keepRunning: Boolean(parsed.keepRunning),
-      window: windowPlaceSchema.safeParse(parsed.window).data
+      window: windowPlaceSchema.safeParse(parsed.window).data,
+      lastVersion:
+        typeof parsed.lastVersion === 'string' ? parsed.lastVersion : guessVersion(parsed)
     }
   } catch {
     return emptySettings()

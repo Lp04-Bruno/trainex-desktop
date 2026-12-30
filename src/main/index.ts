@@ -25,6 +25,7 @@ import type {
   ImportOutcome,
   SavedSchedule,
   License,
+  News,
   SettingsView,
   SignIn,
   SyncLogin,
@@ -34,6 +35,7 @@ import type {
   SyncSource,
   UpdateState
 } from '../shared/api'
+import changelog from '../../CHANGELOG.md?raw'
 import { dayKeyFromDate, dayKeyFromIso, formatSavedAt } from '../shared/date'
 import { toLessons } from '../shared/lessons'
 import { parseIcsToEvents } from '../shared/parseIcs'
@@ -47,6 +49,7 @@ import {
   readCalendars,
   removeCalendar
 } from './calendars'
+import { newsBetween } from './news'
 import { deletePlan, planSavedAt, readPlan, storePlan } from './savedPlan'
 import { placeOnScreen } from './windowPlace'
 import {
@@ -688,6 +691,15 @@ handle('show-log', noInput, async (): Promise<boolean> => {
 
 handle('licenses:get', noInput, async (): Promise<License[]> => {
   return JSON.parse(await fs.promises.readFile(join(__dirname, '../licenses.json'), 'utf-8'))
+})
+
+handle('news:get', noInput, async (): Promise<News[]> => {
+  const { lastVersion } = settings
+  const installed = app.getVersion()
+  if (lastVersion === installed) return []
+  settings = { ...settings, lastVersion: installed }
+  saveSettings(settings)
+  return newsBetween(changelog, lastVersion, installed)
 })
 
 handle('settings:get', noInput, (): Promise<SettingsView> => toPublicSettings(settings))

@@ -47,6 +47,13 @@ export type License = {
   text: string
 }
 
+export type News = {
+  version: string
+  day: string
+  intro: string
+  groups: { title: string; items: string[] }[]
+}
+
 export type UpdateState = {
   installed: string
   phase: 'unknown' | 'checking' | 'latest' | 'available' | 'loading' | 'ready' | 'failed'
@@ -84,6 +91,7 @@ export type TrainexApi = {
   onSyncProblem: (callback: (problem: SyncProblem | null) => void) => () => void
   showLog: () => Promise<boolean>
   getLicenses: () => Promise<License[]>
+  getNews: () => Promise<News[]>
   getSettings: () => Promise<SettingsView>
   setStaySignedIn: (stay: boolean) => Promise<void>
   signOut: () => Promise<void>

@@ -290,7 +290,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
   fs.utimesSync(cache, old, old)
   fs.writeFileSync(
     path.join(profile, 'settings.json'),
-    JSON.stringify({ version: 1, username: 'test', loginRejected: true })
+    JSON.stringify({ version: 1, username: 'test', loginRejected: true, lastVersion: '99.0.0' })
   )
 
   const app = await start()
