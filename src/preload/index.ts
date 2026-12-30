@@ -37,7 +37,6 @@ const api: TrainexApi = {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setStaySignedIn: (stay) => ipcRenderer.invoke('stay-signed-in:set', stay),
   signOut: () => ipcRenderer.invoke('sign-out'),
-  setAutoRefresh: (enabled) => ipcRenderer.invoke('auto-refresh:set', enabled),
   getUpdate: () => ipcRenderer.invoke('update:get'),
   onUpdate: (callback) => listen<UpdateState>('update', callback),
   checkForUpdate: () => ipcRenderer.invoke('update:check'),

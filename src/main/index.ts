@@ -46,7 +46,6 @@ import {
 } from './calendars'
 import { deletePlan, planSavedAt, readPlan, storePlan } from './savedPlan'
 import { placeOnScreen } from './windowPlace'
-import { inBerlinAutoWindow } from './berlinTime'
 import {
   loadSettings,
   saveSettings,
@@ -108,25 +107,21 @@ function appIcon(): string | undefined {
   ].find((path) => fs.existsSync(path))
 }
 
-function startOrStopAutoRefresh(atStart = false): void {
+function startOrStopAutoRefresh(): void {
   if (autoRefreshTimer) {
     clearInterval(autoRefreshTimer)
     autoRefreshTimer = null
   }
 
-  if (!settings.autoRefreshEnabled) return
   if (!settings.encryptedPasswordBase64) return
 
   autoRefreshTimer = setInterval(() => void refreshIfDue(), 60 * 1000)
-  void refreshIfDue(atStart)
+  void refreshIfDue()
 }
 
-async function refreshIfDue(atAnyTime = false): Promise<void> {
+async function refreshIfDue(): Promise<void> {
   if (syncsRunning > 0 || Date.now() < nextAutoRefreshAtMs) return
-  if (!settings.autoRefreshEnabled) return
   if (!settings.encryptedPasswordBase64 || settings.loginRejected) return
-
-  if (!atAnyTime && !inBerlinAutoWindow(new Date())) return
 
   const username = settings.username
   if (!username) return
@@ -195,8 +190,7 @@ function rememberLogin(username: string, encryptedPassword?: string): void {
       ...settings,
       username,
       encryptedPasswordBase64: encryptedPassword,
-      loginRejected: false,
-      autoRefreshEnabled: hadPassword ? settings.autoRefreshEnabled : true
+      loginRejected: false
     }
   } else if (!hadPassword) {
     settings = { ...settings, username }
@@ -209,7 +203,6 @@ function forgetPassword(): void {
     ...settings,
     encryptedPasswordBase64: undefined,
     loginRejected: false,
-    autoRefreshEnabled: false,
     keepRunning: false
   }
   saveSettings(settings)
@@ -339,7 +332,7 @@ function createWindow(): void {
     clearTimeout(fallback)
     const savedAt = Math.min(planSavedAt(getCacheDir()) ?? 0, Date.now())
     nextAutoRefreshAtMs = nextRefreshAt(savedAt, null)
-    startOrStopAutoRefresh(true)
+    startOrStopAutoRefresh()
     watchUpdates(
       (update) => mainWindow?.webContents.send('update', update),
       (message, data) => createSyncLogger(app.getPath('userData')).log(message, data)
@@ -390,7 +383,7 @@ function bringToFront(): void {
   if (windowClosed) {
     windowClosed = false
     mainWindow.webContents.send('open-day', dayKeyFromDate(new Date()))
-    void refreshIfDue(true)
+    void refreshIfDue()
   }
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
@@ -676,15 +669,6 @@ handle('stay-signed-in:set', z.boolean(), async (stay): Promise<void> => {
   if (!stay) return forgetPassword()
   if (!acceptedLogin) return
   rememberLogin(acceptedLogin.username, acceptedLogin.encryptedPassword)
-  startOrStopAutoRefresh()
-})
-
-handle('auto-refresh:set', z.boolean(), async (enabled): Promise<void> => {
-  settings = {
-    ...settings,
-    autoRefreshEnabled: enabled && Boolean(settings.encryptedPasswordBase64)
-  }
-  saveSettings(settings)
   startOrStopAutoRefresh()
 })
 

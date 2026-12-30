@@ -54,7 +54,7 @@ Der zuletzt geladene Stundenplan ist auch offline verfügbar.
 
 | Alle 2 Stunden | 7 Tage im Voraus | 6 Monate rückwirkend |
 | :---: | :---: | :---: |
-| wird der Stundenplan aktualisiert (6 bis 20 Uhr) | wirst du über Änderungen benachrichtigt | kannst du vergangene Termine ansehen |
+| wird der Stundenplan aktualisiert | wirst du über Änderungen benachrichtigt | kannst du vergangene Termine ansehen |
 
 </div>
 

@@ -9,7 +9,6 @@ export type AppSettings = {
   version: 1
   username: string
   encryptedPasswordBase64?: string
-  autoRefreshEnabled: boolean
   troubleshooting?: boolean
   loginRejected?: boolean
   theme?: Theme
@@ -21,8 +20,7 @@ export type AppSettings = {
 
 export const emptySettings = (): AppSettings => ({
   version: 1,
-  username: '',
-  autoRefreshEnabled: false
+  username: ''
 })
 
 function settingsPath(): string {
@@ -53,7 +51,6 @@ export function loadSettings(): AppSettings {
         typeof parsed.encryptedPasswordBase64 === 'string'
           ? parsed.encryptedPasswordBase64
           : undefined,
-      autoRefreshEnabled: Boolean(parsed.autoRefreshEnabled),
       troubleshooting: Boolean(parsed.troubleshooting),
       loginRejected: Boolean(parsed.loginRejected),
       theme: themeSchema.safeParse(parsed.theme).data,
@@ -80,7 +77,6 @@ export async function toPublicSettings(settings: AppSettings): Promise<SettingsV
   return {
     username: settings.username,
     hasSavedPassword: Boolean(settings.encryptedPasswordBase64),
-    autoRefreshEnabled: settings.autoRefreshEnabled,
     canEncrypt: await canUseEncryption(),
     troubleshooting: Boolean(settings.troubleshooting),
     theme: settings.theme ?? 'system',
