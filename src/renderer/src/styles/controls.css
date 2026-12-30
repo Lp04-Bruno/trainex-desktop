@@ -319,7 +319,8 @@ input[type='checkbox'] {
   animation: appear 160ms ease-out;
 }
 
-.dialog:focus {
+.dialog:focus,
+.dialog__content:focus {
   outline: none;
 }
 
@@ -340,6 +341,49 @@ input[type='checkbox'] {
 .dialog__content {
   padding: 4px 20px 12px;
   overflow: auto;
+}
+
+.news {
+  padding: 12px 0;
+  user-select: text;
+}
+
+.news + .news {
+  border-top: 1px solid var(--line);
+}
+
+.news h3,
+.news h4,
+.news p,
+.news ul {
+  margin: 0;
+}
+
+.news h3 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.news p {
+  margin-top: 8px;
+}
+
+.news h4 {
+  margin-top: 14px;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.news ul {
+  padding-left: 18px;
+}
+
+.news li {
+  margin-top: 5px;
+  line-height: 1.45;
 }
 
 @keyframes fade {

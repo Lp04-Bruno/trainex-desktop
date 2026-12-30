@@ -17,6 +17,9 @@ export function followUpdates(): void {
         `Die alte Version ${update.old} ist noch installiert. Du kannst sie in den Einstellungen entfernen.`
       )
     }
+    if (update.phase === 'latest' && before.phase === 'checking') {
+      showToast('success', 'Du verwendest bereits die neueste Version.')
+    }
     if (update.phase !== 'available' || before.phase === 'checking') return
     if (update.newer === before.newer) return
     showToast(

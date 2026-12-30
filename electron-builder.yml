@@ -19,9 +19,7 @@ nsis:
   oneClick: false
   perMachine: false
   allowElevation: true
-  allowToChangeInstallationDirectory: true
-  license: LICENSE
-  runAfterFinish: true
+  installerLanguages: de_DE
   installerIcon: resources/icon.ico
   uninstallerIcon: resources/icon.ico
   createDesktopShortcut: true

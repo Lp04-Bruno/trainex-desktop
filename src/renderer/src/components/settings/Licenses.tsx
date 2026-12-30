@@ -2,6 +2,7 @@ import { Dialog } from 'radix-ui'
 import { useState, type ReactElement } from 'react'
 import type { License } from '../../../../shared/api'
 import { showToast } from '../../stores/toast'
+import { DialogWindow } from '../DialogWindow'
 import { Icon } from '../Icon'
 
 export function Licenses(): ReactElement {
@@ -20,22 +21,11 @@ export function Licenses(): ReactElement {
   return (
     <Dialog.Root open={licenses !== null} onOpenChange={(open) => void toggle(open)}>
       <Dialog.Trigger className="btn btn--ghost">Lizenzen</Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog__back" />
-        <Dialog.Content className="dialog" aria-describedby={undefined}>
-          <div className="dialog__head">
-            <Dialog.Title>Lizenzen</Dialog.Title>
-            <Dialog.Close className="close" aria-label="Schließen">
-              <Icon name="close" />
-            </Dialog.Close>
-          </div>
-          <div className="dialog__content">
-            {licenses?.map((license) => (
-              <LicenseText key={`${license.name}@${license.version}`} {...license} />
-            ))}
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
+      <DialogWindow title="Lizenzen">
+        {licenses?.map((license) => (
+          <LicenseText key={`${license.name}@${license.version}`} {...license} />
+        ))}
+      </DialogWindow>
     </Dialog.Root>
   )
 }

@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  type BaseWindow,
   ipcMain,
   dialog,
   nativeTheme,
@@ -12,6 +13,7 @@ import {
 import { z } from 'zod'
 import { basename, join } from 'path'
 import fs from 'fs'
+import { setTimeout as wait } from 'timers/promises'
 import { createHash } from 'crypto'
 import { syncTrainexIcs } from './trainexSync'
 import { createSyncLogger } from './syncLogger'
@@ -23,6 +25,7 @@ import type {
   ImportOutcome,
   SavedSchedule,
   License,
+  News,
   SettingsView,
   SignIn,
   SyncLogin,
@@ -32,6 +35,7 @@ import type {
   SyncSource,
   UpdateState
 } from '../shared/api'
+import changelog from '../../CHANGELOG.md?raw'
 import { dayKeyFromDate, dayKeyFromIso, formatSavedAt } from '../shared/date'
 import { toLessons } from '../shared/lessons'
 import { parseIcsToEvents } from '../shared/parseIcs'
@@ -45,6 +49,7 @@ import {
   readCalendars,
   removeCalendar
 } from './calendars'
+import { newsBetween } from './news'
 import { deletePlan, planSavedAt, readPlan, storePlan } from './savedPlan'
 import { placeOnScreen } from './windowPlace'
 import {
@@ -57,6 +62,7 @@ import {
   emptySettings,
   type AppSettings
 } from './appSettings'
+import { openStartWindow } from './startWindow'
 import { hasTray, removeTray, showTray } from './tray'
 import {
   checkForUpdate,
@@ -73,13 +79,13 @@ if (!isFirstInstance) app.quit()
 const chromiumCacheDir = join(app.getPath('userData'), 'chromium-cache')
 fs.mkdirSync(chromiumCacheDir, { recursive: true })
 app.commandLine.appendSwitch('disk-cache-dir', chromiumCacheDir)
-app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
 
 if (process.platform === 'win32') {
   app.setAppUserModelId(app.isPackaged ? 'com.lpreusker.trainexdesktop' : process.execPath)
 }
 
 let mainWindow: BrowserWindow | null = null
+let startWindow: BaseWindow | null = null
 let quitting = false
 let windowClosed = false
 
@@ -99,8 +105,10 @@ let notice: Notification | null = null
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex')
 
-function appIcon(): string | undefined {
-  const file = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
+const appIcon = (): string | undefined =>
+  resource(process.platform === 'win32' ? 'icon.ico' : 'icon.png')
+
+function resource(file: string): string | undefined {
   return [
     join(process.resourcesPath, 'app.asar.unpacked', 'resources', file),
     join(app.getAppPath(), 'resources', file),
@@ -306,10 +314,20 @@ function windowButtons(): Electron.TitleBarOverlayOptions {
 function createWindow(): void {
   const iconPath = appIcon()
   const screens = screen.getAllDisplays().map((display) => display.workArea)
+  const place = settings.window && placeOnScreen(settings.window, screens)
+  const picture = resource('splash.png')
+  if (picture) {
+    const isMaximized = place && settings.window?.maximized
+    startWindow = openStartWindow(
+      picture,
+      isMaximized ? screen.getDisplayMatching(place).workArea : place
+    )
+  }
+
   const window = new BrowserWindow({
     width: 1100,
     height: 720,
-    ...(settings.window && placeOnScreen(settings.window, screens)),
+    ...place,
     show: false,
     minWidth: 640,
     minHeight: 400,
@@ -329,8 +347,11 @@ function createWindow(): void {
 
   mainWindow = window
   const fallback = setTimeout(() => showWindow(window), 5000)
-  window.once('show', () => {
+  window.once('show', async () => {
     clearTimeout(fallback)
+    await firstPaint(window)
+    closeStartWindow()
+    if (window.isDestroyed()) return
     const savedAt = Math.min(planSavedAt(getCacheDir()) ?? 0, Date.now())
     nextAutoRefreshAtMs = nextRefreshAt(savedAt, null)
     startOrStopAutoRefresh()
@@ -348,6 +369,7 @@ function createWindow(): void {
   })
   window.on('session-end', () => rememberPlace(window))
   window.on('closed', () => {
+    closeStartWindow()
     mainWindow = null
     // A sync may still be using its hidden window, which would keep the app running
     app.quit()
@@ -373,6 +395,19 @@ function showWindow(window: BrowserWindow): void {
   window.show()
 }
 
+// Without a limit it would wait for ever behind other windows, where nothing is drawn
+function firstPaint({ webContents }: BrowserWindow): Promise<unknown> {
+  const painted = webContents.executeJavaScript(
+    'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))'
+  )
+  return Promise.race([painted, wait(1000)]).catch(() => {})
+}
+
+function closeStartWindow(): void {
+  startWindow?.destroy()
+  startWindow = null
+}
+
 function rememberPlace(window: BrowserWindow): void {
   const place = { ...window.getNormalBounds(), maximized: window.isMaximized() }
   settings = { ...settings, window: place }
@@ -380,7 +415,7 @@ function rememberPlace(window: BrowserWindow): void {
 }
 
 function bringToFront(): void {
-  if (!mainWindow) return
+  if (!mainWindow || startWindow) return
   if (windowClosed) {
     windowClosed = false
     mainWindow.webContents.send('open-day', dayKeyFromDate(new Date()))
@@ -645,7 +680,7 @@ handle('update:get', noInput, async (): Promise<UpdateState> => updateState())
 handle('update:check', noInput, () => checkForUpdate(true))
 handle('update:load', noInput, loadUpdate)
 handle('update:remove-old', noInput, removeOld)
-handle('update:install', noInput, async (): Promise<void> => installUpdate())
+handle('update:install', noInput, installUpdate)
 
 handle('show-log', noInput, async (): Promise<boolean> => {
   const log = getLogPath()
@@ -656,6 +691,15 @@ handle('show-log', noInput, async (): Promise<boolean> => {
 
 handle('licenses:get', noInput, async (): Promise<License[]> => {
   return JSON.parse(await fs.promises.readFile(join(__dirname, '../licenses.json'), 'utf-8'))
+})
+
+handle('news:get', noInput, async (): Promise<News[]> => {
+  const { lastVersion } = settings
+  const installed = app.getVersion()
+  if (lastVersion === installed) return []
+  settings = { ...settings, lastVersion: installed }
+  saveSettings(settings)
+  return newsBetween(changelog, lastVersion, installed)
 })
 
 handle('settings:get', noInput, (): Promise<SettingsView> => toPublicSettings(settings))

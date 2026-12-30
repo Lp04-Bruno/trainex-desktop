@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0] - 2026-12-30
+
+### Neu
+
+- Nach einem Update zeigt die App einmal, was sich seit deiner letzten Version geändert hat
+- Beim Start ist sofort ein kleines Fenster zu sehen, bis dein Stundenplan bereit ist
+- Suchst du nach Updates und hast schon die neueste Version, sagt dir das eine kurze Meldung
+
+### Geändert
+
+- Der Stundenplan ist nach dem Start schneller da
+- Der Installer hat ein eigenes Fenster und kommt mit einem Klick aus. Neu installiert wird die App immer für dein Benutzerkonto, der Ordner lässt sich nicht mehr auswählen
+
 ## [1.0.1] - 2026-12-30
 
 ### Neu

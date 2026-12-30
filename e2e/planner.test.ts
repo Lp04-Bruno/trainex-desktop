@@ -79,6 +79,9 @@ test('a small window browses the days and opens again as it was, with the saved 
     BrowserWindow.getAllWindows()[0].getBounds()
   )
   expect(bounds).toEqual(place)
+  const countWindows = (): Promise<number> =>
+    second.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows().length)
+  await expect.poll(countWindows, 'the start window has gone').toBe(1)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
 
@@ -287,7 +290,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
   fs.utimesSync(cache, old, old)
   fs.writeFileSync(
     path.join(profile, 'settings.json'),
-    JSON.stringify({ version: 1, username: 'test', loginRejected: true })
+    JSON.stringify({ version: 1, username: 'test', loginRejected: true, lastVersion: '99.0.0' })
   )
 
   const app = await start()

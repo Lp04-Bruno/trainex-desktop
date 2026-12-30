@@ -4,6 +4,7 @@ import { SettingsPage } from './components/settings/SettingsPage'
 import { Setup } from './components/Setup'
 import { Toast } from './components/Toast'
 import { TopBar } from './components/TopBar'
+import { WhatsNew } from './components/WhatsNew'
 import { keepFocus } from './lib/focus'
 import { useSchedule } from './stores/schedule'
 import { useSettings } from './stores/settings'
@@ -24,6 +25,7 @@ function App(): ReactElement {
       <Toast />
       <TopBar />
       {view === 'settings' ? <SettingsPage /> : needsSetup ? <Setup /> : <Planner />}
+      <WhatsNew />
     </div>
   )
 }
