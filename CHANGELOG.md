@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.1] - 2026-12-30
+
+### Geändert
+
+- Der Stundenplan ist nach dem Start noch etwas schneller da, vor allem wenn der PC gerade viel zu tun hat
+- Der Installer ist kleiner, und die installierte App braucht rund 75 MB weniger Speicherplatz
+- Die App startet nicht mehr, wenn jemand ihren Programmcode verändert hat
+- Um die alte Version 0.1.4 kümmert sich die App nicht mehr. Hast du sie noch, deinstalliere sie in den Windows-Einstellungen
+
+### Behoben
+
+- Stürzt der PC beim Speichern ab, bleiben Stundenplan, Kalender und Einstellungen erhalten
+- Beim Importieren und Exportieren konnte das Auswahlfenster hinter der App verschwinden
+
 ## [1.1.0] - 2026-12-30
 
 ### Neu
