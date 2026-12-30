@@ -2,13 +2,13 @@ import type { ReactElement } from 'react'
 import {
   isSignedIn,
   setAnimations,
-  setAutoRefresh,
   setKeepRunning,
   setNotifyChangesAndAsk,
   setTheme,
   useSettings
 } from '../../stores/settings'
 import { Segments } from '../Segments'
+import { Licenses } from './Licenses'
 import { OldVersion } from './OldVersion'
 import { Row, SwitchRow } from './Row'
 import { Update } from './Update'
@@ -30,15 +30,6 @@ export function General(): ReactElement {
         <Segments label="Design" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Row>
       <SwitchRow title="Animationen" checked={settings.animations} onChange={setAnimations} />
-      <SwitchRow
-        title="Automatisch aktualisieren"
-        hint={
-          signedIn ? 'Alle 2 Stunden zwischen 6 und 20 Uhr' : 'Dafür musst du angemeldet bleiben'
-        }
-        checked={settings.autoRefreshEnabled}
-        disabled={!signedIn}
-        onChange={setAutoRefresh}
-      />
       <SwitchRow
         title="Über Änderungen benachrichtigen"
         hint="Nur für Termine in den nächsten 7 Tagen"
@@ -69,9 +60,7 @@ export function General(): ReactElement {
           </>
         }
       >
-        <button className="btn btn--ghost" onClick={window.api.showLicenses}>
-          Lizenzen
-        </button>
+        <Licenses />
       </Row>
     </>
   )

@@ -54,7 +54,7 @@ Der zuletzt geladene Stundenplan ist auch offline verfügbar.
 
 | Alle 2 Stunden | 7 Tage im Voraus | 6 Monate rückwirkend |
 | :---: | :---: | :---: |
-| wird der Stundenplan aktualisiert (6 bis 20 Uhr) | wirst du über Änderungen benachrichtigt | kannst du vergangene Termine ansehen |
+| wird der Stundenplan aktualisiert | wirst du über Änderungen benachrichtigt | kannst du vergangene Termine ansehen |
 
 </div>
 
@@ -159,4 +159,4 @@ Weitere Hinweise stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
-[Changelog](CHANGELOG.md) · [Datenschutz](PRIVACY.md) · [Sicherheitslücke melden](SECURITY.md) · [Fehler melden](https://github.com/Lp04-Bruno/trainex-desktop/issues) · [Lizenz](LICENSE): Nutzung und Änderungen für den eigenen Gebrauch sind erlaubt, die Weitergabe nicht.
+[Changelog](CHANGELOG.md) · [Datenschutz](PRIVACY.md) · [Sicherheitslücke melden](SECURITY.md) · [Fehler melden](https://github.com/Lp04-Bruno/trainex-desktop/issues/new/choose) · [Lizenz](LICENSE): Nutzung und Änderungen für den eigenen Gebrauch sind erlaubt, die Weitergabe nicht.

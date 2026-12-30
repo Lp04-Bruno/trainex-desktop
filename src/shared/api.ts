@@ -31,13 +31,20 @@ export type Theme = 'system' | 'light' | 'dark'
 export type SettingsView = {
   username: string
   hasSavedPassword: boolean
-  autoRefreshEnabled: boolean
   canEncrypt: boolean
   troubleshooting: boolean
   theme: Theme
   animations: boolean
   notifyChanges: boolean
   keepRunning: boolean
+}
+
+export type License = {
+  name: string
+  version: string
+  license: string
+  url: string
+  text: string
 }
 
 export type UpdateState = {
@@ -76,11 +83,10 @@ export type TrainexApi = {
   getSyncProblem: () => Promise<SyncProblem | null>
   onSyncProblem: (callback: (problem: SyncProblem | null) => void) => () => void
   showLog: () => Promise<boolean>
-  showLicenses: () => Promise<void>
+  getLicenses: () => Promise<License[]>
   getSettings: () => Promise<SettingsView>
   setStaySignedIn: (stay: boolean) => Promise<void>
   signOut: () => Promise<void>
-  setAutoRefresh: (enabled: boolean) => Promise<void>
   getUpdate: () => Promise<UpdateState>
   onUpdate: (callback: (state: UpdateState) => void) => () => void
   checkForUpdate: () => Promise<void>

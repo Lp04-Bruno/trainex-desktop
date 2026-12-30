@@ -402,7 +402,7 @@ test('stays logged in only on request, and forgets the password on logging out',
   start,
   dir
 }) => {
-  const saved = (): { encryptedPasswordBase64?: string; autoRefreshEnabled: boolean } =>
+  const saved = (): { encryptedPasswordBase64?: string } =>
     JSON.parse(fs.readFileSync(path.join(dir, 'profile', 'settings.json'), 'utf-8'))
 
   const page = await appWindow(await start({ TRAINEX_BASE_URL: server.url }))
@@ -418,15 +418,11 @@ test('stays logged in only on request, and forgets the password on logging out',
 
   await load(page, LOGIN.password)
   await expect(page.getByText('Angemeldet als')).toBeVisible()
-  expect(saved()).toMatchObject({
-    encryptedPasswordBase64: expect.any(String),
-    autoRefreshEnabled: true
-  })
+  expect(saved().encryptedPasswordBase64).toEqual(expect.any(String))
 
   await page.getByRole('button', { name: 'Abmelden' }).click()
   await expect(page.getByLabel('Benutzername')).toHaveValue(LOGIN.username)
   expect(saved().encryptedPasswordBase64).toBeUndefined()
-  expect(saved().autoRefreshEnabled).toBe(false)
   await page.getByRole('button', { name: 'Zum Plan' }).click()
   await expect(page.locator('.agenda')).toContainText('Raum 204')
 })

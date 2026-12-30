@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react'
 import { formerRoom, formerTime } from '../../../../shared/changes'
 import { dayKeyFromDate, formatDayTitle, formatTime, formatWeek } from '../../../../shared/date'
 import type { Lesson } from '../../../../shared/lessons'
@@ -7,7 +7,7 @@ import { subjectKey } from '../../lib/subjectColors'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
 import { useNow } from '../../stores/clock'
 import { useSchedule } from '../../stores/schedule'
-import { openDay, useIsWide } from '../../stores/view'
+import { openDay, useIsWide, useView } from '../../stores/view'
 import { FreeDays } from './FreeDays'
 import { ViewHeading } from './ViewHeading'
 
@@ -188,6 +188,12 @@ type WeekLessonProps = {
 
 function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps): ReactElement {
   const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
+  const button = useRef<HTMLButtonElement>(null)
+  const isMarked = useView((s) => s.marked === lesson.id)
+  useEffect(() => {
+    if (isMarked) button.current?.scrollIntoView({ block: 'nearest' })
+  }, [isMarked])
+
   const { subject, room, lecturer, change, calendar } = lesson
   const place = room && (room.building ? `${room.number} (${room.building})` : room.number)
   const time = `${formatTime(lesson.start)} bis ${formatTime(lesson.end)}`
@@ -204,7 +210,8 @@ function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps):
 
   return (
     <button
-      className={`week__lesson subject-${color} week__lesson--${look}`}
+      ref={button}
+      className={`week__lesson subject-${color} week__lesson--${look}${isMarked ? ' week__lesson--marked' : ''}`}
       style={style}
       title={details.join('\n')}
       aria-label={[weekday, ...details].join(', ')}

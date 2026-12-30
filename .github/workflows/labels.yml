@@ -1,0 +1,31 @@
+name: Labels
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  label:
+    name: Label the pull request
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PULL_REQUEST: ${{ github.repository }}/pulls/${{ github.event.number }}
+      ISSUE: ${{ github.repository }}/issues/${{ github.event.number }}
+      BRANCHES: ${{ github.head_ref }} to ${{ github.base_ref }}
+    steps:
+      - run: |
+          files=$(gh api "repos/$PULL_REQUEST/files" --paginate --jq '.[].filename')
+          if [ "$BRANCHES" = 'develop to main' ]; then
+            label=release
+          elif ! grep -qvE '\.md$|^docs/|^LICENSE$' <<< "$files"; then
+            label=documentation
+          else
+            exit 0
+          fi
+          gh api "repos/$ISSUE/labels" -f "labels[]=$label" --silent

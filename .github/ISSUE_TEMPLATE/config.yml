@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sicherheitslücke melden
+    url: https://github.com/Lp04-Bruno/trainex-desktop/blob/main/SECURITY.md
+    about: Bitte nicht öffentlich, sondern wie dort beschrieben

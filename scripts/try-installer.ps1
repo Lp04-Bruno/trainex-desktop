@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 if (-not $env:CI) { throw 'Only for GitHub: it replaces the installed app' }
 
+if ((Get-Content LICENSE -Raw) -match '[^\x00-\x7F]') { throw 'The installer garbles special characters in LICENSE' }
+
 $setup = Get-Item dist/*-Setup.exe
 Start-Process $setup -ArgumentList '/S', '/currentuser' -Wait
 
@@ -9,8 +11,6 @@ if (-not $exe) { throw 'The app was not installed' }
 $version = (Get-Content package.json | ConvertFrom-Json).version
 Write-Host "Installed $($exe.FullName) $($exe.VersionInfo.FileVersion)"
 if ($exe.VersionInfo.FileVersion -ne $version) { throw "Expected version $version" }
-
-if (-not (Test-Path "$($exe.DirectoryName)\resources\licenses.txt")) { throw 'The licenses are missing' }
 
 $app = Start-Process $exe.FullName -PassThru
 $end = (Get-Date).AddSeconds(60)

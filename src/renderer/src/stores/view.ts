@@ -14,11 +14,13 @@ export const useView = create<{
   period: Period
   area: SettingsArea
   inSetup: boolean
+  marked: string | null
 }>(() => ({
   view: 'planner',
   period: 'day',
   area: 'account',
-  inSetup: false
+  inSetup: false,
+  marked: null
 }))
 
 const wide = window.matchMedia('(min-width: 760px)')
@@ -46,6 +48,16 @@ export const showPeriod = (period: Period): void => useView.setState({ period })
 export function openDay(dayKey: string): void {
   selectDay(dayKey)
   useView.setState((s) => ({ period: isWide() ? s.period : 'day', inSetup: false }))
+}
+
+let markTimer: number | undefined
+
+export function openWeek(dayKey: string, lessonId?: string): void {
+  selectDay(dayKey)
+  const day = useSchedule.getState().days.find(({ key }) => key === dayKey)
+  useView.setState({ period: 'week', marked: lessonId ?? day?.lessons[0]?.id ?? null })
+  window.clearTimeout(markTimer)
+  markTimer = window.setTimeout(() => useView.setState({ marked: null }), 2_000)
 }
 
 export const startSetup = (): void => useView.setState({ inSetup: true })

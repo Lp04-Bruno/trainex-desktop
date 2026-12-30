@@ -141,7 +141,7 @@ test('the chosen look applies at once and after a restart, with the built-in fon
   await page.getByRole('button', { name: 'Log anzeigen' }).click()
   const slides = (): Promise<string> =>
     page.evaluate(`getComputedStyle(document.querySelector('.toast')).transitionDuration`)
-  expect(await slides()).toBe('0.2s, 0.2s')
+  expect(await slides()).toBe('0.3s, 0.4s')
   await page.getByRole('tab', { name: 'Allgemein' }).click()
   await page.getByRole('switch', { name: 'Animationen' }).uncheck()
   expect(await slides()).toBe('0s')
@@ -153,6 +153,38 @@ test('the chosen look applies at once and after a restart, with the built-in fon
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await page.getByRole('tab', { name: 'Allgemein' }).click()
   await expect(page.getByRole('switch', { name: 'Animationen' })).not.toBeChecked()
+
+  await page.getByRole('button', { name: 'Lizenzen' }).click()
+  const license = page.getByRole('dialog').getByRole('group').filter({ hasText: 'ical.js' })
+  await license.locator('summary').click()
+  await expect(license.getByText('Mozilla Public License')).toBeVisible()
+})
+
+test('a message stays while the mouse is on it and can be closed', async ({ start }) => {
+  const page = await appWindow(await start())
+  await page.clock.install()
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByRole('tab', { name: 'Lokale Daten' }).click()
+  const showLog = page.getByRole('button', { name: 'Log anzeigen' })
+  const message = page.getByRole('alert')
+
+  await showLog.click()
+  await message.hover()
+  await page.clock.runFor(60_000)
+  await expect(message).toBeVisible()
+  await showLog.hover()
+  await page.clock.runFor(5_000)
+  await expect(message).toHaveCount(0)
+
+  await showLog.click()
+  await page.getByRole('button', { name: 'Meldung schließen' }).click()
+  await page.clock.runFor(1_000)
+  await expect(message).toHaveCount(0)
+
+  await showLog.click()
+  await page.keyboard.press('Escape')
+  await page.clock.runFor(1_000)
+  await expect(message).toHaveCount(0)
 })
 
 test('everything works without a mouse, and shortcuts stay out of the way of typing', async ({
@@ -255,7 +287,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
   fs.utimesSync(cache, old, old)
   fs.writeFileSync(
     path.join(profile, 'settings.json'),
-    JSON.stringify({ version: 1, username: 'test', autoRefreshEnabled: false, loginRejected: true })
+    JSON.stringify({ version: 1, username: 'test', loginRejected: true })
   )
 
   const app = await start()
@@ -402,6 +434,14 @@ test('the month leads to its days and tells free ones from those that are not lo
   await expect(day('15. März').getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
   await expect(day('17. März')).toHaveAccessibleName(/frei$/)
   await expect(day('19. März')).toHaveAccessibleName(/keine Daten$/)
+
+  const marked = page.locator('.week__lesson--marked')
+  await day('15. März').getByText('Statistik').dblclick()
+  await expect(marked).toContainText('Statistik')
+  await page.getByRole('radio', { name: 'Monat' }).click()
+  await day('15. März').press('Enter')
+  await expect(marked).toContainText('Recht')
+  await page.getByRole('radio', { name: 'Monat' }).click()
 
   await day('18. März').click()
   await expect(page.locator('.agenda')).toContainText('Mathematik')

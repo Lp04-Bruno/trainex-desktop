@@ -24,7 +24,7 @@ Depending on how you use the app, it may store:
 - Export files you create (JSON/CSV) in a folder you choose.
 - A diagnostic log to help with troubleshooting the login and the refresh, at most about 1 MB. Session tokens are masked.
 - A copy of the last schedule next to the log, only while “Fehlersuche” is switched on in Settings.
-- Your Settings (e.g. username, auto‑refresh preference).
+- Your Settings (e.g. username, design).
 
 “Alle lokalen Daten löschen” in Settings removes everything above except your export files.
 
@@ -32,7 +32,7 @@ Uninstalling the app does not delete this data, so that it is still there after 
 
 ## Auto refresh
 
-While you stay logged in, the app refreshes your schedule automatically: at the start if it is older than 2 hours, and while it is running every 2 hours between 06:00 and 20:00 German time. This can be switched off in Settings. Closing the window ends the app, unless you choose “Im Infobereich weiterlaufen”: it then keeps running and refreshing until you choose “Beenden” at its icon next to the clock.
+While you stay logged in, the app refreshes your schedule automatically: at the start if it is older than 2 hours, and every 2 hours while it is running. If you do not want that, log out or do not choose “Angemeldet bleiben”. A password that TraiNex has rejected is not tried again automatically. Closing the window ends the app, unless you choose “Im Infobereich weiterlaufen”: it then keeps running and refreshing until you choose “Beenden” at its icon next to the clock.
 
 ## Updates
 

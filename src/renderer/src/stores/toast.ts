@@ -17,7 +17,18 @@ export function showToast(kind: Kind, message: string): void {
   timer = window.setTimeout(hideToast, 6_000)
 }
 
+export function holdToast(): void {
+  if (useToast.getState().visible) window.clearTimeout(timer)
+}
+
+export function releaseToast(): void {
+  if (!useToast.getState().visible) return
+  window.clearTimeout(timer)
+  timer = window.setTimeout(hideToast, 3_000)
+}
+
 export function hideToast(): void {
+  if (!useToast.getState().visible) return
   window.clearTimeout(timer)
   useToast.setState({ visible: false })
   timer = window.setTimeout(() => useToast.setState({ toast: null }), 250)

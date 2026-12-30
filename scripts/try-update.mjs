@@ -3,10 +3,20 @@ import fs from 'fs'
 import { createServer } from 'http'
 import path from 'path'
 import { _electron } from 'playwright'
-import { findExe, powershell, programs, until, versionOf } from './installed.mjs'
+import {
+  checkShortcuts,
+  findExe,
+  powershell,
+  programs,
+  until,
+  useOldShortcuts,
+  versionOf
+} from './installed.mjs'
 
 const exe = findExe(programs)
 assert(exe, 'The app is not installed')
+checkShortcuts(exe)
+useOldShortcuts(exe)
 
 const config = path.join(path.dirname(exe), 'resources', 'app-update.yml')
 const shipped = fs.readFileSync(config, 'utf8')
@@ -31,6 +41,8 @@ const app = await _electron.launch({ executablePath: exe })
 const page = await app.firstWindow()
 page.setDefaultTimeout(120_000)
 await page.getByRole('button', { name: 'Einstellungen, neue Version verfügbar' }).click()
+const licenses = await page.evaluate('window.api.getLicenses()')
+assert(licenses.length > 10, 'The licenses are missing')
 await page.getByText('Version 99.0.0 ist verfügbar', { exact: true }).waitFor()
 await page.getByRole('button', { name: 'Installieren' }).click()
 const ended = app.waitForEvent('close', { timeout: 60_000 })
@@ -45,6 +57,7 @@ await until(
   '99.0.0 is installed and has started by itself',
   () => fs.existsSync(exe) && versionOf(exe) === '99.0.0' && windowTitle() === 'TraiNex Desktop'
 )
+checkShortcuts(exe)
 
 powershell('Stop-Process -Name TraiNexDesktop -Force')
 server.close()

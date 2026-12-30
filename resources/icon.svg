@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="blue" x2=".2" y2="1">
+      <stop stop-color="#285c91" />
+      <stop offset="1" stop-color="#0c2542" />
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".42" />
+      <stop offset="1" stop-color="#fff" stop-opacity=".14" />
+    </linearGradient>
+    <clipPath id="w-height">
+      <rect x="-14" y="-78.6" width="134" height="78.6" />
+    </clipPath>
+  </defs>
+
+  <g id="background">
+    <rect x="14" y="14" width="484" height="484" rx="110" fill="url(#blue)" />
+    <rect x="16" y="16" width="480" height="480" rx="108" fill="none" stroke="url(#edge)" stroke-width="4" />
+  </g>
+
+  <g id="lessons">
+    <rect x="66" y="100" width="113.33" height="56" rx="21" fill="#6db4f2" />
+    <rect x="199.33" y="70" width="113.33" height="86" rx="21" fill="#f286ab" />
+    <rect x="332.67" y="114" width="113.33" height="42" rx="19" fill="#7fcf8c" />
+    <rect x="66" y="366" width="113.33" height="58" rx="21" fill="#f7b53b" />
+    <rect x="199.33" y="366" width="113.33" height="42" rx="19" fill="#7fcf8c" />
+    <rect x="332.67" y="366" width="113.33" height="70" rx="21" fill="#ab97f0" />
+  </g>
+
+  <rect id="band" x="66" y="176" width="380" height="170" rx="28" fill="#fff" />
+
+  <g id="phwt" fill="none" stroke="#0b2440" stroke-width="15.07">
+    <g id="p" transform="translate(110.13 300.3)">
+      <path d="M7.53 -76.79V26.86" />
+      <ellipse cx="34.06" cy="-39.3" rx="26.53" ry="31.77" />
+    </g>
+    <path id="h" transform="translate(189.38 300.3)" d="M7.53 0V-105.46M7.53 -44.02C7.53 -62.88 18.51 -71.07 31.94 -71.07C46.49 -71.07 52.73 -62.88 52.73 -45.59V0" />
+    <g id="w" transform="translate(256.19 300.3)" stroke-width="13.86" stroke-miterlimit="9">
+      <path clip-path="url(#w-height)" d="M4.35 -89.6L27.63 2.77L52.73 -81.37L77.83 2.77L101.11 -89.6" />
+    </g>
+    <path id="t" transform="translate(368.85 300.3)" d="M18.55 -100.87V-21.22C18.55 -13.56 26.84 -7.53 33.01 -7.53H36.03M0 -71.07H36.03" />
+  </g>
+</svg>

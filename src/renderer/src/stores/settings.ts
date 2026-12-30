@@ -5,7 +5,6 @@ import { showToast } from './toast'
 export const useSettings = create<SettingsView>(() => ({
   username: '',
   hasSavedPassword: false,
-  autoRefreshEnabled: false,
   canEncrypt: false,
   troubleshooting: false,
   theme: 'system',
@@ -41,11 +40,6 @@ export async function signOut(): Promise<void> {
 export async function setStaySignedIn(stay: boolean): Promise<void> {
   await window.api.setStaySignedIn(stay)
   await loadSettings()
-}
-
-export async function setAutoRefresh(autoRefreshEnabled: boolean): Promise<void> {
-  useSettings.setState({ autoRefreshEnabled })
-  await window.api.setAutoRefresh(autoRefreshEnabled)
 }
 
 export async function setTroubleshooting(troubleshooting: boolean): Promise<void> {

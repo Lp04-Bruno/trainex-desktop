@@ -229,24 +229,58 @@ input[type='checkbox'] {
   top: 60px;
   right: 16px;
   z-index: 10;
-  width: 300px;
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  width: 320px;
   max-width: calc(100vw - 32px);
-  padding: var(--gap) 16px;
+  padding: 8px 8px 8px 16px;
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   background: var(--accent-soft);
   box-shadow: var(--shadow);
   overflow-wrap: anywhere;
   opacity: 0;
-  transform: translateX(120%);
+  transform: translateY(-6px);
   transition:
-    transform 200ms ease,
-    opacity 200ms ease;
+    opacity 200ms ease-in,
+    transform 200ms ease-in;
 }
 
 .toast--show {
   opacity: 1;
   transform: none;
+  transition:
+    opacity 300ms ease-out,
+    transform 400ms cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.toast__text {
+  flex: 1;
+  padding: 4px 0;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  color: var(--text);
 }
 
 .toast--error {
@@ -257,4 +291,59 @@ input[type='checkbox'] {
 .toast--success {
   border-color: var(--success);
   background: var(--success-soft);
+}
+
+.dialog__back {
+  position: fixed;
+  inset: 48px 0 0;
+  z-index: 10;
+  background: rgb(8 18 28 / 45%);
+  animation: fade 160ms ease-out;
+}
+
+.dialog {
+  position: fixed;
+  inset: 72px 24px 24px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100vw - 48px);
+  height: fit-content;
+  max-height: calc(100vh - 96px);
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: appear 160ms ease-out;
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+.dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog__head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.dialog__content {
+  padding: 4px 20px 12px;
+  overflow: auto;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 }

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement } from 'react'
+import type { CSSProperties, MouseEvent, ReactElement } from 'react'
 import {
   dateFromDayKey,
   dayKeyFromDate,
@@ -12,7 +12,7 @@ import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
 import { subjectKey } from '../../lib/subjectColors'
 import { useNow } from '../../stores/clock'
 import { useSchedule } from '../../stores/schedule'
-import { openDay, useIsWide } from '../../stores/view'
+import { isWide, openDay, openWeek, useIsWide } from '../../stores/view'
 import { FreeDays } from './FreeDays'
 import { ViewHeading } from './ViewHeading'
 
@@ -74,6 +74,12 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
     isOutside && 'month__day--outside'
   ]
 
+  const choose = ({ detail }: MouseEvent): void => {
+    if (detail > 1) return
+    if (detail === 0 && isSelected && isWide()) openWeek(day.key)
+    else openDay(day.key)
+  }
+
   return (
     <button
       className={className.filter(Boolean).join(' ')}
@@ -81,7 +87,8 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
       aria-pressed={isSelected}
       aria-label={[title, ...details].join(', ')}
       title={[title, ...details].join('\n')}
-      onClick={() => openDay(day.key)}
+      data-day={day.key}
+      onClick={choose}
     >
       <span className="month__head">
         <b>{day.date.getDate()}</b>
@@ -101,7 +108,10 @@ function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
   const { name, number } = shortNameOf(lesson.subject)
   const look = lesson.cancelled ? 'cancelled' : isPast ? 'past' : 'later'
   return (
-    <span className={`month__lesson subject-${color} month__lesson--${look}`}>
+    <span
+      className={`month__lesson subject-${color} month__lesson--${look}`}
+      data-lesson={lesson.id}
+    >
       <span className="month__name">{name}</span>
       {number && <span>{number}</span>}
       {lesson.change && !lesson.cancelled && <span className="month__changed" />}
