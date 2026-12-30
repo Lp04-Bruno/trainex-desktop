@@ -115,7 +115,7 @@ function Navigation(): ReactElement {
       <button
         className="btn btn--ghost"
         onClick={goToday}
-        title="Zu heute springen (T)"
+        title="Heute anzeigen (T)"
         aria-keyshortcuts="T"
       >
         Heute

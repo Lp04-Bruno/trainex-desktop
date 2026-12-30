@@ -20,8 +20,8 @@ export function OldVersion(): ReactElement | null {
       title={`Die alte Version ${old} ist noch installiert`}
       hint={
         failed && !busy
-          ? 'Das Entfernen hat nicht geklappt. Du kannst sie auch in Windows unter „Installierte Apps“ entfernen.'
-          : 'Sie wird nicht mehr unterstützt und bekommt keine Updates. Deine Daten bleiben beim Entfernen erhalten.'
+          ? 'Das Entfernen ist fehlgeschlagen. Du kannst sie auch in den Windows-Einstellungen unter „Installierte Apps“ entfernen.'
+          : 'Sie wird nicht mehr unterstützt. Deine Daten bleiben beim Entfernen erhalten.'
       }
     >
       <button className="btn" aria-disabled={busy} onClick={remove}>

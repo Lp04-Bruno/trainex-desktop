@@ -25,7 +25,7 @@ export function Toggle(props: ComponentProps<typeof Switch.Root>): ReactElement 
 
 type SwitchRowProps = {
   title: string
-  hint: string
+  hint?: string
   checked: boolean
   disabled?: boolean
   onChange: (checked: boolean) => void
@@ -38,14 +38,16 @@ export function SwitchRow(props: SwitchRowProps): ReactElement {
     <label className={disabled ? 'setting setting--off' : 'setting'} htmlFor={id}>
       <span className="setting__text">
         <span id={`${id}-title`}>{title}</span>
-        <span id={`${id}-hint`} className="hint">
-          {hint}
-        </span>
+        {hint && (
+          <span id={`${id}-hint`} className="hint">
+            {hint}
+          </span>
+        )}
       </span>
       <Toggle
         id={id}
         aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-hint`}
+        aria-describedby={hint && `${id}-hint`}
         checked={checked}
         disabled={disabled}
         onCheckedChange={onChange}

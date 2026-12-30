@@ -18,10 +18,7 @@ export function Files(): ReactElement {
   useEffect(keepFocus, [calendars.length])
   return (
     <>
-      <Row
-        title="Importieren"
-        hint="Steht dann zusammen mit dem Plan aus TraiNex im Kalender und bleibt beim Aktualisieren erhalten"
-      >
+      <Row title="Importieren">
         <button className="btn btn--ghost" onClick={importFile}>
           ICS importieren
         </button>
@@ -29,21 +26,21 @@ export function Files(): ReactElement {
       {calendars.map((calendar) => (
         <CalendarRow key={calendar.id} calendar={calendar} />
       ))}
-      <Row title="Exportieren" hint="Alles, was angezeigt wird, jede Stunde einzeln">
+      <Row title="Exportieren">
         <div className="buttons">
           <button
             className="btn btn--ghost"
             onClick={() => void exportEvents('json')}
             disabled={empty}
           >
-            Export JSON
+            Als JSON
           </button>
           <button
             className="btn btn--ghost"
             onClick={() => void exportEvents('csv')}
             disabled={empty}
           >
-            Export CSV
+            Als CSV
           </button>
         </div>
       </Row>
@@ -56,13 +53,14 @@ function CalendarRow({ calendar }: { calendar: Calendar }): ReactElement {
   const date = new Date(importedAt)
   const day =
     dayKeyFromDate(date) === dayKeyFromDate(new Date()) ? 'heute' : `am ${formatDayAndMonth(date)}`
-  const known = doubles === count ? 'alle' : doubles
+  const some = doubles === 1 ? '1 davon ist' : `${doubles} davon sind`
+  const all = count === 1 ? 'Er ist' : 'Alle sind'
   return (
     <Row
       title={name}
       hint={
         `${formatTermineCount(count)}, ${day} importiert` +
-        (doubles > 0 ? `. Davon ${doubles === 1 ? 'steht' : 'stehen'} ${known} schon im Plan.` : '')
+        (doubles > 0 ? `. ${doubles === count ? all : some} bereits im Stundenplan enthalten.` : '')
       }
     >
       <div className="buttons">

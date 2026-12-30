@@ -26,7 +26,7 @@ export function Agenda({ dayKey, lessons }: Props): ReactElement {
       />
       {lessons.length === 0 ? (
         <FreeDays
-          title={loaded ? 'Keine Termine' : 'Dieser Tag ist nicht geladen'}
+          title={loaded ? 'Keine Termine' : 'Für diesen Tag sind keine Daten vorhanden'}
           after={dayKey}
         />
       ) : (

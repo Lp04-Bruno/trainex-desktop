@@ -28,7 +28,7 @@ export function RefreshButton(): ReactElement | null {
   if (open && (busy || !explains)) setOpen(false)
   const needsLogin = problem?.reason === 'login' || !canReload
   const age = loaded ? formatAge(savedAt, now) : null
-  const name = age && `${failed ? 'Aktualisieren fehlgeschlagen. ' : ''}Stand ${age.long}`
+  const name = age && `${failed ? 'Aktualisierung fehlgeschlagen. ' : ''}Stand ${age.long}`
 
   function press(next: boolean): void {
     if (busy) return
@@ -46,7 +46,7 @@ export function RefreshButton(): ReactElement | null {
         aria-expanded={explains ? open : undefined}
         aria-keyshortcuts="R"
         aria-label={busy ? undefined : (name ?? undefined)}
-        title={explains ? undefined : 'Stundenplan neu laden (R)'}
+        title={explains ? undefined : 'Stundenplan aktualisieren (R)'}
       >
         <Icon name={failed ? 'warning' : 'refresh'} />
         {busy && 'Lädt…'}
@@ -77,8 +77,8 @@ export function RefreshButton(): ReactElement | null {
               <ProblemText />
             ) : (
               <>
-                <b>Zum Neuladen fehlt die Anmeldung.</b> Wähle beim Anmelden „Angemeldet bleiben“,
-                dann lädt dieser Knopf den Stundenplan neu.
+                <b>Zum Aktualisieren musst du angemeldet sein.</b> Melde dich an und wähle dabei
+                „Angemeldet bleiben“ aus.
               </>
             )}
           </div>
@@ -91,7 +91,7 @@ export function RefreshButton(): ReactElement | null {
               else void reload()
             }}
           >
-            {needsLogin ? 'Zur Anmeldung' : 'Jetzt versuchen'}
+            {needsLogin ? 'Zur Anmeldung' : 'Erneut versuchen'}
           </button>
         </Popover.Content>
       </Popover.Portal>

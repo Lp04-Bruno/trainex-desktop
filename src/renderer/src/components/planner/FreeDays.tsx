@@ -38,8 +38,8 @@ export function FreeDays({ title, after }: { title: string; after: string }): Re
       ) : (
         <div>
           {hasPlan
-            ? 'TraiNex hat noch keine späteren Termine geliefert.'
-            : 'Danach steht kein Termin mehr im Kalender.'}
+            ? 'In TraiNex sind noch keine weiteren Termine eingetragen.'
+            : 'Danach sind keine weiteren Termine eingetragen.'}
         </div>
       )}
     </div>

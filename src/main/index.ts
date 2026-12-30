@@ -170,7 +170,7 @@ function setLoginRejected(rejected: boolean): void {
   if (rejected && !mainWindow?.isVisible()) {
     notify({
       title: 'Stundenplan wird nicht mehr aktualisiert',
-      body: 'TraiNex hat das gespeicherte Passwort abgelehnt. Bitte gib das neue ein.'
+      body: 'TraiNex hat das gespeicherte Passwort abgelehnt. Bitte gib dein aktuelles Passwort ein.'
     })
   }
 }
@@ -238,7 +238,7 @@ async function syncAndStore(
   if (source === 'auto') {
     sendStatus('Stundenplan wird automatisch aktualisiert…')
   } else {
-    sendStatus('Sync läuft…')
+    sendStatus('Stundenplan wird aktualisiert…')
   }
 
   const res = await syncTrainexIcs({
@@ -285,7 +285,9 @@ async function syncAndStore(
     news: news.length,
     earlier: earlier.length
   })
-  sendStatus(source === 'auto' ? 'Stundenplan automatisch aktualisiert.' : 'Sync abgeschlossen.')
+  sendStatus(
+    source === 'auto' ? 'Stundenplan automatisch aktualisiert.' : 'Stundenplan aktualisiert.'
+  )
   const schedule = { icsText: decoded, changed, earlier }
   sendResult({ ok: true, source, ...schedule })
   announce(news)
@@ -521,8 +523,8 @@ handle('clear-all-data', noInput, async (): Promise<boolean> => {
     type: 'warning',
     message: 'Alle lokalen Daten löschen?',
     detail:
-      'Gelöscht werden der gespeicherte Stundenplan, importierte Kalender, die Anmeldung, alle Einstellungen und das Log. ' +
-      'Exportierte Dateien bleiben erhalten. Das lässt sich nicht rückgängig machen.',
+      'Der gespeicherte Stundenplan, importierte Kalender, die Anmeldung, alle Einstellungen und das Log werden gelöscht. ' +
+      'Exportierte Dateien bleiben erhalten. Dieser Vorgang kann nicht rückgängig gemacht werden.',
     buttons: ['Abbrechen', 'Löschen'],
     defaultId: 0,
     cancelId: 0,
@@ -577,11 +579,11 @@ handle('keep-running:ask', noInput, async (): Promise<boolean> => {
   if (!mainWindow) return false
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'question',
-    message: 'Auch bei geschlossenem Fenster melden?',
+    message: 'Auch bei geschlossenem Fenster benachrichtigen?',
     detail:
-      'Die App läuft dann nach dem Schließen im Infobereich neben der Uhr weiter. ' +
-      'Beenden kannst du sie dort mit der rechten Maustaste.',
-    buttons: ['Weiterlaufen lassen', 'Nein'],
+      'Die App läuft dann im Infobereich neben der Uhr weiter. ' +
+      'Per Rechtsklick auf das Symbol kannst du sie beenden.',
+    buttons: ['Ja', 'Nein'],
     defaultId: 0,
     cancelId: 1,
     noLink: true
@@ -619,25 +621,25 @@ handle<SignIn, SyncOutcome>(
     const { username, password } = login
     const encryptedPassword = await encryptPassword(password).catch(() => undefined)
     if (stay && !encryptedPassword) {
-      return { ok: false, error: 'Das Passwort lässt sich auf diesem PC nicht verschlüsseln.' }
+      return { ok: false, error: 'Das Passwort kann auf diesem PC nicht verschlüsselt werden.' }
     }
     const res = await runSyncWithCredentials(login, 'manual', stay ? encryptedPassword : undefined)
     if (res.ok && encryptedPassword) acceptedLogin = { username, encryptedPassword }
     return res
   },
-  { ok: false, error: 'Bitte Benutzername und Passwort prüfen.' }
+  { ok: false, error: 'Bitte prüfe Benutzername und Passwort.' }
 )
 
 handle('sync-trainex-ics-saved', noInput, async (): Promise<SyncOutcome> => {
   if (!settings.username || !settings.encryptedPasswordBase64) {
-    return { ok: false, error: 'Keine gespeicherten Login-Daten gefunden.' }
+    return { ok: false, error: 'Es sind keine Zugangsdaten gespeichert.' }
   }
 
   let password: string
   try {
     password = await decryptStoredPassword(settings.encryptedPasswordBase64)
   } catch {
-    return { ok: false, error: 'Gespeichertes Passwort konnte nicht entschlüsselt werden.' }
+    return { ok: false, error: 'Das gespeicherte Passwort konnte nicht entschlüsselt werden.' }
   }
 
   return runSyncWithCredentials({ username: settings.username, password }, 'saved')

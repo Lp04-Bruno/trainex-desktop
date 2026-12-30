@@ -181,7 +181,7 @@ export async function exportEvents(format: 'json' | 'csv'): Promise<void> {
   const { events } = useSchedule.getState()
   const res = await window.api.exportFile({
     format,
-    suggestedName: `trainex-events-${formatStamp(new Date())}.${format}`,
+    suggestedName: `trainex-termine-${formatStamp(new Date())}.${format}`,
     content: format === 'json' ? JSON.stringify(events, null, 2) : eventsToCsv(events)
   })
   if (res.ok) showToast('success', `Exportiert: ${res.path}`)

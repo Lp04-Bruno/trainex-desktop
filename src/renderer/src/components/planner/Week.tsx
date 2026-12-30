@@ -27,7 +27,9 @@ export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): R
       {!isWide && <ViewHeading title={formatWeek(week, now).long} />}
       {isFree && !isWide ? (
         <FreeDays
-          title={loaded ? 'Keine Termine in dieser Woche' : 'Diese Woche ist nicht geladen'}
+          title={
+            loaded ? 'Keine Termine in dieser Woche' : 'Für diese Woche sind keine Daten vorhanden'
+          }
           after={week[week.length - 1].key}
         />
       ) : (
@@ -155,7 +157,7 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
         style={{ gridColumn: column }}
         aria-current={isToday ? 'date' : undefined}
         aria-pressed={isSelected}
-        aria-label={free ? `${title}, ${loaded ? 'frei' : 'nicht geladen'}` : title}
+        aria-label={free ? `${title}, ${loaded ? 'frei' : 'keine Daten'}` : title}
         title={title}
         onClick={() => openDay(day.key)}
       >

@@ -9,21 +9,18 @@ export function LocalData(): ReactElement {
   const busy = useSync((s) => s.busy)
   return (
     <>
-      <Row title="Log" hint="Hilft bei Problemen mit dem Laden, ohne Passwort und Termine">
+      <Row title="Log" hint="Enthält weder Passwort noch Termine">
         <button className="btn btn--ghost" onClick={showLog}>
           Log anzeigen
         </button>
       </Row>
       <SwitchRow
         title="Fehlersuche"
-        hint="Legt den geladenen Kalender zusätzlich neben dem Log ab"
+        hint="Speichert eine Kopie des geladenen Stundenplans im Log-Ordner"
         checked={troubleshooting}
         onChange={setTroubleshooting}
       />
-      <Row
-        title="Stundenplan und Log"
-        hint="Die Anmeldung und importierte Kalender bleiben gespeichert"
-      >
+      <Row title="Stundenplan und Log" hint="Anmeldung und importierte Kalender bleiben erhalten">
         <button
           className="btn btn--ghost"
           aria-label="Stundenplan und Log löschen"
@@ -35,7 +32,7 @@ export function LocalData(): ReactElement {
       </Row>
       <Row
         title="Alle lokalen Daten"
-        hint="Auch importierte Kalender, die Anmeldung und alle Einstellungen. Exportierte Dateien bleiben erhalten."
+        hint="Löscht auch importierte Kalender, Anmeldung und Einstellungen"
       >
         <button
           className="btn btn--ghost"

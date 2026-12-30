@@ -55,16 +55,16 @@ export function Setup(): ReactElement {
           title="2. Angemeldet bleiben"
           hint={
             canEncrypt
-              ? 'Speichert das Passwort verschlüsselt auf diesem PC und hält den Plan aktuell'
-              : 'Auf diesem PC nicht möglich, weil sich das Passwort nicht verschlüsseln lässt'
+              ? 'Dein Passwort wird verschlüsselt auf diesem PC gespeichert'
+              : 'Nicht verfügbar, da das Passwort auf diesem PC nicht verschlüsselt werden kann'
           }
           checked={signedIn}
           disabled={!done || !canEncrypt}
           onChange={setStaySignedIn}
         />
         <SwitchRow
-          title="3. Über Änderungen informieren"
-          hint="Windows-Meldung, wenn sich in den nächsten 7 Tagen etwas ändert"
+          title="3. Über Änderungen benachrichtigen"
+          hint="Nur für Termine in den nächsten 7 Tagen"
           checked={done && notifyChanges}
           disabled={!done}
           onChange={setNotifyChanges}

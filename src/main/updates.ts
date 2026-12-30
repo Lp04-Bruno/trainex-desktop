@@ -58,7 +58,7 @@ export async function checkForUpdate(byUser: boolean): Promise<void> {
     if (isTaken()) return
     if (found?.isUpdateAvailable) {
       setState({ phase: 'available', newer: found.updateInfo.version })
-    } else if (byUser) {
+    } else {
       setState({ phase: 'latest' })
     }
   } catch (e) {

@@ -196,7 +196,7 @@ test('everything works without a mouse, and shortcuts stay out of the way of typ
   await expect(page.getByText('Bitte Laptop mitbringen')).toBeVisible()
 
   await keyboard.press('r')
-  await expect(page.getByRole('dialog')).toContainText('fehlt die Anmeldung')
+  await expect(page.getByRole('dialog')).toContainText('musst du angemeldet sein')
   await page.getByRole('button', { name: 'Zur Anmeldung' }).press('Enter')
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einstellungen')
@@ -401,7 +401,7 @@ test('the month leads to its days and tells free ones from those that are not lo
   await expect(day('15. März')).toContainText('+1')
   await expect(day('15. März').getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
   await expect(day('17. März')).toHaveAccessibleName(/frei$/)
-  await expect(day('19. März')).toHaveAccessibleName(/nicht geladen$/)
+  await expect(day('19. März')).toHaveAccessibleName(/keine Daten$/)
 
   await day('18. März').click()
   await expect(page.locator('.agenda')).toContainText('Mathematik')
@@ -413,7 +413,7 @@ test('the month leads to its days and tells free ones from those that are not lo
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(640, 500))
   await expect(page.locator('.agenda')).toBeHidden()
   await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('main')).toContainText('Dieser Monat ist nicht geladen')
+  await expect(page.getByRole('main')).toContainText('Für diesen Monat sind keine Daten vorhanden')
   await page.keyboard.press('ArrowLeft')
   await day('18. März').click()
   await expect(page.locator('.agenda')).toContainText('Mathematik')

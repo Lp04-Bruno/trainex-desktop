@@ -81,7 +81,7 @@ export async function setNotifyChangesAndAsk(notifyChanges: boolean): Promise<vo
 }
 
 export async function showLog(): Promise<void> {
-  if (!(await window.api.showLog())) showToast('info', 'Es gibt noch kein Log.')
+  if (!(await window.api.showLog())) showToast('info', 'Es ist noch kein Log vorhanden.')
 }
 
 export async function deleteAllData(): Promise<void> {

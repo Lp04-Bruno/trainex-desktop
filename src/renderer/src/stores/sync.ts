@@ -25,7 +25,7 @@ export async function signIn(login: {
   password: string
   stay: boolean
 }): Promise<string | null> {
-  if (!login.username || !login.password) return 'Bitte Benutzername und Passwort eingeben.'
+  if (!login.username || !login.password) return 'Bitte gib Benutzername und Passwort ein.'
 
   return run('Anmeldung fehlgeschlagen.', async () => {
     const res = await window.api.syncTrainexIcs(login)
@@ -45,7 +45,11 @@ export async function reload(): Promise<void> {
   const waitMs = lastReloadAt === null ? 0 : lastReloadAt + RELOAD_COOLDOWN_MS - now
   if (waitMs > 0) {
     const minutes = Math.ceil(waitMs / 60_000)
-    return showToast('info', `Gerade erst geladen. Neu laden geht wieder in ${minutes} min.`)
+    const wait = minutes === 1 ? 'eine Minute' : `${minutes} Minuten`
+    return showToast(
+      'info',
+      `Der Stundenplan wurde gerade erst aktualisiert. Bitte warte noch ${wait}.`
+    )
   }
 
   const error = await run('Aktualisierung fehlgeschlagen.', async () => {
@@ -54,7 +58,7 @@ export async function reload(): Promise<void> {
 
     showPlan(res)
     useSync.setState({ lastReloadAt: now })
-    showToast('success', 'Stundenplan erfolgreich aktualisiert.')
+    showToast('success', 'Stundenplan aktualisiert.')
     return res
   })
   if (error) showToast('error', error)

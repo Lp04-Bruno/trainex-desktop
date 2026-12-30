@@ -34,11 +34,9 @@ test('a newer version is offered, and what goes wrong on the way can be repeated
     let page = await appWindow(offline)
     await page.getByRole('button', { name: 'Einstellungen' }).click()
     await page.getByRole('tab', { name: 'Allgemein' }).click()
-    await expect(
-      page.getByText('Neue Versionen findet die App beim Start von selbst')
-    ).toBeVisible()
+    await expect(page.getByText('Beim Start sucht die App automatisch nach Updates')).toBeVisible()
     await page.getByRole('button', { name: 'Nach Updates suchen' }).click()
-    await expect(page.getByText('Die Suche hat nicht geklappt.')).toBeVisible()
+    await expect(page.getByText('Die Suche ist fehlgeschlagen.')).toBeVisible()
     await offline.close()
 
     online = true
@@ -46,7 +44,7 @@ test('a newer version is offered, and what goes wrong on the way can be repeated
     await expect(page.getByRole('alert')).toContainText('Version 99.0.0 ist verfügbar')
     await page.getByRole('button', { name: 'Einstellungen, neue Version verfügbar' }).click()
     await page.getByRole('button', { name: 'Installieren' }).click()
-    await expect(page.getByText('Das Laden hat nicht geklappt.')).toBeVisible()
+    await expect(page.getByText('Der Download ist fehlgeschlagen.')).toBeVisible()
 
     damaged = false
     await page.getByRole('button', { name: 'Installieren' }).click()

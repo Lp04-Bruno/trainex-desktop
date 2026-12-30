@@ -57,7 +57,7 @@ async function runSync(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
     const hint = redactSessionTokens(e instanceof Error ? e.message : String(e))
     return {
       ok: false,
-      error: 'Sync fehlgeschlagen (unerwarteter Fehler).',
+      error: 'Beim Laden des Stundenplans ist ein unerwarteter Fehler aufgetreten.',
       reason: 'unexpected',
       hint
     }
@@ -87,8 +87,7 @@ async function login(
     setTimeout(() => button.click())
     return true
   })()`)
-  if (!sent)
-    throw new SyncError('unexpected', 'Die Anmeldeseite von TraiNex sieht anders aus als erwartet.')
+  if (!sent) throw new SyncError('unexpected', 'Die Anmeldeseite von TraiNex wurde nicht erkannt.')
   await answered
   log('sync:login-answer', { status: page.httpStatus(), url: page.url() })
   assertAvailable(page.httpStatus())
@@ -100,7 +99,7 @@ async function login(
     if (!(await page.run<boolean>(HAS_LOGIN_FORM))) return true
     formSince ??= Date.now()
     if (Date.now() - formSince > 1000) {
-      throw new SyncError('login', 'Login fehlgeschlagen. Bitte Zugangsdaten prüfen.')
+      throw new SyncError('login', 'Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten.')
     }
     return false
   })
@@ -132,7 +131,7 @@ async function loadCalendar(page: HiddenPage, baseUrl: string, log: SyncLogFn): 
   })
   if (isCalendar) return text
   assertAvailable(answer.status)
-  throw new SyncError('unexpected', 'TraiNex hat keinen Kalender geliefert.')
+  throw new SyncError('unexpected', 'TraiNex hat keinen Stundenplan geliefert.')
 }
 
 type Download = { status: number; contentType: string | null; body: Buffer }
@@ -194,7 +193,7 @@ function openHiddenPage(origin: string): HiddenPage {
         if (code !== 'ERR_ABORTED') {
           throw new SyncError(
             'network',
-            `TraiNex ist nicht erreichbar. Bitte die Internetverbindung prüfen. (${code})`
+            `TraiNex ist nicht erreichbar. Bitte prüfe deine Internetverbindung. (${code})`
           )
         }
       }
@@ -264,12 +263,12 @@ function assertAvailable(httpStatus: number): void {
   if (httpStatus < 500) return
   throw new SyncError(
     'unavailable',
-    'TraiNex ist gerade nicht verfügbar, vermutlich wegen Wartung. Bitte später erneut versuchen.'
+    'TraiNex ist derzeit nicht verfügbar, vermutlich wegen Wartungsarbeiten. Bitte versuche es später erneut.'
   )
 }
 
 const timeoutError = (): SyncError =>
-  new SyncError('unavailable', 'TraiNex antwortet zu langsam. Bitte später erneut versuchen.')
+  new SyncError('unavailable', 'TraiNex reagiert zu langsam. Bitte versuche es später erneut.')
 
 async function withTimeout<T>(work: Promise<T>, timeoutMs = STEP_TIMEOUT_MS): Promise<T> {
   let timer: NodeJS.Timeout | undefined

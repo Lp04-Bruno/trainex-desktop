@@ -51,7 +51,7 @@ test('loads the schedule from TraiNex and starts logged out the next time', asyn
   expect(server.requests.slice(0, 2)).toEqual(['GET ', 'POST start.cfm'])
 
   await load(page, 'falsch')
-  await expect(page.getByText('Login fehlgeschlagen')).toBeVisible()
+  await expect(page.getByText('Anmeldung fehlgeschlagen')).toBeVisible()
 
   const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
   expect(windows).toBe(1)
@@ -100,7 +100,7 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
   await page.getByRole('button', { name: 'ICS importieren' }).click()
-  await expect(page.getByRole('main')).toContainText('2 Termine, heute importiert. Davon steht 1')
+  await expect(page.getByRole('main')).toContainText('2 Termine, heute importiert. 1 davon ist')
   await app.close()
 
   makeOld(dir)
@@ -120,7 +120,7 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
   await expect(day).toHaveText(chosen)
   await expect(page.locator('.agenda')).toContainText('Raum 112')
   await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('.agenda')).toContainText('nicht geladen')
+  await expect(page.locator('.agenda')).toContainText('keine Daten')
   await page.keyboard.press('t')
   await expect(page.locator('.agenda')).toContainText('Raum 305')
   await expect(page.locator('.agenda')).toContainText('Aus „Sport“')
@@ -193,7 +193,7 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await page.getByRole('tab', { name: 'Allgemein' }).click()
   await expect(keepRunning).not.toBeChecked()
-  const messages = page.getByRole('switch', { name: 'Änderungen melden' })
+  const messages = page.getByRole('switch', { name: 'Über Änderungen benachrichtigen' })
   await messages.uncheck()
   await messages.check()
   await expect(keepRunning).toBeChecked()
@@ -215,12 +215,12 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   await expect.poll(() => isShown(app)).toBe(true)
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
   await page.keyboard.press('ArrowRight')
-  await expect(agenda).toContainText('nicht geladen')
+  await expect(agenda).toContainText('keine Daten')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
   await expect.poll(() => isShown(app)).toBe(false)
   await clickTray(app)
   await expect.poll(() => isShown(app)).toBe(true)
-  await expect(agenda).toContainText('nicht geladen')
+  await expect(agenda).toContainText('keine Daten')
   await closeWindow(app)
   await clickTray(app)
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
@@ -329,10 +329,10 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await age.click()
   const reason = page.getByRole('dialog')
   await expect(reason).toContainText('Wartung')
-  await expect(reason).toContainText(/Stand von (heute|gestern)/)
+  await expect(reason).toContainText(/Zuletzt aktualisiert: (heute|gestern)/)
 
   server.mode.maintenance = false
-  await reason.getByRole('button', { name: 'Jetzt versuchen' }).click()
+  await reason.getByRole('button', { name: 'Erneut versuchen' }).click()
   await expect(age).toBeHidden()
   await expect(page.getByRole('button', { name: /^Stand/ })).toBeVisible()
   await app.close()
@@ -340,7 +340,7 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   server.mode.passwordChanged = true
   makeOld(dir)
   app = await start(env)
-  await expect((await appWindow(app)).locator('.notice')).toContainText('Login fehlgeschlagen')
+  await expect((await appWindow(app)).locator('.notice')).toContainText('Anmeldung fehlgeschlagen')
   await app.close()
   const attempts = (): number => server.requests.filter((r) => r.startsWith('POST')).length
   const before = attempts()
@@ -357,7 +357,7 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
     await page.getByRole('button', { name: 'Prüfen und speichern' }).click()
   }
   await change('auch falsch')
-  await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
+  await expect(page.getByRole('alert')).toContainText('Anmeldung fehlgeschlagen')
   await expect(page.getByRole('main')).toContainText('abgelehnt')
   server.mode.passwordChanged = false
   await change(LOGIN.password)
@@ -376,7 +376,7 @@ test('a new profile gets from the login to today, and only once', async ({ start
   await expect(stay).toBeDisabled()
 
   await load(page, 'falsch')
-  await expect(page.getByRole('alert')).toContainText('Login fehlgeschlagen')
+  await expect(page.getByRole('alert')).toContainText('Anmeldung fehlgeschlagen')
   await expect(stay).toBeDisabled()
 
   await load(page, LOGIN.password)
@@ -395,7 +395,7 @@ test('a new profile gets from the login to today, and only once', async ({ start
   page = await appWindow(await start(env))
   await expect(page.locator('.agenda')).toContainText('Raum 204')
   await page.getByRole('button', { name: /^Stand/ }).click()
-  await expect(page.getByRole('alert')).toContainText('erfolgreich aktualisiert')
+  await expect(page.getByRole('alert')).toContainText('Stundenplan aktualisiert')
 })
 
 test('stays logged in only on request, and forgets the password on logging out', async ({
@@ -413,7 +413,7 @@ test('stays logged in only on request, and forgets the password on logging out',
 
   await page.getByLabel(/Angemeldet bleiben/).check()
   await load(page, 'falsch')
-  await expect(page.getByText('Login fehlgeschlagen')).toBeVisible()
+  await expect(page.getByText('Anmeldung fehlgeschlagen')).toBeVisible()
   expect(saved().encryptedPasswordBase64).toBeUndefined()
 
   await load(page, LOGIN.password)

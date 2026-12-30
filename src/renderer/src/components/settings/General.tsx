@@ -29,45 +29,34 @@ export function General(): ReactElement {
       <Row title="Design">
         <Segments label="Design" value={settings.theme} options={THEMES} onChange={setTheme} />
       </Row>
-      <SwitchRow
-        title="Animationen"
-        hint="Unabhängig von der Einstellung in Windows"
-        checked={settings.animations}
-        onChange={setAnimations}
-      />
+      <SwitchRow title="Animationen" checked={settings.animations} onChange={setAnimations} />
       <SwitchRow
         title="Automatisch aktualisieren"
         hint={
-          signedIn
-            ? 'Beim Start und zwischen 6 und 20 Uhr alle 2 Stunden'
-            : 'Dafür musst du unter „Konto“ angemeldet bleiben'
+          signedIn ? 'Alle 2 Stunden zwischen 6 und 20 Uhr' : 'Dafür musst du angemeldet bleiben'
         }
         checked={settings.autoRefreshEnabled}
         disabled={!signedIn}
         onChange={setAutoRefresh}
       />
       <SwitchRow
-        title="Änderungen melden"
-        hint="Windows-Meldung für die nächsten 7 Tage. Am Termin stehen Änderungen in jedem Fall."
+        title="Über Änderungen benachrichtigen"
+        hint="Nur für Termine in den nächsten 7 Tagen"
         checked={settings.notifyChanges}
         onChange={setNotifyChangesAndAsk}
       />
       <SwitchRow
         title="Im Infobereich weiterlaufen"
-        hint={
-          signedIn
-            ? 'Nach dem Schließen läuft die App neben der Uhr weiter und meldet Änderungen'
-            : 'Dafür musst du unter „Konto“ angemeldet bleiben'
-        }
+        hint={signedIn ? 'Auch bei geschlossenem Fenster' : 'Dafür musst du angemeldet bleiben'}
         checked={settings.keepRunning}
         disabled={!signedIn}
         onChange={setKeepRunning}
       />
       <Row
-        title="Tastenkürzel im Plan"
+        title="Tastenkürzel"
         hint={
           <>
-            <b>←</b> und <b>→</b> blättern, <b>T</b> springt zu heute, <b>R</b> lädt den Plan neu
+            <b>←</b> und <b>→</b> zum Blättern, <b>T</b> für heute, <b>R</b> zum Aktualisieren
           </>
         }
       />

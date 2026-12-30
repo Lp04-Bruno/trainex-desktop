@@ -2,23 +2,18 @@ import type { ReactElement } from 'react'
 import { formatSavedAt } from '../../../shared/date'
 import { useNow } from '../stores/clock'
 import { useSchedule } from '../stores/schedule'
-import { useSettings } from '../stores/settings'
 import { useSync } from '../stores/sync'
 
 export function ProblemText(): ReactElement | null {
   const problem = useSync((s) => s.problem)
   const savedAt = useSchedule((s) => s.savedAt)
-  const autoRefreshEnabled = useSettings((s) => s.autoRefreshEnabled)
   const now = useNow()
   if (!problem) return null
 
   return (
     <>
-      <b>Der Stundenplan ist nicht auf dem neuesten Stand.</b> {problem.error}
-      {savedAt !== null && ` Du siehst den Stand von ${formatSavedAt(savedAt, new Date(now))}.`}
-      {autoRefreshEnabled &&
-        problem.reason !== 'login' &&
-        ' Die App versucht es von selbst noch einmal.'}
+      <b>Der Stundenplan ist möglicherweise nicht aktuell.</b> {problem.error}
+      {savedAt !== null && ` Zuletzt aktualisiert: ${formatSavedAt(savedAt, new Date(now))}.`}
     </>
   )
 }

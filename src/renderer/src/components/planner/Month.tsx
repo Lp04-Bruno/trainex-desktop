@@ -30,7 +30,9 @@ export function Month({ days, dayKey }: { days: DayBucket[]; dayKey: string }): 
       {!isWide && <ViewHeading title={formatMonth(dateFromDayKey(dayKey))} />}
       {isFree && !isWide ? (
         <FreeDays
-          title={loaded ? 'Keine Termine in diesem Monat' : 'Dieser Monat ist nicht geladen'}
+          title={
+            loaded ? 'Keine Termine in diesem Monat' : 'Für diesen Monat sind keine Daten vorhanden'
+          }
           after={own[own.length - 1].key}
         />
       ) : (
@@ -63,7 +65,7 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
   const loaded = useSchedule((s) => isLoaded(s.loaded, day.key))
   const { lessons } = day
   const free = lessons.length === 0
-  const details = free ? [loaded ? 'frei' : 'nicht geladen'] : lessons.map(describe)
+  const details = free ? [loaded ? 'frei' : 'keine Daten'] : lessons.map(describe)
   const title = formatDayTitle(day.date, now)
   const className = [
     'month__day',

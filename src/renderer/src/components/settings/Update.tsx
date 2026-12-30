@@ -13,26 +13,29 @@ function stepOf({ installed, phase, newer }: UpdateState): Step {
   const toCheck = { title, action: 'Nach Updates suchen', run: checkForUpdate }
   switch (phase) {
     case 'available':
-      return { ...toLoad, hint: `Installiert ist ${installed}. Deine Daten bleiben erhalten.` }
+      return { ...toLoad, hint: `Aktuell installiert: Version ${installed}` }
     case 'loading':
-      return { ...toLoad, hint: 'Wird geladen, du kannst die App weiter benutzen' }
+      return { ...toLoad, hint: 'Wird heruntergeladen…' }
     case 'ready':
       return {
-        title: `Version ${newer} ist bereit`,
-        hint: 'Installiert wird sie beim Neustart oder von selbst, wenn du die App beendest',
+        title: `Version ${newer} ist bereit zur Installation`,
+        hint: 'Die Installation erfolgt beim Neustart oder sobald du die App beendest',
         action: 'Neu starten',
         run: installUpdate
       }
     case 'failed':
       return newer
-        ? { ...toLoad, hint: 'Das Laden hat nicht geklappt. Bitte versuche es noch einmal.' }
-        : { ...toCheck, hint: 'Die Suche hat nicht geklappt. Bist du mit dem Internet verbunden?' }
+        ? { ...toLoad, hint: 'Der Download ist fehlgeschlagen. Bitte versuche es erneut.' }
+        : {
+            ...toCheck,
+            hint: 'Die Suche ist fehlgeschlagen. Bitte prüfe deine Internetverbindung.'
+          }
     case 'checking':
-      return { ...toCheck, hint: 'Suche läuft…' }
+      return { ...toCheck, hint: 'Suche nach Updates…' }
     case 'latest':
-      return { ...toCheck, hint: 'Das ist die neueste Version' }
+      return { ...toCheck, hint: 'Du verwendest die neueste Version' }
     case 'unknown':
-      return { ...toCheck, hint: 'Neue Versionen findet die App beim Start von selbst' }
+      return { ...toCheck, hint: 'Beim Start sucht die App automatisch nach Updates' }
   }
 }
 
@@ -51,7 +54,7 @@ export function Update(): ReactElement {
             <div
               className="progress setting__progress"
               role="progressbar"
-              aria-label="Geladen"
+              aria-label="Download"
               aria-valuenow={percent}
             >
               <div style={{ width: `${percent}%` }} />

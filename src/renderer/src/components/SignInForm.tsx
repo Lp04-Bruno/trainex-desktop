@@ -58,8 +58,8 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
             Angemeldet bleiben
             <span className="hint">
               {canEncrypt
-                ? 'Speichert das Passwort verschlüsselt auf diesem PC und hält den Plan von selbst aktuell.'
-                : 'Auf diesem PC nicht möglich, weil sich das Passwort nicht verschlüsseln lässt.'}
+                ? 'Dein Passwort wird verschlüsselt auf diesem PC gespeichert'
+                : 'Nicht verfügbar, da das Passwort auf diesem PC nicht verschlüsselt werden kann'}
             </span>
           </span>
         </label>
@@ -69,10 +69,7 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
         <SubmitButton label="Anmelden" />
         {children}
       </div>
-      <div className="hint">
-        Deine Zugangsdaten gehen nur an TraiNex.
-        {canStay && ' Ohne „Angemeldet bleiben“ wird das Passwort nicht gespeichert.'}
-      </div>
+      <div className="hint">Deine Zugangsdaten werden nur an TraiNex übermittelt.</div>
     </form>
   )
 }

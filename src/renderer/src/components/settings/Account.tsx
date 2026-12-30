@@ -15,7 +15,6 @@ export function Account(): ReactElement {
   if (signedIn) return <SignedIn />
   return (
     <>
-      <div>Melde dich an, um deinen Stundenplan aus TraiNex zu laden.</div>
       <SignInForm canStay onSubmit={signIn} />
     </>
   )
@@ -34,7 +33,7 @@ function SignedIn(): ReactElement {
     <>
       <Row
         title={`Angemeldet als ${username}`}
-        hint={savedAt !== null && `Stand des Plans: ${formatSavedAt(savedAt, new Date(now))}`}
+        hint={savedAt !== null && `Zuletzt aktualisiert: ${formatSavedAt(savedAt, new Date(now))}`}
       >
         <button
           className="btn btn--ghost"
@@ -49,10 +48,11 @@ function SignedIn(): ReactElement {
         hint={
           refused ? (
             <span className="refused">
-              TraiNex hat das gespeicherte Passwort abgelehnt. Bitte gib das neue ein.
+              TraiNex hat das gespeicherte Passwort abgelehnt. Bitte gib dein aktuelles Passwort
+              ein.
             </span>
           ) : (
-            'Verschlüsselt auf diesem PC'
+            'Verschlüsselt auf diesem PC gespeichert'
           )
         }
       >
@@ -92,9 +92,6 @@ function PasswordForm({ username, onDone, canCancel }: PasswordFormProps): React
           autoFocus={canCancel}
         />
       </label>
-      <div className="hint">
-        Gespeichert wird es, sobald die Anmeldung bei TraiNex damit geklappt hat.
-      </div>
       <SignInError text={error} />
       <div className="buttons">
         <SubmitButton label="Prüfen und speichern" />

@@ -46,6 +46,6 @@ async function showSaved(): Promise<void> {
     if (saved) showPlan(saved, saved.savedAt)
   } catch (e) {
     console.error(e)
-    showToast('error', 'Gespeicherter Stundenplan konnte nicht gelesen werden.')
+    showToast('error', 'Der gespeicherte Stundenplan konnte nicht gelesen werden.')
   }
 }
