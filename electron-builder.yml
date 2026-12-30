@@ -12,6 +12,11 @@ electronLanguages:
   - de
   - en-US
 afterPack: build/afterPack.mjs
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 
 win:
   executableName: TraiNexDesktop
