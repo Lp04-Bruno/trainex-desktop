@@ -79,6 +79,9 @@ if (!isFirstInstance) app.quit()
 const chromiumCacheDir = join(app.getPath('userData'), 'chromium-cache')
 fs.mkdirSync(chromiumCacheDir, { recursive: true })
 app.commandLine.appendSwitch('disk-cache-dir', chromiumCacheDir)
+// The page with the plan loads before its window shows. As a page in the background it would hardly get
+// any time on a busy PC
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
 
 if (process.platform === 'win32') {
   app.setAppUserModelId(app.isPackaged ? 'com.lpreusker.trainexdesktop' : process.execPath)
@@ -315,14 +318,6 @@ function createWindow(): void {
   const iconPath = appIcon()
   const screens = screen.getAllDisplays().map((display) => display.workArea)
   const place = settings.window && placeOnScreen(settings.window, screens)
-  const picture = resource('splash.png')
-  if (picture) {
-    const isMaximized = place && settings.window?.maximized
-    startWindow = openStartWindow(
-      picture,
-      isMaximized ? screen.getDisplayMatching(place).workArea : place
-    )
-  }
 
   const window = new BrowserWindow({
     width: 1100,
@@ -387,6 +382,15 @@ function createWindow(): void {
   } else {
     window.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  const picture = resource('splash.png')
+  if (!picture) return
+  const isMaximized = place && settings.window?.maximized
+  const over = isMaximized ? screen.getDisplayMatching(place).workArea : place
+  // Opened any sooner, it would hold up the page with the plan
+  setTimeout(() => {
+    if (mainWindow && !mainWindow.isVisible()) startWindow = openStartWindow(picture, over)
+  })
 }
 
 function showWindow(window: BrowserWindow): void {
