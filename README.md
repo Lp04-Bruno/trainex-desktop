@@ -1,77 +1,162 @@
-# TraiNex Desktop
+<div align="center">
 
-TraiNex Desktop zeigt deinen Stundenplan als übersichtlichen Planer – direkt auf deinem PC.
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dunkel.png">
+  <img src="docs/banner-hell.png" alt="TraiNex Desktop: links der Tag mit laufendem Termin und Raumänderung, rechts die Woche">
+</picture>
+</p>
 
-Version: 0.1.4 (siehe [CHANGELOG.md](CHANGELOG.md)).
+<a href="https://github.com/Lp04-Bruno/trainex-desktop/releases/latest/download/TraiNex-Desktop-Setup.exe"><img src="docs/download.svg" alt="Für Windows herunterladen" height="56"></a>
 
-## So benutzt du die App
+[![Version](https://img.shields.io/github/v/release/Lp04-Bruno/trainex-desktop?label=Version&color=0b5fa5)](https://github.com/Lp04-Bruno/trainex-desktop/releases/latest)
+[![Downloads dieser Version](https://img.shields.io/github/downloads/Lp04-Bruno/trainex-desktop/latest/TraiNex-Desktop-Setup.exe?displayAssetName=false&label=Downloads%20dieser%20Version&color=0b5fa5)](https://github.com/Lp04-Bruno/trainex-desktop/releases/latest)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Lp04-Bruno/trainex-desktop/ci.yml?branch=main&label=Tests)](https://github.com/Lp04-Bruno/trainex-desktop/actions/workflows/ci.yml)
+![Windows 10 und 11](https://img.shields.io/badge/Windows-10%20und%2011-0b5fa5)
 
-1. App starten
-2. Benutzername und Passwort von TraiNex eingeben und auf **Anmelden** klicken, die App lädt den Stundenplan
-3. Auf Wunsch **Angemeldet bleiben** und **Über Änderungen informieren** einschalten (später: oben rechts **Einstellungen**)
-4. Auf **Zum Stundenplan** klicken: links steht der Tag, rechts seine Woche. Ein Klick auf einen Tag oder Termin öffnet ihn links, oben blätterst du durch die Wochen oder schaltest auf den **Monat** um
+</div>
 
-Tasten im Plan: **←** und **→** blättern, **T** springt zu heute, **R** lädt neu.
+> [!IMPORTANT]
+> **Die Anmeldung funktioniert nur mit dem TraiNex der PHWT.** Wenn du an einer anderen Hochschule bist, kannst du deinen Stundenplan als `.ics`-Datei importieren.
+> Die App ist ein privates Projekt und kein offizielles Angebot der PHWT oder von TraiNex.
 
-Der Knopf **Stand** oben rechts zeigt, wie alt der Stundenplan ist, und lädt ihn neu. Ist er rot, nennt ein Klick den Grund. Mit eingeschalteter automatischer Aktualisierung lädt die App beim Start von selbst neu, wenn der Plan älter als zwei Stunden ist.
+## Funktionen
 
-Nach jedem Laden vergleicht die App den neuen Plan mit dem alten. Geänderte Räume und Zeiten, Absagen und neue Termine stehen am Termin, bis er vorbei ist. Was die nächsten 7 Tage betrifft, meldet zusätzlich Windows; das lässt sich in den **Einstellungen** ausschalten.
+<table>
+<tr>
+<td width="36%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/tag-dunkel.png">
+  <img src="docs/tag-hell.png" alt="Ein Tag mit laufendem Termin, Raumänderung und einem abgesagten Termin">
+</picture>
+</td>
+<td>
 
-Beim Schließen des Fensters endet die App. Sollen Änderungen auch danach gemeldet werden, schalte in den **Einstellungen** unter **Allgemein** ein, dass sie **im Infobereich weiterläuft**. Das Symbol neben der Uhr öffnet das Fenster wieder, mit der rechten Maustaste kannst du dort aktualisieren und die App beenden.
+Links siehst du den ausgewählten Tag, rechts die ganze Woche oder den Monat. Beim laufenden Termin wird die verbleibende Zeit angezeigt.
 
-### Neue Versionen
+Fällt ein Termin aus, wird er verschoben oder ändert sich der Raum, steht das direkt dabei. Betrifft die Änderung die nächsten 7 Tage, bekommst du zusätzlich eine Windows-Benachrichtigung.
 
-Die App sucht beim Start nach einer neuen Version. Gibt es eine, trägt das Zahnrad einen Punkt: In den **Einstellungen** unter **Allgemein** lädt **Installieren** sie, danach genügt ein Neustart der App. Ohne deinen Klick wird nichts geladen oder installiert.
+Wenn du angemeldet bleibst, wird dein Stundenplan automatisch aktualisiert. Auf Wunsch läuft die App im Hintergrund weiter, auch wenn du das Fenster schließt.
 
-### Wenn du schon eine ICS-Datei hast
+Der zuletzt geladene Stundenplan ist auch offline verfügbar.
 
-Du kannst auch eine Datei importieren:
+</td>
+</tr>
+</table>
 
-- Beim ersten Start auf **Nur eine Kalenderdatei öffnen** klicken, später in den **Einstellungen** unter **Kalenderdateien** auf **ICS importieren**, und deine `.ics` auswählen
-- Die Termine stehen dann zusammen mit dem Plan aus TraiNex im Kalender und bleiben beim Aktualisieren erhalten. Was in beiden steht, erscheint nur einmal
-- Unter **Kalenderdateien** lässt sich jede importierte Datei ausblenden oder entfernen
+<img src="docs/monat.png" alt="Monatsansicht, zur Hälfte im hellen und zur Hälfte im dunklen Design">
 
-### Export & Cache
+<div align="center">
 
-In den **Einstellungen** findest du:
+<sub>Monatsansicht im hellen und dunklen Design. Alle Termine auf den Bildern sind frei erfunden.</sub>
 
-- unter **Kalenderdateien** den Export als JSON oder CSV (alle angezeigten Termine)
-- unter **Lokale Daten** das Löschen von Stundenplan und Log (Anmeldung und importierte Kalender bleiben gespeichert) oder von allen lokalen Daten
+<br>
+
+| Alle 2 Stunden | 7 Tage im Voraus | 6 Monate rückwirkend |
+| :---: | :---: | :---: |
+| wird der Stundenplan aktualisiert (6 bis 20 Uhr) | wirst du über Änderungen benachrichtigt | kannst du vergangene Termine ansehen |
+
+</div>
+
+## Installation
+
+1. [Installer herunterladen](https://github.com/Lp04-Bruno/trainex-desktop/releases/latest/download/TraiNex-Desktop-Setup.exe) und ausführen. Da er nicht signiert ist, zeigt Windows möglicherweise eine Warnung an. Klicke dann auf **Weitere Informationen** und anschließend auf **Trotzdem ausführen**.
+2. Mit deinem TraiNex-Konto anmelden oder über **Nur eine Kalenderdatei öffnen** eine `.ics`-Datei auswählen.
+
+Sobald es eine neue Version gibt, weist dich die App darauf hin. Installiert wird sie erst, wenn du zustimmst.
 
 ## Datenschutz
 
-- Die App nutzt dein TraiNex‑Konto nur zum Laden des Stundenplans.
-- Das Passwort wird standardmäßig nicht gespeichert. Mit **Angemeldet bleiben** speichert die App deine Login-Daten lokal; das Passwort wird dabei über das Betriebssystem verschlüsselt. **Abmelden** löscht es wieder.
-- Es gibt keinen Server der App – alles läuft lokal.
+```mermaid
+flowchart LR
+  T["TraiNex der PHWT"] -- "Stundenplan" --> A["App auf deinem PC"]
+  A -- "Anmeldedaten" --> T
+  G["GitHub"] -- "Updates" --> A
+```
 
-Details: [PRIVACY.md](PRIVACY.md)
+Weitere Verbindungen baut die App nicht auf. Dein Passwort wird nur gespeichert, wenn du **Angemeldet bleiben** auswählst, und liegt dann verschlüsselt auf deinem PC. Mehr dazu findest du in der [Datenschutzerklärung](PRIVACY.md).
 
-## Entwicklung
+## Häufige Fragen
+
+<details>
+<summary><b>Ich nutze noch Version 0.1.4. Was muss ich tun?</b></summary>
+
+<br>
+
+Lade den neuen Installer herunter und führe ihn aus. Version 0.1.4 wird nicht mehr unterstützt und kann sich nicht selbst aktualisieren. Dein Stundenplan und deine Anmeldung bleiben erhalten.
+
+Sollte die alte Version danach noch installiert sein, weist dich die App darauf hin. Du kannst sie dann in den **Einstellungen** unter **Allgemein** entfernen.
+
+</details>
+
+<details>
+<summary><b>Kann ich Kalender importieren oder meinen Stundenplan exportieren?</b></summary>
+
+<br>
+
+Ja, beides findest du in den **Einstellungen** unter **Kalenderdateien**. Importierte `.ics`-Dateien werden zusammen mit deinem Stundenplan angezeigt und lassen sich einzeln ausblenden oder entfernen.
+
+Exportieren kannst du alle angezeigten Termine als JSON oder CSV.
+
+</details>
+
+<details>
+<summary><b>Bekomme ich auch Benachrichtigungen, wenn das Fenster geschlossen ist?</b></summary>
+
+<br>
+
+Ja, wenn du in den **Einstellungen** unter **Allgemein** die Option **Im Infobereich weiterlaufen** aktivierst. Du erreichst die App dann über das Symbol neben der Uhr. Per Rechtsklick kannst du den Stundenplan aktualisieren oder die App beenden.
+
+</details>
+
+<details>
+<summary><b>Welche Tastenkürzel gibt es?</b></summary>
+
+<br>
+
+| Taste | Funktion |
+| :---: | --- |
+| <kbd>←</kbd> <kbd>→</kbd> | Vor- und zurückblättern |
+| <kbd>T</kbd> | Zum heutigen Tag springen |
+| <kbd>R</kbd> | Stundenplan aktualisieren |
+
+</details>
+
+<details>
+<summary><b>Wie entferne ich die App samt allen Daten?</b></summary>
+
+<br>
+
+Klicke in den **Einstellungen** unter **Lokale Daten** auf **Alle lokalen Daten löschen** und deinstalliere die App anschließend über Windows. Wenn du sie nur deinstallierst, bleiben dein Stundenplan und deine Anmeldung auf dem PC gespeichert.
+
+</details>
+
+<details>
+<summary><b>Wie kann ich die App selbst bauen?</b></summary>
+
+<br>
 
 ```bash
 npm install
 npm run dev
 ```
 
-Qualität:
+| Befehl | Funktion |
+| --- | --- |
+| `npm run lint` und `npm run typecheck` | Code prüfen |
+| `npm test` | Unit-Tests ausführen |
+| `npm run test:app` | App bauen und Oberfläche testen |
+| `npm run start:test` | App mit eigenem Testprofil starten, unabhängig von der installierten Version |
+| `npm run build:win` | Installer im Ordner `dist` erstellen |
 
-```bash
-npm run lint
-npm run typecheck
-npm test
-npm run test:app
-```
+Mit `npm run start:test -- --pages` wird zusätzlich der Aufbau der TraiNex-Seiten im Testprofil gespeichert. Erfasst werden nur Tags und Feldnamen, keine Texte, Werte oder Tokens.
 
-Mit eigenem Login ausprobieren, ohne die installierte App zu berühren (leeres Testprofil):
+Für ein Release genügt ein Tag wie `v1.0.0`, der zur Version in `package.json` passt. GitHub baut und testet dann den Installer und legt ihn als Entwurf unter **Releases** ab. Veröffentlicht wird der Entwurf manuell.
 
-```bash
-npm run start:test
-```
+Weitere Hinweise stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Mit `npm run start:test -- --pages` speichert das Testprofil zusätzlich, wie die Seiten von TraiNex aufgebaut sind: nur Tags und Feldnamen, keine Texte, Werte oder Token.
+</details>
 
-## Build
+---
 
-`npm run build:win` erstellt den Windows-Installer im Ordner `dist`. Ein zusätzlicher Browser ist nicht nötig, weder beim Bauen noch bei den Nutzern.
-
-Veröffentlicht wird über GitHub: Ein Tag wie `v1.0.0`, der zur Version in `package.json` passt, baut dort den Installer, probiert ihn samt Update auf eine neuere Version aus und legt ihn als Entwurf unter **Releases** ab. Sichtbar wird er erst, wenn der Entwurf von Hand veröffentlicht wird.
+[Changelog](CHANGELOG.md) · [Datenschutz](PRIVACY.md) · [Sicherheitslücke melden](SECURITY.md) · [Fehler melden](https://github.com/Lp04-Bruno/trainex-desktop/issues) · [Lizenz](LICENSE): Nutzung und Änderungen für den eigenen Gebrauch sind erlaubt, die Weitergabe nicht.
