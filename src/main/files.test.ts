@@ -2,18 +2,19 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { addCalendar, deleteCalendars, readCalendars } from './plan/calendars'
+import { CalendarStore } from './plan/CalendarStore'
 
 function tempDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trainex-files-'))
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }))
   return dir
 }
-const names = (dir: string): string[] => readCalendars(dir).map((calendar) => calendar.name)
+const names = (dir: string): string[] =>
+  new CalendarStore(dir).read().map((calendar) => calendar.name)
 
 it('keeps what was saved before when saving breaks off half way', () => {
   const dir = tempDir()
-  addCalendar(dir, 'Sport', 'BEGIN:VCALENDAR')
+  new CalendarStore(dir).add('Sport', 'BEGIN:VCALENDAR')
 
   const write = fs.writeFileSync
   const breaksOff = vi.spyOn(fs, 'writeFileSync').mockImplementationOnce((file, content) => {
@@ -22,10 +23,10 @@ it('keeps what was saved before when saving breaks off half way', () => {
   })
   onTestFinished(() => breaksOff.mockRestore())
 
-  expect(() => addCalendar(dir, 'Arbeit', 'BEGIN:VCALENDAR')).toThrow('power cut')
+  expect(() => new CalendarStore(dir).add('Arbeit', 'BEGIN:VCALENDAR')).toThrow('power cut')
   expect(names(dir)).toEqual(['Sport'])
 
-  addCalendar(dir, 'Arbeit', 'BEGIN:VCALENDAR')
+  new CalendarStore(dir).add('Arbeit', 'BEGIN:VCALENDAR')
   expect(names(dir)).toEqual(['Sport', 'Arbeit'])
 })
 
@@ -35,10 +36,10 @@ it('sets a broken file aside instead of overwriting it, until all data is delete
   fs.writeFileSync(path.join(dir, 'calendars.json'), broken)
 
   expect(names(dir)).toEqual([])
-  addCalendar(dir, 'Arbeit', 'BEGIN:VCALENDAR')
+  new CalendarStore(dir).add('Arbeit', 'BEGIN:VCALENDAR')
   expect(names(dir)).toEqual(['Arbeit'])
   expect(fs.readFileSync(path.join(dir, 'calendars.json.broken'), 'utf-8')).toBe(broken)
 
-  deleteCalendars(dir)
+  new CalendarStore(dir).delete()
   expect(fs.readdirSync(dir)).toEqual([])
 })

@@ -1,17 +1,11 @@
 import { BrowserWindow, session, type Session, type WebContents } from 'electron'
 import { decodeIcsText } from './icsEncoding'
-import { redactSessionTokens, type SyncLogFn } from '../syncLogger'
-import type { Failure, FailureReason } from '../../shared/api'
+import { redactSessionTokens, type SyncLogFn } from '../SyncLog'
+import type { Failure, FailureReason, SyncLogin } from '../../shared/api'
 
-type TrainexSyncArgs = {
-  username: string
-  password: string
-  log: SyncLogFn
-  status: (text: string) => void
-  baseUrl?: string
-}
+type StatusFn = (text: string) => void
 
-type TrainexSyncResult = { ok: true; icsText: string } | (Failure & { reason: FailureReason })
+export type TrainexAnswer = { ok: true; icsText: string } | (Failure & { reason: FailureReason })
 
 class SyncError extends Error {
   constructor(
@@ -29,40 +23,47 @@ const STEP_TIMEOUT_MS = 30_000
 const DOWNLOAD_TIMEOUT_MS = 90_000
 const SCRIPT_WORLD = 1001
 
-let lastSync: Promise<unknown> = Promise.resolve()
+export class TrainexClient {
+  private last: Promise<unknown> = Promise.resolve()
 
-export function syncTrainexIcs(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
-  const sync = lastSync.then(() => runSync(args))
-  lastSync = sync
-  return sync
-}
+  constructor(
+    private readonly log: SyncLogFn,
+    private readonly baseUrl = TRAINEX_URL
+  ) {}
 
-async function runSync(args: TrainexSyncArgs): Promise<TrainexSyncResult> {
-  const { log, status } = args
-  const baseUrl = args.baseUrl ?? TRAINEX_URL
-  const page = openHiddenPage(new URL(baseUrl).origin)
+  /** One after the other, since all of them share the same session. */
+  loadPlan(login: SyncLogin, status: StatusFn): Promise<TrainexAnswer> {
+    const plan = this.last.then(() => this.load(login, status))
+    this.last = plan
+    return plan
+  }
 
-  try {
-    status('Anmeldung bei TraiNex…')
-    await page.open(baseUrl)
-    log('sync:login-page', { status: page.httpStatus() })
-    await login(page, args)
-    log('sync:login-ok', { url: page.url() })
+  private async load(credentials: SyncLogin, status: StatusFn): Promise<TrainexAnswer> {
+    const { log, baseUrl } = this
+    const page = openHiddenPage(new URL(baseUrl).origin)
 
-    status('Stundenplan wird geladen…')
-    const icsText = await loadCalendar(page, baseUrl, log)
-    return { ok: true, icsText }
-  } catch (e) {
-    if (e instanceof SyncError) return { ok: false, error: e.message, reason: e.reason }
-    const hint = redactSessionTokens(e instanceof Error ? e.message : String(e))
-    return {
-      ok: false,
-      error: 'Beim Laden des Stundenplans ist ein unerwarteter Fehler aufgetreten.',
-      reason: 'unexpected',
-      hint
+    try {
+      status('Anmeldung bei TraiNex…')
+      await page.open(baseUrl)
+      log('sync:login-page', { status: page.httpStatus() })
+      await login(page, credentials, log)
+      log('sync:login-ok', { url: page.url() })
+
+      status('Stundenplan wird geladen…')
+      const icsText = await loadCalendar(page, baseUrl, log)
+      return { ok: true, icsText }
+    } catch (e) {
+      if (e instanceof SyncError) return { ok: false, error: e.message, reason: e.reason }
+      const hint = redactSessionTokens(e instanceof Error ? e.message : String(e))
+      return {
+        ok: false,
+        error: 'Beim Laden des Stundenplans ist ein unerwarteter Fehler aufgetreten.',
+        reason: 'unexpected',
+        hint
+      }
+    } finally {
+      await page.close()
     }
-  } finally {
-    await page.close()
   }
 }
 
@@ -70,7 +71,8 @@ const HAS_LOGIN_FORM = `Boolean(document.querySelector('input[type="password"]')
 
 async function login(
   page: HiddenPage,
-  { username, password, log }: TrainexSyncArgs
+  { username, password }: SyncLogin,
+  log: SyncLogFn
 ): Promise<void> {
   const answered = page.nextNavigation()
   answered.catch(() => {})
