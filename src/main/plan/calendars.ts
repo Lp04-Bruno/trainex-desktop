@@ -2,8 +2,8 @@ import { randomUUID } from 'crypto'
 import fs from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
-import type { ImportedCalendar } from '../shared/api'
-import { deleteFile, readJson, replaceFile } from './files'
+import type { ImportedCalendar } from '../../shared/api'
+import { deleteFile, readJson, replaceFile } from '../files'
 
 const calendarsPath = (dir: string): string => join(dir, 'calendars.json')
 

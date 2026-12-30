@@ -1,4 +1,4 @@
-import { dayKeyFromIso } from './date'
+import { dayKeyFromIso } from '../date'
 import {
   lecturerOf,
   subjectAndRoom,

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import changelog from '../../CHANGELOG.md?raw'
+import changelog from '../../../CHANGELOG.md?raw'
 import { newsBetween } from './news'
 
 test('an update shows every version since the last one, newest first', () => {

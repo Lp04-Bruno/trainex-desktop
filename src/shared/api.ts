@@ -1,4 +1,4 @@
-import type { TrainexEvent } from './trainexEvent'
+import type { TrainexEvent } from './plan/trainexEvent'
 
 export type SyncLogin = { username: string; password: string }
 export type SignIn = SyncLogin & { stay: boolean }

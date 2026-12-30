@@ -1,7 +1,7 @@
 import { BrowserWindow, session, type Session, type WebContents } from 'electron'
 import { decodeIcsText } from './icsEncoding'
-import { redactSessionTokens, type SyncLogFn } from './syncLogger'
-import type { Failure, FailureReason } from '../shared/api'
+import { redactSessionTokens, type SyncLogFn } from '../syncLogger'
+import type { Failure, FailureReason } from '../../shared/api'
 
 type TrainexSyncArgs = {
   username: string

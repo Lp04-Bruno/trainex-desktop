@@ -1,4 +1,4 @@
-import { dayKeyFromDate, dayKeyFromIso } from './date'
+import { dayKeyFromDate, dayKeyFromIso } from '../date'
 import type { TrainexEvent } from './trainexEvent'
 
 const MONTHS = 6

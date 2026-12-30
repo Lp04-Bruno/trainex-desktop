@@ -2,7 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { addCalendar, deleteCalendars, readCalendars } from './calendars'
+import { addCalendar, deleteCalendars, readCalendars } from './plan/calendars'
 
 function tempDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trainex-files-'))

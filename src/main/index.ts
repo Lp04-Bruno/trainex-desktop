@@ -15,9 +15,9 @@ import { basename, join } from 'path'
 import fs from 'fs'
 import { setTimeout as wait } from 'timers/promises'
 import { createHash } from 'crypto'
-import { syncTrainexIcs } from './trainexSync'
+import { syncTrainexIcs } from './plan/trainexSync'
 import { createSyncLogger } from './syncLogger'
-import { decodeIcsText } from './icsEncoding'
+import { decodeIcsText } from './plan/icsEncoding'
 import { exportFileSchema, hiddenCalendarSchema, signInSchema, themeSchema } from './ipcInput'
 import type {
   ExportOutcome,
@@ -37,21 +37,21 @@ import type {
 } from '../shared/api'
 import changelog from '../../CHANGELOG.md?raw'
 import { dayKeyFromDate, dayKeyFromIso, formatSavedAt } from '../shared/date'
-import { toLessons } from '../shared/lessons'
-import { parseIcsToEvents } from '../shared/parseIcs'
-import type { TrainexEvent } from '../shared/trainexEvent'
-import { nextRefreshAt } from './autoRefresh'
-import { noticeFor } from './changeNotice'
+import { toLessons } from '../shared/plan/lessons'
+import { parseIcsToEvents } from '../shared/plan/parseIcs'
+import type { TrainexEvent } from '../shared/plan/trainexEvent'
+import { nextRefreshAt } from './plan/autoRefresh'
+import { noticeFor } from './plan/changeNotice'
 import {
   addCalendar,
   deleteCalendars,
   hideCalendar,
   readCalendars,
   removeCalendar
-} from './calendars'
-import { newsBetween } from './news'
-import { deletePlan, planSavedAt, readPlan, storePlan } from './savedPlan'
-import { placeOnScreen } from './windowPlace'
+} from './plan/calendars'
+import { newsBetween } from './updates/news'
+import { deletePlan, planSavedAt, readPlan, storePlan } from './plan/savedPlan'
+import { placeOnScreen } from './window/windowPlace'
 import {
   loadSettings,
   saveSettings,
@@ -61,10 +61,16 @@ import {
   deleteSettings,
   emptySettings,
   type AppSettings
-} from './appSettings'
-import { openStartWindow } from './startWindow'
-import { hasTray, removeTray, showTray } from './tray'
-import { checkForUpdate, installUpdate, loadUpdate, updateState, watchUpdates } from './updates'
+} from './settings/appSettings'
+import { openStartWindow } from './window/startWindow'
+import { hasTray, removeTray, showTray } from './window/tray'
+import {
+  checkForUpdate,
+  installUpdate,
+  loadUpdate,
+  updateState,
+  watchUpdates
+} from './updates/updates'
 
 const isFirstInstance = app.requestSingleInstanceLock()
 if (!isFirstInstance) app.quit()

@@ -1,4 +1,4 @@
-import { subjectAndRoom, type TrainexEvent } from '../../../shared/trainexEvent'
+import { subjectAndRoom, type TrainexEvent } from '../../../shared/plan/trainexEvent'
 
 const keyOf = (ev: TrainexEvent, start: string, end: string): string =>
   JSON.stringify([subjectAndRoom(ev).subject, start, end])

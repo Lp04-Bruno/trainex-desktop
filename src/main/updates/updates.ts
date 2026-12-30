@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import type { AppUpdater } from 'electron-updater'
-import type { UpdateState } from '../shared/api'
-import type { SyncLogFn } from './syncLogger'
+import type { UpdateState } from '../../shared/api'
+import type { SyncLogFn } from '../syncLogger'
 
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000
 

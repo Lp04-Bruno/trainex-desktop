@@ -1,4 +1,4 @@
-import { addDays, dayKeyFromDate, dayKeyFromIso, formatTime } from './date'
+import { addDays, dayKeyFromDate, dayKeyFromIso, formatTime } from '../date'
 import { subjectAndRoom, type Change, type Room, type TrainexEvent } from './trainexEvent'
 
 export type LoadedPlan = { month: string; events: TrainexEvent[] }

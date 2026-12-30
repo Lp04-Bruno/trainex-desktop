@@ -1,4 +1,4 @@
-import type { News } from '../shared/api'
+import type { News } from '../../shared/api'
 
 const compare = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true })
 

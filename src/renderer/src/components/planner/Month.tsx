@@ -6,7 +6,7 @@ import {
   formatMonth,
   formatTime
 } from '../../../../shared/date'
-import type { Lesson } from '../../../../shared/lessons'
+import type { Lesson } from '../../../../shared/plan/lessons'
 import { monthKeyOf, monthOf, shortNameOf } from '../../lib/month'
 import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
 import { subjectKey } from '../../lib/subjectColors'

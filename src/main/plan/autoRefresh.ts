@@ -1,4 +1,4 @@
-import type { FailureReason } from '../shared/api'
+import type { FailureReason } from '../../shared/api'
 
 const MINUTE = 60_000
 

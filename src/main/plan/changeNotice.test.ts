@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { Lesson } from '../shared/lessons'
-import type { Change } from '../shared/trainexEvent'
+import type { Lesson } from '../../shared/plan/lessons'
+import type { Change } from '../../shared/plan/trainexEvent'
 import { noticeFor } from './changeNotice'
 
 const at = (time: string): string => new Date(`2027-01-11T${time}`).toISOString()

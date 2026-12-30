@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { TrainexEvent } from '../../../shared/trainexEvent'
+import type { TrainexEvent } from '../../../shared/plan/trainexEvent'
 import { withoutDoubles } from './calendars'
 
 const entry = (subject: string, hour: number, room = 'SEM 1.12'): TrainexEvent => ({

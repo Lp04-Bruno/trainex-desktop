@@ -1,10 +1,10 @@
 import { app, safeStorage } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
-import type { SettingsView, Theme } from '../shared/api'
-import { deleteFile, replaceFile } from './files'
-import { themeSchema } from './ipcInput'
-import { windowPlaceSchema, type WindowPlace } from './windowPlace'
+import type { SettingsView, Theme } from '../../shared/api'
+import { deleteFile, replaceFile } from '../files'
+import { themeSchema } from '../ipcInput'
+import { windowPlaceSchema, type WindowPlace } from '../window/windowPlace'
 
 export type AppSettings = {
   version: 1

@@ -1,5 +1,5 @@
 import { addDays, dateFromDayKey, dayKeyFromDate } from '../../../shared/date'
-import type { Lesson } from '../../../shared/lessons'
+import type { Lesson } from '../../../shared/plan/lessons'
 import type { DayBucket } from './schedule'
 
 export function daysFrom(days: DayBucket[], monday: Date): DayBucket[] {

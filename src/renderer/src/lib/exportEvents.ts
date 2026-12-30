@@ -1,4 +1,4 @@
-import type { TrainexEvent } from '../../../shared/trainexEvent'
+import type { TrainexEvent } from '../../../shared/plan/trainexEvent'
 
 function csvEscape(value: string): string {
   if (!/[",\n\r]/.test(value)) return value

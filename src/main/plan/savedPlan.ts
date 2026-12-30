@@ -1,13 +1,13 @@
 import fs from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
-import type { SavedSchedule } from '../shared/api'
-import { findChanges, withChanges } from '../shared/changes'
-import { dayKeyFromDate } from '../shared/date'
-import { keepEarlier } from '../shared/earlier'
-import { parseIcsToEvents } from '../shared/parseIcs'
-import type { TrainexEvent } from '../shared/trainexEvent'
-import { deleteFile, readJson, replaceFile } from './files'
+import type { SavedSchedule } from '../../shared/api'
+import { findChanges, withChanges } from '../../shared/plan/changes'
+import { dayKeyFromDate } from '../../shared/date'
+import { keepEarlier } from '../../shared/plan/earlier'
+import { parseIcsToEvents } from '../../shared/plan/parseIcs'
+import type { TrainexEvent } from '../../shared/plan/trainexEvent'
+import { deleteFile, readJson, replaceFile } from '../files'
 
 const icsPath = (dir: string): string => join(dir, 'latest.ics')
 const historyPath = (dir: string): string => join(dir, 'history.json')

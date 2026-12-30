@@ -5,7 +5,7 @@ import {
   formatDayTitle,
   formatDuration
 } from '../../../../shared/date'
-import type { Lesson } from '../../../../shared/lessons'
+import type { Lesson } from '../../../../shared/plan/lessons'
 import { isLoaded, pauseBefore, stateOf } from '../../lib/schedule'
 import { useNow } from '../../stores/clock'
 import { useSchedule } from '../../stores/schedule'

@@ -1,6 +1,6 @@
 import { useEffect, type ReactElement } from 'react'
 import { dayKeyFromDate, formatDayAndMonth } from '../../../../shared/date'
-import { formatTermineCount } from '../../../../shared/trainexEvent'
+import { formatTermineCount } from '../../../../shared/plan/trainexEvent'
 import { keepFocus } from '../../lib/focus'
 import {
   exportEvents,
