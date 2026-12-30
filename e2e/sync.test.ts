@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import type { ElectronApplication, Locator, Page } from 'playwright/test'
 import { addDays, dayKeyFromDate } from '../src/shared/date'
-import { appWindow, expect, test } from './testApp'
+import { appWindow, expect, test, view } from './testApp'
 import { LOGIN, startTrainexServer, type TrainexServer } from './trainexServer'
 
 const now = new Date()
@@ -110,7 +110,7 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
   app = await start(env)
   page = await appWindow(app)
   await expect(page.getByRole('button', { name: 'Lädt…' })).toBeVisible()
-  await expect(page.locator('.agenda')).toContainText('Raum 204')
+  await expect(view(page, 'Tag')).toContainText('Raum 204')
   await page.keyboard.press('ArrowLeft')
   const day = page.getByRole('heading', { level: 2 })
   const chosen = await day.innerText()
@@ -118,13 +118,13 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
   answer()
   await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
   await expect(day).toHaveText(chosen)
-  await expect(page.locator('.agenda')).toContainText('Raum 112')
+  await expect(view(page, 'Tag')).toContainText('Raum 112')
   await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('.agenda')).toContainText('keine Daten')
+  await expect(view(page, 'Tag')).toContainText('keine Daten')
   await page.keyboard.press('t')
-  await expect(page.locator('.agenda')).toContainText('Raum 305')
-  await expect(page.locator('.agenda')).toContainText('Aus „Sport“')
-  await expect(page.locator('.lesson')).toHaveCount(2)
+  await expect(view(page, 'Tag')).toContainText('Raum 305')
+  await expect(view(page, 'Tag')).toContainText('Aus „Sport“')
+  await expect(view(page, 'Tag').getByRole('listitem')).toHaveCount(2)
 })
 
 test('announces changes once, leads to them and keeps them at the lesson', async ({
@@ -166,21 +166,21 @@ test('announces changes once, leads to them and keeps them at the lesson', async
   const clickNotice = (): Promise<unknown> =>
     app.evaluate(() => (globalThis as unknown as WithNotices).notices[0].emit('click'))
   await clickNotice()
-  await expect(page.locator('.agenda')).toContainText('Raum 7 statt Raum 1')
+  await expect(view(page, 'Tag')).toContainText('Raum 7 statt Raum 1')
 
   await closeWindow(app)
   await expect.poll(() => windows(app)).toBe(0)
   await clickNotice()
   page = await appWindow(app)
-  await expect(page.locator('.agenda')).toContainText('Raum 7 statt Raum 1')
+  await expect(view(page, 'Tag')).toContainText('Raum 7 statt Raum 1')
   await app.close()
 
   makeOld(dir)
   app = await start(env)
   page = await appWindow(app)
   await expect(page.getByRole('button', { name: /^Stand \d\d:\d\d$/ })).toBeVisible()
-  await expect(page.locator('.agenda')).toContainText('Raum 7 statt Raum 1')
-  const gone = page.locator('.week__lesson--cancelled')
+  await expect(view(page, 'Tag')).toContainText('Raum 7 statt Raum 1')
+  const gone = view(page, 'Woche').getByRole('button', { name: /abgesagt/ })
   if (!(await gone.isVisible())) await page.getByRole('button', { name: 'Nächste Woche' }).click()
   await expect(gone).toContainText('Mathe')
   expect(await notices(app)).toEqual([])
@@ -227,11 +227,11 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   expect(await trayMenu(app)).not.toContain('Aktualisieren')
 
   const month = (): Locator => page.getByRole('radio', { name: 'Monat' })
-  let agenda = page.locator('.agenda')
+  let agenda = view(page, 'Tag')
   const open = async (how: () => Promise<unknown>): Promise<void> => {
     await how()
     page = await appWindow(app)
-    agenda = page.locator('.agenda')
+    agenda = view(page, 'Tag')
   }
   await open(async () => {
     await clickTray(app)
@@ -354,10 +354,10 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   server.mode.maintenance = true
   let app = await start(env)
   let page = await appWindow(app)
-  const age = page.locator('.btn--danger')
+  const age = page.getByRole('button', { name: /^Aktualisierung fehlgeschlagen/ })
   await expect(age).toContainText('Stand')
-  await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
-  await expect(page.locator('.notice')).toBeHidden()
+  await expect(view(page, 'Tag')).toContainText('Qualitätsprüfung')
+  await expect(page.getByRole('status')).toBeHidden()
   await age.click()
   const reason = page.getByRole('dialog')
   await expect(reason).toContainText('Wartung')
@@ -372,14 +372,14 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   server.mode.passwordChanged = true
   makeOld(dir)
   app = await start(env)
-  await expect((await appWindow(app)).locator('.notice')).toContainText('Anmeldung fehlgeschlagen')
+  await expect((await appWindow(app)).getByRole('status')).toContainText('Anmeldung fehlgeschlagen')
   await app.close()
   const attempts = (): number => server.requests.filter((r) => r.startsWith('POST')).length
   const before = attempts()
 
   page = await appWindow(await start(env))
-  await expect(page.locator('.notice')).toContainText('abgelehnt')
-  await expect(page.locator('.notice')).toContainText('Zur Anmeldung')
+  await expect(page.getByRole('status')).toContainText('abgelehnt')
+  await expect(page.getByRole('status')).toContainText('Zur Anmeldung')
   await page.waitForTimeout(1500)
   expect(attempts()).toBe(before)
 
@@ -395,7 +395,7 @@ test('says when the automatic refresh fails and does not repeat a refused passwo
   await change(LOGIN.password)
   await expect(page.getByRole('main')).toContainText('Verschlüsselt auf diesem PC')
   await page.getByRole('button', { name: 'Zum Plan' }).click()
-  await expect(page.locator('.notice')).toBeHidden()
+  await expect(page.getByRole('status')).toBeHidden()
 })
 
 test('a new profile gets from the login to today, and only once', async ({ start, dir }) => {
@@ -420,12 +420,12 @@ test('a new profile gets from the login to today, and only once', async ({ start
 
   await page.keyboard.press('ArrowRight')
   await page.getByRole('button', { name: 'Zum Stundenplan' }).click()
-  await expect(page.locator('.agenda')).toContainText('Heute')
-  await expect(page.locator('.agenda')).toContainText('Raum 204')
+  await expect(view(page, 'Tag')).toContainText('Heute')
+  await expect(view(page, 'Tag')).toContainText('Raum 204')
   await app.close()
 
   page = await appWindow(await start(env))
-  await expect(page.locator('.agenda')).toContainText('Raum 204')
+  await expect(view(page, 'Tag')).toContainText('Raum 204')
   await page.getByRole('button', { name: /^Stand/ }).click()
   await expect(page.getByRole('alert')).toContainText('Stundenplan aktualisiert')
 })
@@ -456,7 +456,7 @@ test('stays logged in only on request, and forgets the password on logging out',
   await expect(page.getByLabel('Benutzername')).toHaveValue(LOGIN.username)
   expect(saved().encryptedPasswordBase64).toBeUndefined()
   await page.getByRole('button', { name: 'Zum Plan' }).click()
-  await expect(page.locator('.agenda')).toContainText('Raum 204')
+  await expect(view(page, 'Tag')).toContainText('Raum 204')
 })
 
 function filesWith(dir: string, text: string): string[] {

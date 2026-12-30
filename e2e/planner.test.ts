@@ -4,7 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import type { Locator, Page } from 'playwright/test'
-import { appWindow, expect, mainScript, test } from './testApp'
+import { appWindow, expect, mainScript, test, view } from './testApp'
 
 function inDays(days: number): { ics: string; label: string } {
   const now = new Date()
@@ -51,7 +51,7 @@ test('a small window browses the days and opens again as it was, with the saved 
     place
   )
   await page.getByRole('button', { name: 'Nur eine Kalenderdatei öffnen' }).click()
-  const agenda = page.locator('.agenda')
+  const agenda = view(page, 'Tag')
   const title = page.getByRole('heading', { level: 1 })
   await expect(title).toContainText(today.label)
   await expect(agenda).toContainText('Qualitätsprüfung')
@@ -82,7 +82,7 @@ test('a small window browses the days and opens again as it was, with the saved 
     second.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows().length)
   await expect.poll(countWindows, 'the start window has gone').toBe(1)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
-  await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
+  await expect(view(page, 'Tag')).toContainText('Qualitätsprüfung')
 
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
@@ -142,7 +142,9 @@ test('the chosen look applies at once and after a restart, with the built-in fon
   await page.getByRole('tab', { name: 'Lokale Daten' }).click()
   await page.getByRole('button', { name: 'Log anzeigen' }).click()
   const slides = (): Promise<string> =>
-    page.evaluate(`getComputedStyle(document.querySelector('.toast')).transitionDuration`)
+    page.evaluate(
+      `getComputedStyle(document.querySelector('[role=alert]').parentElement).transitionDuration`
+    )
   expect(await slides()).toBe('0.3s, 0.4s')
   await page.getByRole('tab', { name: 'Allgemein' }).click()
   await page.getByRole('switch', { name: 'Animationen' }).uncheck()
@@ -293,7 +295,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
 
   const app = await start()
   const page = await appWindow(app)
-  await expect(page.locator('.btn--danger')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Aktualisierung fehlgeschlagen/ })).toBeVisible()
   for (const width of [1100, 1041, 1040, 760, 759, 100]) {
     await app.evaluate(
       ({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setSize(w, 500),
@@ -311,7 +313,7 @@ test('everything in the title bar stays clear of the window buttons, down to the
 
 const TITLE_BAR_FAULTS = `(() => {
   const free = navigator.windowControlsOverlay.getTitlebarAreaRect()
-  const items = [...document.querySelectorAll('.topbar h1, .topbar button')]
+  const items = [...document.querySelectorAll('header h1, header button')]
     .filter((item) => item.getClientRects().length > 0)
   const faults = free.width > 0 && free.width < innerWidth ? [] : ['no window buttons']
   let end = 0
@@ -364,15 +366,18 @@ test('day and week stand side by side, with every name in full down to the small
 
   const app = await start()
   const page = await appWindow(app)
-  await expect(page.locator('.week__day')).toHaveCount(6)
-  await expect(page.locator('.week__column', { hasText: 'frei' })).toHaveCount(1)
-  await expect(page.locator('.week__long', { hasText: 'Projekttag' })).toContainText('09:00–19:00')
-  await expect(page.locator('.week__hour').last()).toHaveText('10')
+  const week = view(page, 'Woche')
+  const days = week.locator('button[aria-pressed]')
+  const lessons = week.getByRole('button', { name: /\d\d:\d\d bis \d\d:\d\d/ })
+  await expect(days).toHaveCount(6)
+  await expect(week.getByText('frei', { exact: true })).toHaveCount(1)
+  await expect(lessons.filter({ hasText: 'Projekttag' })).toContainText('09:00–19:00')
+  await expect(week.getByRole('time').last()).toHaveText('10')
 
-  const agenda = page.locator('.agenda')
-  await page.locator('.week__lesson', { hasText: 'Wirtschaftsenglisch' }).click()
+  const agenda = view(page, 'Tag')
+  await lessons.filter({ hasText: 'Wirtschaftsenglisch' }).click()
   await expect(agenda).toContainText('Wirtschaftsenglisch')
-  await expect(page.locator('.week__day--selected')).toContainText(String(day(1).getDate()))
+  await expect(week.getByRole('button', { pressed: true })).toContainText(String(day(1).getDate()))
 
   const label = (d: Date): string =>
     d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
@@ -392,14 +397,14 @@ test('day and week stand side by side, with every name in full down to the small
     )
     await expect.poll(() => page.evaluate('innerWidth')).toBe(width)
     if (width === 640) await page.getByRole('radio', { name: 'Woche' }).click()
-    await expect(page.locator('.week__lesson')).toHaveCount(7)
+    await expect(lessons).toHaveCount(7)
     expect(await page.evaluate(WEEK_FAULTS), `${width} pixels wide`).toEqual([])
   }
 
   await expect(agenda).toBeHidden()
-  await page.locator('.week__day').nth(1).click()
+  await days.nth(1).click()
   await expect(agenda).toContainText('Wirtschaftsenglisch')
-  await expect(page.locator('.week')).toBeHidden()
+  await expect(week).toBeHidden()
 })
 
 test('the month leads to its days and tells free ones from those that are not loaded', async ({
@@ -430,13 +435,13 @@ test('the month leads to its days and tells free ones from those that are not lo
   const day = (date: string): Locator => page.getByRole('button', { name: ` ${date} ${year}` })
   await page.getByRole('radio', { name: 'Monat' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`März ${year}`)
-  await expect(day('15. März').locator('.month__lesson')).toHaveCount(3)
+  await expect(day('15. März').locator('[data-lesson]')).toHaveCount(3)
   await expect(day('15. März')).toContainText('+1')
   await expect(day('15. März').getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
   await expect(day('17. März')).toHaveAccessibleName(/frei$/)
   await expect(day('19. März')).toHaveAccessibleName(/keine Daten$/)
 
-  const marked = page.locator('.week__lesson--marked')
+  const marked = view(page, 'Woche').locator('button[aria-current=true]')
   await day('15. März').getByText('Statistik').dblclick()
   await expect(marked).toContainText('Statistik')
   await page.getByRole('radio', { name: 'Monat' }).click()
@@ -445,24 +450,24 @@ test('the month leads to its days and tells free ones from those that are not lo
   await page.getByRole('radio', { name: 'Monat' }).click()
 
   await day('18. März').click()
-  await expect(page.locator('.agenda')).toContainText('Mathematik')
+  await expect(view(page, 'Tag')).toContainText('Mathematik')
   await page.getByRole('button', { name: 'Nächster Monat' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`April ${year}`)
   await page.getByRole('button', { name: 'Vorheriger Monat' }).click()
-  await expect(page.locator('.agenda')).toContainText('Automatisierungstechnik II')
+  await expect(view(page, 'Tag')).toContainText('Automatisierungstechnik II')
 
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(640, 500))
-  await expect(page.locator('.agenda')).toBeHidden()
+  await expect(view(page, 'Tag')).toBeHidden()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('main')).toContainText('Für diesen Monat sind keine Daten vorhanden')
   await page.keyboard.press('ArrowLeft')
   await day('18. März').click()
-  await expect(page.locator('.agenda')).toContainText('Mathematik')
-  await expect(page.locator('.month')).toBeHidden()
+  await expect(view(page, 'Tag')).toContainText('Mathematik')
+  await expect(view(page, 'Monat')).toBeHidden()
 })
 
 const WEEK_FAULTS = `(() => {
-  const lessons = [...document.querySelectorAll('.week__lesson')]
+  const lessons = [...document.querySelectorAll('section[aria-label=Woche] button:not([aria-pressed])')]
   const boxes = lessons.map((lesson) => lesson.getBoundingClientRect())
   const cut = lessons.filter((lesson) =>
     [lesson, ...lesson.children].some((e) =>

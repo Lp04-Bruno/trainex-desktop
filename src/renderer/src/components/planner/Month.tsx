@@ -26,7 +26,7 @@ export function Month({ days, dayKey }: { days: DayBucket[]; dayKey: string }): 
   const loaded = useSchedule((s) => own.some((day) => isLoaded(s.loaded, day.key)))
 
   return (
-    <section className="month">
+    <section className="month" aria-label="Monat">
       {!isWide && <ViewHeading title={formatMonth(dateFromDayKey(dayKey))} />}
       {isFree && !isWide ? (
         <FreeDays

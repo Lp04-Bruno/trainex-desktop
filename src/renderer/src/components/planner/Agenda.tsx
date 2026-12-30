@@ -19,7 +19,7 @@ export function Agenda({ dayKey, lessons }: Props): ReactElement {
   const now = new Date(useNow())
   const loaded = useSchedule((s) => isLoaded(s.loaded, dayKey))
   return (
-    <section className="agenda">
+    <section className="agenda" aria-label="Tag">
       <ViewHeading
         title={formatDayTitle(dateFromDayKey(dayKey), now)}
         isToday={dayKey === dayKeyFromDate(now)}

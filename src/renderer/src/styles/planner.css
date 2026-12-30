@@ -475,7 +475,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.week__hour span {
+.week__hour time {
   display: block;
   width: 30px;
   padding-top: 1px;

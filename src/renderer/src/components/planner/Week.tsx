@@ -23,7 +23,7 @@ export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): R
   const loaded = useSchedule((s) => week.some((day) => isLoaded(s.loaded, day.key)))
 
   return (
-    <section className="week">
+    <section className="week" aria-label="Woche">
       {!isWide && <ViewHeading title={formatWeek(week, now).long} />}
       {isFree && !isWide ? (
         <FreeDays
@@ -79,7 +79,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
               minHeight: span * SMALLEST_HOUR
             }}
           >
-            <span>{hour}</span>
+            <time dateTime={`${String(hour).padStart(2, '0')}:00`}>{hour}</time>
           </div>
         ))}
 
@@ -215,6 +215,7 @@ function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps):
       style={style}
       title={details.join('\n')}
       aria-label={[weekday, ...details].join(', ')}
+      aria-current={isMarked || undefined}
       tabIndex={-1}
       onClick={() => openDay(dayKey)}
     >

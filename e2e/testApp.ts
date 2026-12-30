@@ -6,6 +6,7 @@ import {
   expect,
   test as base,
   type ElectronApplication,
+  type Locator,
   type Page
 } from 'playwright/test'
 
@@ -24,6 +25,9 @@ export async function appWindow(app: ElectronApplication): Promise<Page> {
     .toBe(true)
   return find()!
 }
+
+export const view = (page: Page, name: 'Tag' | 'Woche' | 'Monat'): Locator =>
+  page.getByRole('region', { name })
 
 type Fixtures = {
   dir: string
