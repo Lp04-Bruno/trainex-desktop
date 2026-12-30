@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { Plugin } from 'vite'
+import type { License } from '../src/shared/api'
 
 type Package = {
   name: string
@@ -48,27 +49,33 @@ function addDependencies(dir: string): void {
 
 function licenseText({ dir, license, author }: Package): string {
   const file = fs.readdirSync(dir).find((entry) => /^(licen[sc]e|copying)/i.test(entry))
-  if (file) return fs.readFileSync(path.join(dir, file), 'utf-8').replace(/\r\n/g, '\n').trim()
+  if (file) return readText(path.join(dir, file))
   return `By ${author} under the ${license} license, without a text of its own`
 }
 
+const readText = (file: string): string =>
+  fs.readFileSync(file, 'utf-8').replace(/\r\n/g, '\n').trim()
+
+function describe(found: Package): License {
+  const { name, version, license, url } = found
+  return { name, version, license, url, text: licenseText(found) }
+}
+
 function writeLicenses(root: string): void {
-  const byText = new Map<string, Package[]>()
-  for (const found of [...packages.values()].sort((a, b) => a.name.localeCompare(b.name))) {
-    const text = licenseText(found)
-    byText.set(text, [...(byText.get(text) ?? []), found])
-  }
-  const parts = [...byText].map(([text, users]) => {
-    const names = users.map((p) => `${p.name} ${p.version} (${p.license}) ${p.url}`.trim())
-    return `${names.join('\n')}\n\n${text}`
-  })
-  const line = `\n\n${'='.repeat(80)}\n\n`
-  const own = fs.readFileSync(path.join(root, 'LICENSE'), 'utf-8').replace(/\r\n/g, '\n').trim()
-  const intro =
-    'TraiNex Desktop contains the following software of others, unchanged. Its source code is\n' +
-    'available at the addresses given. The licenses of Electron and Chromium are in the files\n' +
-    'LICENSE.electron.txt and LICENSES.chromium.html in the folder of the app.'
-  fs.writeFileSync(path.join(root, 'out', 'licenses.txt'), [own, intro, ...parts].join(line) + '\n')
+  const own = describe(readPackage(root))
+  const list: License[] = [
+    { ...own, name: 'TraiNex Desktop', license: 'All Rights Reserved' },
+    { ...describe(readPackage(path.join(root, 'node_modules', 'electron'))), name: 'Electron' },
+    {
+      name: 'Chromium',
+      version: '',
+      license: 'BSD-3-Clause und weitere',
+      url: 'https://source.chromium.org',
+      text: 'Die Lizenzen von Chromium stehen in der Datei LICENSES.chromium.html im Programmordner.'
+    },
+    ...[...packages.values()].sort((a, b) => a.name.localeCompare(b.name)).map(describe)
+  ]
+  fs.writeFileSync(path.join(root, 'out', 'licenses.json'), JSON.stringify(list))
 }
 
 export function licenses(): Plugin {

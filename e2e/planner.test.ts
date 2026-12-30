@@ -153,6 +153,11 @@ test('the chosen look applies at once and after a restart, with the built-in fon
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
   await page.getByRole('tab', { name: 'Allgemein' }).click()
   await expect(page.getByRole('switch', { name: 'Animationen' })).not.toBeChecked()
+
+  await page.getByRole('button', { name: 'Lizenzen' }).click()
+  const license = page.getByRole('dialog').getByRole('group').filter({ hasText: 'ical.js' })
+  await license.locator('summary').click()
+  await expect(license.getByText('Mozilla Public License')).toBeVisible()
 })
 
 test('a message stays while the mouse is on it and can be closed', async ({ start }) => {

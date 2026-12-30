@@ -22,6 +22,7 @@ import type {
   ImportedCalendar,
   ImportOutcome,
   SavedSchedule,
+  License,
   SettingsView,
   SignIn,
   SyncLogin,
@@ -653,9 +654,8 @@ handle('show-log', noInput, async (): Promise<boolean> => {
   return true
 })
 
-handle('show-licenses', noInput, async (): Promise<void> => {
-  const dir = app.isPackaged ? process.resourcesPath : join(__dirname, '..')
-  await shell.openPath(join(dir, 'licenses.txt'))
+handle('licenses:get', noInput, async (): Promise<License[]> => {
+  return JSON.parse(await fs.promises.readFile(join(__dirname, '../licenses.json'), 'utf-8'))
 })
 
 handle('settings:get', noInput, (): Promise<SettingsView> => toPublicSettings(settings))

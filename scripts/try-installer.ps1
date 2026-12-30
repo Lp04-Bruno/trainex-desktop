@@ -12,8 +12,6 @@ $version = (Get-Content package.json | ConvertFrom-Json).version
 Write-Host "Installed $($exe.FullName) $($exe.VersionInfo.FileVersion)"
 if ($exe.VersionInfo.FileVersion -ne $version) { throw "Expected version $version" }
 
-if (-not (Test-Path "$($exe.DirectoryName)\resources\licenses.txt")) { throw 'The licenses are missing' }
-
 $app = Start-Process $exe.FullName -PassThru
 $end = (Get-Date).AddSeconds(60)
 while ($app.MainWindowTitle -ne 'TraiNex Desktop') {

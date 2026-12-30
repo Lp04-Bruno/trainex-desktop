@@ -210,3 +210,54 @@ label.setting:not(.setting--off) {
   align-items: center;
   gap: 8px;
 }
+
+.license + .license {
+  border-top: 1px solid var(--line);
+}
+
+.license summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  padding: 6px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.license summary:hover .license__name {
+  text-decoration: underline;
+}
+
+.license .icon {
+  width: 14px;
+  color: var(--text-muted);
+  transform: rotate(-90deg);
+  transition: transform 150ms ease;
+}
+
+.license[open] .icon {
+  transform: none;
+}
+
+.license__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.license__name .hint {
+  display: inline;
+}
+
+.license p {
+  margin: 0 0 10px 24px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.license__text {
+  font-size: 13px;
+  white-space: pre-wrap;
+}

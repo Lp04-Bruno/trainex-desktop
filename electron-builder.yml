@@ -4,11 +4,7 @@ directories:
   buildResources: build
 files:
   - out/**
-  - '!out/licenses.txt'
   - resources/**
-extraResources:
-  - from: out/licenses.txt
-    to: licenses.txt
 asarUnpack:
   - resources/**
 

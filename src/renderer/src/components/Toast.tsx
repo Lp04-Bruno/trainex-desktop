@@ -24,7 +24,7 @@ export function Toast(): ReactElement | null {
       <div className="toast__text" role="alert">
         {toast.message}
       </div>
-      <button className="toast__close" onClick={hideToast} aria-label="Meldung schließen">
+      <button className="close" onClick={hideToast} aria-label="Meldung schließen">
         <Icon name="close" />
       </button>
     </div>

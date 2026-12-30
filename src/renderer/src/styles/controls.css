@@ -265,7 +265,7 @@ input[type='checkbox'] {
   padding: 4px 0;
 }
 
-.toast__close {
+.close {
   display: grid;
   place-items: center;
   width: 30px;
@@ -278,7 +278,7 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 
-.toast__close:hover {
+.close:hover {
   background: color-mix(in srgb, currentcolor 14%, transparent);
   color: var(--text);
 }
@@ -291,4 +291,59 @@ input[type='checkbox'] {
 .toast--success {
   border-color: var(--success);
   background: var(--success-soft);
+}
+
+.dialog__back {
+  position: fixed;
+  inset: 48px 0 0;
+  z-index: 10;
+  background: rgb(8 18 28 / 45%);
+  animation: fade 160ms ease-out;
+}
+
+.dialog {
+  position: fixed;
+  inset: 72px 24px 24px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100vw - 48px);
+  height: fit-content;
+  max-height: calc(100vh - 96px);
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: appear 160ms ease-out;
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+.dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog__head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.dialog__content {
+  padding: 4px 20px 12px;
+  overflow: auto;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 }
