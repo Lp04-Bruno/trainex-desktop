@@ -83,9 +83,7 @@ Weitere Verbindungen baut die App nicht auf. Dein Passwort wird nur gespeichert,
 
 <br>
 
-Lade den neuen Installer herunter und führe ihn aus. Version 0.1.4 wird nicht mehr unterstützt und kann sich nicht selbst aktualisieren. Dein Stundenplan und deine Anmeldung bleiben erhalten.
-
-Sollte die alte Version danach noch installiert sein, weist dich die App darauf hin. Du kannst sie dann in den **Einstellungen** unter **Allgemein** entfernen.
+Deinstalliere sie zuerst in den Windows-Einstellungen unter **Installierte Apps**. Danach lädst du den neuen Installer herunter und führst ihn aus. Dein Stundenplan und deine Anmeldung bleiben erhalten.
 
 </details>
 

@@ -3,7 +3,6 @@ import { once } from 'events'
 import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
-import iconv from 'iconv-lite'
 import type { Locator, Page } from 'playwright/test'
 import { appWindow, expect, mainScript, test } from './testApp'
 
@@ -38,7 +37,7 @@ test('a small window browses the days and opens again as it was, with the saved 
     ...event(later.ics, 'Statistik', 'Raum 9'),
     'END:VCALENDAR'
   ]
-  fs.writeFileSync(file, iconv.encode(lines.join('\r\n'), 'win1252'))
+  fs.writeFileSync(file, lines.join('\r\n'), 'latin1')
 
   const first = await start()
   await first.evaluate(({ dialog }, filePath) => {

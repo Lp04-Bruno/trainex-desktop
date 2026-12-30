@@ -1,7 +1,6 @@
 import { app } from 'electron'
 import type { AppUpdater } from 'electron-updater'
 import type { UpdateState } from '../shared/api'
-import { findOldVersion, removeOldVersion } from './oldVersion'
 import type { SyncLogFn } from './syncLogger'
 
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000
@@ -14,15 +13,14 @@ let updater: Promise<AppUpdater> | null = null
 
 export const updateState = (): UpdateState => state
 
-function setState(next: Omit<UpdateState, 'installed' | 'old'>): void {
-  state = { installed: state.installed, old: state.old, ...next }
+function setState(next: Omit<UpdateState, 'installed'>): void {
+  state = { installed: state.installed, ...next }
   tell(state)
 }
 
 export function watchUpdates(onChange: (state: UpdateState) => void, logger: SyncLogFn): void {
   tell = onChange
   log = logger
-  void checkForOld()
   void checkForUpdate(false)
   setInterval(() => void checkForUpdate(false), CHECK_EVERY_MS)
 }
@@ -42,19 +40,6 @@ function getUpdater(): Promise<AppUpdater> {
     return autoUpdater
   })
   return updater
-}
-
-async function checkForOld(): Promise<void> {
-  const old = await findOldVersion()
-  if (old?.version === state.old) return
-  state = { ...state, old: old?.version }
-  tell(state)
-}
-
-export async function removeOld(): Promise<void> {
-  const old = await findOldVersion()
-  if (old) await removeOldVersion(old).catch((e) => logFailure('remove-old', e))
-  await checkForOld()
 }
 
 const isTaken = (): boolean => state.phase === 'loading' || state.phase === 'ready'
@@ -94,7 +79,7 @@ export async function installUpdate(): Promise<void> {
 }
 
 /** The code only: the messages are long and can name folders of the user. */
-function logFailure(step: 'check' | 'load' | 'remove-old', e: unknown): void {
+function logFailure(step: 'check' | 'load', e: unknown): void {
   const { code, name } = e as { code?: string; name?: string }
   log('update:fail', { step, error: code ?? name })
 }

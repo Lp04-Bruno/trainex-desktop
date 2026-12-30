@@ -64,14 +64,7 @@ import {
 } from './appSettings'
 import { openStartWindow } from './startWindow'
 import { hasTray, removeTray, showTray } from './tray'
-import {
-  checkForUpdate,
-  installUpdate,
-  loadUpdate,
-  removeOld,
-  updateState,
-  watchUpdates
-} from './updates'
+import { checkForUpdate, installUpdate, loadUpdate, updateState, watchUpdates } from './updates'
 
 const isFirstInstance = app.requestSingleInstanceLock()
 if (!isFirstInstance) app.quit()
@@ -79,10 +72,11 @@ if (!isFirstInstance) app.quit()
 const chromiumCacheDir = join(app.getPath('userData'), 'chromium-cache')
 fs.mkdirSync(chromiumCacheDir, { recursive: true })
 app.commandLine.appendSwitch('disk-cache-dir', chromiumCacheDir)
+// The page with the plan loads before its window shows. As a page in the background it would hardly get
+// any time on a busy PC
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
 
-if (process.platform === 'win32') {
-  app.setAppUserModelId(app.isPackaged ? 'com.lpreusker.trainexdesktop' : process.execPath)
-}
+app.setAppUserModelId(app.isPackaged ? 'com.lpreusker.trainexdesktop' : process.execPath)
 
 let mainWindow: BrowserWindow | null = null
 let startWindow: BaseWindow | null = null
@@ -105,8 +99,7 @@ let notice: Notification | null = null
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex')
 
-const appIcon = (): string | undefined =>
-  resource(process.platform === 'win32' ? 'icon.ico' : 'icon.png')
+const appIcon = (): string | undefined => resource('icon.ico')
 
 function resource(file: string): string | undefined {
   return [
@@ -315,14 +308,6 @@ function createWindow(): void {
   const iconPath = appIcon()
   const screens = screen.getAllDisplays().map((display) => display.workArea)
   const place = settings.window && placeOnScreen(settings.window, screens)
-  const picture = resource('splash.png')
-  if (picture) {
-    const isMaximized = place && settings.window?.maximized
-    startWindow = openStartWindow(
-      picture,
-      isMaximized ? screen.getDisplayMatching(place).workArea : place
-    )
-  }
 
   const window = new BrowserWindow({
     width: 1100,
@@ -334,11 +319,6 @@ function createWindow(): void {
     titleBarStyle: 'hidden',
     titleBarOverlay: windowButtons(),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1a26' : '#ffffff',
-    ...(process.platform !== 'darwin'
-      ? {
-          autoHideMenuBar: true
-        }
-      : {}),
     ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js')
@@ -376,17 +356,22 @@ function createWindow(): void {
   })
   keepOnOwnPage(window.webContents)
 
-  if (process.platform !== 'darwin') {
-    window.setAutoHideMenuBar(true)
-    window.setMenuBarVisibility(false)
-    window.removeMenu()
-  }
+  window.removeMenu()
 
   if (process.env.ELECTRON_RENDERER_URL) {
     window.loadURL(process.env.ELECTRON_RENDERER_URL)
   } else {
     window.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  const picture = resource('splash.png')
+  if (!picture) return
+  const isMaximized = place && settings.window?.maximized
+  const over = isMaximized ? screen.getDisplayMatching(place).workArea : place
+  // Opened any sooner, it would hold up the page with the plan
+  setTimeout(() => {
+    if (mainWindow && !mainWindow.isVisible()) startWindow = openStartWindow(picture, over)
+  })
 }
 
 function showWindow(window: BrowserWindow): void {
@@ -459,25 +444,16 @@ app.on('before-quit', () => {
 
 app.whenReady().then(() => {
   if (!isFirstInstance) return
-  fs.rm(join(app.getPath('userData'), 'playwright'), { recursive: true, force: true }, () => {})
   settings = loadSettings()
   nativeTheme.themeSource = settings.theme ?? 'system'
   if (settings.loginRejected) setSyncProblem(REJECTED)
   if (!settings.troubleshooting) fs.rmSync(getDebugCopyPath(), { force: true })
   createWindow()
   showOrRemoveTray()
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
 })
 
 nativeTheme.on('updated', () => {
-  if (process.platform !== 'darwin') mainWindow?.setTitleBarOverlay(windowButtons())
-})
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  mainWindow?.setTitleBarOverlay(windowButtons())
 })
 
 const noInput = z.undefined()
@@ -512,7 +488,8 @@ handle('calendars:load', noInput, async (): Promise<ImportedCalendar[]> =>
 )
 
 handle('calendars:import', noInput, async (): Promise<ImportOutcome> => {
-  const result = await dialog.showOpenDialog({
+  if (!mainWindow) return { ok: false, canceled: true }
+  const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
     filters: [{ name: 'iCal', extensions: ['ics'] }]
   })
@@ -631,7 +608,8 @@ handle(
   'export-file',
   exportFileSchema,
   async ({ format, suggestedName, content }): Promise<ExportOutcome> => {
-    const result = await dialog.showSaveDialog({
+    if (!mainWindow) return { ok: false, canceled: true }
+    const result = await dialog.showSaveDialog(mainWindow, {
       defaultPath: join(app.getPath('downloads'), suggestedName),
       filters: [{ name: format.toUpperCase(), extensions: [format] }]
     })
@@ -679,7 +657,6 @@ handle('sync-problem:get', noInput, async (): Promise<SyncProblem | null> => syn
 handle('update:get', noInput, async (): Promise<UpdateState> => updateState())
 handle('update:check', noInput, () => checkForUpdate(true))
 handle('update:load', noInput, loadUpdate)
-handle('update:remove-old', noInput, removeOld)
 handle('update:install', noInput, installUpdate)
 
 handle('show-log', noInput, async (): Promise<boolean> => {

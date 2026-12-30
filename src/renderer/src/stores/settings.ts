@@ -21,14 +21,6 @@ export async function loadSettings(): Promise<void> {
   } catch {
     /* the defaults stay */
   }
-
-  try {
-    const name = window.localStorage.getItem('trainex.sync.username')
-    window.localStorage.removeItem('trainex.sync.username')
-    if (name && !useSettings.getState().username) useSettings.setState({ username: name })
-  } catch {
-    /* ignore */
-  }
 }
 
 export async function signOut(): Promise<void> {

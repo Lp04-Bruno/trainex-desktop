@@ -43,7 +43,6 @@ const api: TrainexApi = {
   checkForUpdate: () => ipcRenderer.invoke('update:check'),
   loadUpdate: () => ipcRenderer.invoke('update:load'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
-  removeOldVersion: () => ipcRenderer.invoke('update:remove-old'),
   exportFile: (file) => ipcRenderer.invoke('export-file', file)
 }
 

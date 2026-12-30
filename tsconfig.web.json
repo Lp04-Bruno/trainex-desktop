@@ -9,9 +9,6 @@
   ],
   "compilerOptions": {
     "composite": true,
-    "jsx": "react-jsx",
-    "paths": {
-      "@renderer/*": ["./src/renderer/src/*"]
-    }
+    "jsx": "react-jsx"
   }
 }

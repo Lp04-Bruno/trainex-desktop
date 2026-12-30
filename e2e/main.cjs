@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/explicit-function-return-type */
 const { EventEmitter } = require('events')
 const fs = require('fs')
 const Module = require('module')

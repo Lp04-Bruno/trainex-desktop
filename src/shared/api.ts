@@ -58,7 +58,6 @@ export type UpdateState = {
   installed: string
   phase: 'unknown' | 'checking' | 'latest' | 'available' | 'loading' | 'ready' | 'failed'
   newer?: string
-  old?: string
   percent?: number
 }
 
@@ -100,6 +99,5 @@ export type TrainexApi = {
   checkForUpdate: () => Promise<void>
   loadUpdate: () => Promise<void>
   installUpdate: () => Promise<void>
-  removeOldVersion: () => Promise<void>
   exportFile: (file: ExportFile) => Promise<ExportOutcome>
 }

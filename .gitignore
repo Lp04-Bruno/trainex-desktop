@@ -6,7 +6,6 @@ out
 *.log*
 
 *.code-workspace
-.vscode/
 .idea/
 
 Thumbs.db
