@@ -15,7 +15,7 @@ asarUnpack:
 win:
   executableName: TraiNexDesktop
   signExecutable: false
-  icon: resources/phwt_logo.ico
+  icon: resources/icon.ico
 nsis:
   artifactName: TraiNex-Desktop-Setup.${ext}
   shortcutName: ${productName}
@@ -26,8 +26,8 @@ nsis:
   allowToChangeInstallationDirectory: true
   license: build/license.txt
   runAfterFinish: true
-  installerIcon: resources/phwt_logo.ico
-  uninstallerIcon: resources/phwt_logo.ico
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
   createDesktopShortcut: true
 npmRebuild: false
 detectUpdateChannel: false

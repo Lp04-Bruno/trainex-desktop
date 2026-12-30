@@ -100,7 +100,7 @@ let notice: Notification | null = null
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex')
 
 function appIcon(): string | undefined {
-  const file = process.platform === 'win32' ? 'phwt_logo.ico' : 'phwt_logo.png'
+  const file = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
   return [
     join(process.resourcesPath, 'app.asar.unpacked', 'resources', file),
     join(app.getAppPath(), 'resources', file),
