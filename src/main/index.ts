@@ -76,9 +76,7 @@ app.commandLine.appendSwitch('disk-cache-dir', chromiumCacheDir)
 // any time on a busy PC
 app.commandLine.appendSwitch('disable-renderer-backgrounding')
 
-if (process.platform === 'win32') {
-  app.setAppUserModelId(app.isPackaged ? 'com.lpreusker.trainexdesktop' : process.execPath)
-}
+app.setAppUserModelId(app.isPackaged ? 'com.lpreusker.trainexdesktop' : process.execPath)
 
 let mainWindow: BrowserWindow | null = null
 let startWindow: BaseWindow | null = null
@@ -101,8 +99,7 @@ let notice: Notification | null = null
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex')
 
-const appIcon = (): string | undefined =>
-  resource(process.platform === 'win32' ? 'icon.ico' : 'icon.png')
+const appIcon = (): string | undefined => resource('icon.ico')
 
 function resource(file: string): string | undefined {
   return [
@@ -322,11 +319,6 @@ function createWindow(): void {
     titleBarStyle: 'hidden',
     titleBarOverlay: windowButtons(),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1a26' : '#ffffff',
-    ...(process.platform !== 'darwin'
-      ? {
-          autoHideMenuBar: true
-        }
-      : {}),
     ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js')
@@ -364,11 +356,7 @@ function createWindow(): void {
   })
   keepOnOwnPage(window.webContents)
 
-  if (process.platform !== 'darwin') {
-    window.setAutoHideMenuBar(true)
-    window.setMenuBarVisibility(false)
-    window.removeMenu()
-  }
+  window.removeMenu()
 
   if (process.env.ELECTRON_RENDERER_URL) {
     window.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -462,18 +450,10 @@ app.whenReady().then(() => {
   if (!settings.troubleshooting) fs.rmSync(getDebugCopyPath(), { force: true })
   createWindow()
   showOrRemoveTray()
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
 })
 
 nativeTheme.on('updated', () => {
-  if (process.platform !== 'darwin') mainWindow?.setTitleBarOverlay(windowButtons())
-})
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  mainWindow?.setTitleBarOverlay(windowButtons())
 })
 
 const noInput = z.undefined()
@@ -508,7 +488,8 @@ handle('calendars:load', noInput, async (): Promise<ImportedCalendar[]> =>
 )
 
 handle('calendars:import', noInput, async (): Promise<ImportOutcome> => {
-  const result = await dialog.showOpenDialog({
+  if (!mainWindow) return { ok: false, canceled: true }
+  const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
     filters: [{ name: 'iCal', extensions: ['ics'] }]
   })
@@ -627,7 +608,8 @@ handle(
   'export-file',
   exportFileSchema,
   async ({ format, suggestedName, content }): Promise<ExportOutcome> => {
-    const result = await dialog.showSaveDialog({
+    if (!mainWindow) return { ok: false, canceled: true }
+    const result = await dialog.showSaveDialog(mainWindow, {
       defaultPath: join(app.getPath('downloads'), suggestedName),
       filters: [{ name: format.toUpperCase(), extensions: [format] }]
     })

@@ -30,7 +30,7 @@ function settingsPath(): string {
   return join(app.getPath('userData'), 'settings.json')
 }
 
-export async function canUseEncryption(): Promise<boolean> {
+async function canUseEncryption(): Promise<boolean> {
   try {
     return await safeStorage.isAsyncEncryptionAvailable()
   } catch {

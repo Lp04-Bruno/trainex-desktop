@@ -23,8 +23,7 @@
     "build:win": "npm run build && electron-builder --win --publish never"
   },
   "dependencies": {
-    "electron-updater": "6.8.11",
-    "iconv-lite": "^0.7.1"
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config-prettier": "3.0.1",

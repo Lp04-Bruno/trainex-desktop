@@ -6,14 +6,7 @@ import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
 export default defineConfig(
   {
-    ignores: [
-      '**/node_modules',
-      '**/dist',
-      '**/out',
-      '**/scripts/**',
-      'test-results',
-      'playwright-report'
-    ]
+    ignores: ['**/node_modules', '**/dist', '**/out', 'test-results', 'playwright-report']
   },
   tseslint.configs.recommended,
   {
@@ -29,6 +22,10 @@ export default defineConfig(
   {
     files: ['**/*.{cjs,mjs}'],
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
+  {
+    files: ['**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' }
   },
   eslintConfigPrettier
 )
