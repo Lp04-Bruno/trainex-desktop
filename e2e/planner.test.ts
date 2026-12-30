@@ -79,6 +79,9 @@ test('a small window browses the days and opens again as it was, with the saved 
     BrowserWindow.getAllWindows()[0].getBounds()
   )
   expect(bounds).toEqual(place)
+  const countWindows = (): Promise<number> =>
+    second.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows().length)
+  await expect.poll(countWindows, 'the start window has gone').toBe(1)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
   await expect(page.locator('.agenda')).toContainText('Qualitätsprüfung')
 
