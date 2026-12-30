@@ -188,7 +188,7 @@ export async function exportEvents(format: 'json' | 'csv'): Promise<void> {
 }
 
 export async function deleteSchedule(): Promise<void> {
-  if (!(await window.api.clearCache())) {
+  if (!(await window.api.deletePlan())) {
     showToast('error', 'Der Stundenplan konnte nicht gelöscht werden.')
     return
   }

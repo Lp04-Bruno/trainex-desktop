@@ -27,7 +27,7 @@ export class Notices extends EventEmitter<{ click: [dayKey?: string] }> {
   }
 
   private show(text: { title: string; body: string }, dayKey?: string): void {
-    if (this.settings.current.notifyChanges === false || !Notification.isSupported()) return
+    if (!this.settings.current.notifyChanges || !Notification.isSupported()) return
     this.last = new Notification(text)
     this.last.on('click', () => this.emit('click', dayKey))
     this.last.show()

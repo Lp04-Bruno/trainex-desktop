@@ -65,11 +65,7 @@ export class AccountService extends EventEmitter<{ rejected: []; forgotten: [] }
   }
 
   private forgetPassword(): void {
-    this.settings.change({
-      encryptedPasswordBase64: undefined,
-      loginRejected: false,
-      keepRunning: false
-    })
+    this.settings.change({ encryptedPasswordBase64: undefined, loginRejected: false })
     this.emit('forgotten')
   }
 }

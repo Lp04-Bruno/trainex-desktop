@@ -8,10 +8,10 @@ import { followUpdates, useUpdate } from './update'
 import { openDay, openPlanner } from './view'
 
 export async function connect(): Promise<void> {
-  window.api.onSyncProblem((problem) => useSync.setState({ problem }))
-  window.api.onRefreshing((busy) => useSync.setState({ busy }))
-  window.api.onSyncStatus((progress) => useSync.setState({ progress }))
-  window.api.onSyncResult((result) => {
+  window.api.on.syncProblem((problem) => useSync.setState({ problem }))
+  window.api.on.refreshing((busy) => useSync.setState({ busy }))
+  window.api.on.syncStatus((progress) => useSync.setState({ progress }))
+  window.api.on.syncResult((result) => {
     if (!result.ok || result.source !== 'auto') return
     try {
       showPlan(result)
@@ -20,11 +20,11 @@ export async function connect(): Promise<void> {
       showToast('error', 'Der neue Stundenplan konnte nicht gelesen werden.')
     }
   })
-  window.api.onOpenDay((dayKey) => {
+  window.api.on.openDay((dayKey) => {
     openPlanner()
     openDay(dayKey)
   })
-  window.api.onReload(() => void reload())
+  window.api.on.reload(() => void reload())
 
   followKeys()
   followUpdates()
@@ -33,7 +33,7 @@ export async function connect(): Promise<void> {
 
   await Promise.all([
     showSaved(),
-    window.api.loadCalendars().then(showCalendars),
+    window.api.getCalendars().then(showCalendars),
     loadSettings(),
     window.api.getUpdate().then((update) => useUpdate.setState(update)),
     window.api.getSyncProblem().then((problem) => useSync.setState({ problem }))
@@ -42,7 +42,7 @@ export async function connect(): Promise<void> {
 
 async function showSaved(): Promise<void> {
   try {
-    const saved = await window.api.loadLastIcs()
+    const saved = await window.api.getPlan()
     if (saved) showPlan(saved, saved.savedAt)
   } catch (e) {
     console.error(e)

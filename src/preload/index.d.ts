@@ -1,4 +1,4 @@
-import type { TrainexApi } from '../shared/api'
+import type { TrainexApi } from '../shared/requests'
 
 declare global {
   interface Window {

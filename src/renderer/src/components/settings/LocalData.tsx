@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { deleteSchedule } from '../../stores/schedule'
-import { deleteAllData, setTroubleshooting, showLog, useSettings } from '../../stores/settings'
+import { changeSettings, deleteAllData, showLog, useSettings } from '../../stores/settings'
 import { useSync } from '../../stores/sync'
 import { Row, SwitchRow } from './Row'
 
@@ -18,7 +18,7 @@ export function LocalData(): ReactElement {
         title="Fehlersuche"
         hint="Speichert eine Kopie des geladenen Stundenplans im Log-Ordner"
         checked={troubleshooting}
-        onChange={setTroubleshooting}
+        onChange={(on) => changeSettings({ troubleshooting: on })}
       />
       <Row title="Stundenplan und Log" hint="Anmeldung und importierte Kalender bleiben erhalten">
         <button

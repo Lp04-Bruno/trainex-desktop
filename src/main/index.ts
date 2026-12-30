@@ -53,14 +53,14 @@ function start(): void {
   const notices = new Notices(settings)
 
   const applyTheme = (): void => {
-    nativeTheme.themeSource = settings.current.theme ?? 'system'
+    nativeTheme.themeSource = settings.current.theme
   }
   settings.on('changed', applyTheme)
 
   plan.on('refreshing', (running) => window.send('refreshing', running))
-  plan.on('status', (text) => window.send('sync-status', { text }))
-  plan.on('result', (result) => window.send('sync-result', result))
-  plan.on('problem', (problem) => window.send('sync-problem', problem))
+  plan.on('status', (text) => window.send('syncStatus', text))
+  plan.on('result', (result) => window.send('syncResult', result))
+  plan.on('problem', (problem) => window.send('syncProblem', problem))
   plan.on('news', (events) => notices.showNews(events))
   updates.on('changed', (state) => window.send('update', state))
   account.on('rejected', () => {
@@ -71,7 +71,7 @@ function start(): void {
   tray.on('refresh', () => window.send('reload'))
   notices.on('click', (dayKey) => {
     window.bringToFront()
-    if (dayKey) window.send('open-day', dayKey)
+    if (dayKey) window.send('openDay', dayKey)
   })
   app.on('second-instance', () => window.bringToFront())
   window.on('reopened', () => void plan.refreshIfDue())

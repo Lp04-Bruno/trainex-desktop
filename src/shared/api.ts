@@ -1,4 +1,5 @@
 import type { TrainexEvent } from './plan/trainexEvent'
+import type { Preferences } from './settings'
 
 export type SyncLogin = { username: string; password: string }
 export type SignIn = SyncLogin & { stay: boolean }
@@ -26,17 +27,10 @@ export type ImportOutcome =
   | { ok: false; canceled: true }
   | { ok: false; canceled: false; error: string }
 
-export type Theme = 'system' | 'light' | 'dark'
-
-export type SettingsView = {
+export type SettingsView = Preferences & {
   username: string
   hasSavedPassword: boolean
   canEncrypt: boolean
-  troubleshooting: boolean
-  theme: Theme
-  animations: boolean
-  notifyChanges: boolean
-  keepRunning: boolean
 }
 
 export type License = {
@@ -63,41 +57,3 @@ export type UpdateState = {
 
 export type ExportFile = { format: 'json' | 'csv'; suggestedName: string; content: string }
 export type ExportOutcome = { ok: true; path: string } | { ok: false; canceled: true }
-
-export type TrainexApi = {
-  pageDrawn: () => Promise<void>
-  loadLastIcs: () => Promise<SavedSchedule | null>
-  importCalendar: () => Promise<ImportOutcome>
-  loadCalendars: () => Promise<ImportedCalendar[]>
-  hideCalendar: (choice: HiddenCalendar) => Promise<ImportedCalendar[]>
-  removeCalendar: (id: string) => Promise<ImportedCalendar[]>
-  clearCache: () => Promise<boolean>
-  clearAllData: () => Promise<boolean>
-  setTroubleshooting: (enabled: boolean) => Promise<void>
-  setTheme: (theme: Theme) => Promise<void>
-  setAnimations: (enabled: boolean) => Promise<void>
-  setNotifyChanges: (enabled: boolean) => Promise<void>
-  setKeepRunning: (enabled: boolean) => Promise<void>
-  askToKeepRunning: () => Promise<boolean>
-  syncTrainexIcs: (login: SignIn) => Promise<SyncOutcome>
-  syncTrainexIcsSaved: () => Promise<SyncOutcome>
-  onOpenDay: (callback: (dayKey: string) => void) => () => void
-  onReload: (callback: () => void) => () => void
-  onRefreshing: (callback: (running: boolean) => void) => () => void
-  onSyncStatus: (callback: (text: string) => void) => () => void
-  onSyncResult: (callback: (result: SyncResultEvent) => void) => () => void
-  getSyncProblem: () => Promise<SyncProblem | null>
-  onSyncProblem: (callback: (problem: SyncProblem | null) => void) => () => void
-  showLog: () => Promise<boolean>
-  getLicenses: () => Promise<License[]>
-  getNews: () => Promise<News[]>
-  getSettings: () => Promise<SettingsView>
-  setStaySignedIn: (stay: boolean) => Promise<void>
-  signOut: () => Promise<void>
-  getUpdate: () => Promise<UpdateState>
-  onUpdate: (callback: (state: UpdateState) => void) => () => void
-  checkForUpdate: () => Promise<void>
-  loadUpdate: () => Promise<void>
-  installUpdate: () => Promise<void>
-  exportFile: (file: ExportFile) => Promise<ExportOutcome>
-}

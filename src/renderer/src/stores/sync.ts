@@ -28,7 +28,7 @@ export async function signIn(login: {
   if (!login.username || !login.password) return 'Bitte gib Benutzername und Passwort ein.'
 
   return run('Anmeldung fehlgeschlagen.', async () => {
-    const res = await window.api.syncTrainexIcs(login)
+    const res = await window.api.signIn(login)
     if (!res.ok) return res
 
     await loadSettings()
@@ -53,7 +53,7 @@ export async function reload(): Promise<void> {
   }
 
   const error = await run('Aktualisierung fehlgeschlagen.', async () => {
-    const res = await window.api.syncTrainexIcsSaved()
+    const res = await window.api.refresh()
     if (!res.ok) return res
 
     showPlan(res)

@@ -1,13 +1,7 @@
 import { useEffect, type ReactElement } from 'react'
 import { keepFocus } from '../lib/focus'
 import { importFile, planCount, useSchedule } from '../stores/schedule'
-import {
-  isSignedIn,
-  setKeepRunning,
-  setNotifyChanges,
-  setStaySignedIn,
-  useSettings
-} from '../stores/settings'
+import { changeSettings, isSignedIn, setStaySignedIn, useSettings } from '../stores/settings'
 import { signIn, useSync } from '../stores/sync'
 import { leaveSetup, startSetup } from '../stores/view'
 import { SwitchRow } from './settings/Row'
@@ -67,7 +61,7 @@ export function Setup(): ReactElement {
           hint="Nur für Termine in den nächsten 7 Tagen"
           checked={done && notifyChanges}
           disabled={!done}
-          onChange={setNotifyChanges}
+          onChange={(on) => changeSettings({ notifyChanges: on })}
         />
         <SwitchRow
           title="Auch bei geschlossenem Fenster"
@@ -78,7 +72,7 @@ export function Setup(): ReactElement {
           }
           checked={keepRunning}
           disabled={!signedIn || !notifyChanges}
-          onChange={setKeepRunning}
+          onChange={(on) => changeSettings({ keepRunning: on })}
         />
         {done && (
           <button className="btn" onClick={leaveSetup}>

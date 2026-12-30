@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events'
 import type { SettingsView } from '../../shared/api'
+import { readPreferences } from '../../shared/settings'
 import { canEncrypt } from './encryption'
 import type { AppSettings, SettingsStore } from './SettingsStore'
 
@@ -17,6 +18,7 @@ export class SettingsService extends EventEmitter<{ changed: [] }> {
 
   change(changes: Partial<AppSettings>): void {
     this.settings = { ...this.settings, ...changes }
+    if (!this.settings.encryptedPasswordBase64) this.settings.keepRunning = false
     this.store.write(this.settings)
     this.emit('changed')
   }
@@ -30,14 +32,10 @@ export class SettingsService extends EventEmitter<{ changed: [] }> {
   async view(): Promise<SettingsView> {
     const { current } = this
     return {
+      ...readPreferences(current),
       username: current.username,
       hasSavedPassword: Boolean(current.encryptedPasswordBase64),
-      canEncrypt: await canEncrypt(),
-      troubleshooting: Boolean(current.troubleshooting),
-      theme: current.theme ?? 'system',
-      animations: current.animations ?? true,
-      notifyChanges: current.notifyChanges ?? true,
-      keepRunning: Boolean(current.keepRunning)
+      canEncrypt: await canEncrypt()
     }
   }
 }

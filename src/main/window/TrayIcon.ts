@@ -26,7 +26,7 @@ export class TrayIcon extends EventEmitter<{ open: []; refresh: [] }> {
 
   showOrRemove(): void {
     const wanted = this.settings.current.keepRunning && this.account.hasPassword
-    if (Boolean(wanted) === this.isShown) return
+    if (wanted === this.isShown) return
     const icon = wanted && appIcon()
     if (icon) this.show(icon)
     else this.remove()

@@ -1,10 +1,8 @@
 import type { ReactElement } from 'react'
 import {
+  changeSettings,
   isSignedIn,
-  setAnimations,
-  setKeepRunning,
   setNotifyChangesAndAsk,
-  setTheme,
   useSettings
 } from '../../stores/settings'
 import { Segments } from '../Segments'
@@ -25,9 +23,18 @@ export function General(): ReactElement {
     <>
       <Update />
       <Row title="Design">
-        <Segments label="Design" value={settings.theme} options={THEMES} onChange={setTheme} />
+        <Segments
+          label="Design"
+          value={settings.theme}
+          options={THEMES}
+          onChange={(theme) => changeSettings({ theme })}
+        />
       </Row>
-      <SwitchRow title="Animationen" checked={settings.animations} onChange={setAnimations} />
+      <SwitchRow
+        title="Animationen"
+        checked={settings.animations}
+        onChange={(animations) => changeSettings({ animations })}
+      />
       <SwitchRow
         title="Über Änderungen benachrichtigen"
         hint="Nur für Termine in den nächsten 7 Tagen"
@@ -39,7 +46,7 @@ export function General(): ReactElement {
         hint={signedIn ? 'Auch bei geschlossenem Fenster' : 'Dafür musst du angemeldet bleiben'}
         checked={settings.keepRunning}
         disabled={!signedIn}
-        onChange={setKeepRunning}
+        onChange={(keepRunning) => changeSettings({ keepRunning })}
       />
       <Row
         title="Tastenkürzel"

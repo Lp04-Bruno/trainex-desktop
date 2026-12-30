@@ -12,6 +12,7 @@ import { EventEmitter } from 'events'
 import { join } from 'path'
 import { setTimeout as wait } from 'timers/promises'
 import { dayKeyFromDate } from '../../shared/date'
+import type { EventName, Payload } from '../../shared/requests'
 import { appIcon, resource } from '../resources'
 import type { SettingsService } from '../settings/SettingsService'
 import { openStartWindow } from './startWindow'
@@ -46,8 +47,11 @@ export class MainWindow extends EventEmitter<{ ready: []; reopened: [] }> {
     return this.window !== null && frame === this.window.webContents.mainFrame
   }
 
-  send(channel: string, payload?: unknown): void {
-    this.window?.webContents.send(channel, payload)
+  send<Name extends EventName>(
+    name: Name,
+    ...payload: Payload<Name> extends void ? [] : [Payload<Name>]
+  ): void {
+    this.window?.webContents.send(name, ...payload)
   }
 
   open(): void {
@@ -122,7 +126,7 @@ export class MainWindow extends EventEmitter<{ ready: []; reopened: [] }> {
     if (!this.window || this.startWindow) return
     if (this.inTray) {
       this.inTray = false
-      this.send('open-day', dayKeyFromDate(new Date()))
+      this.send('openDay', dayKeyFromDate(new Date()))
       this.emit('reopened')
     }
     if (this.window.isMinimized()) this.window.restore()

@@ -1,20 +1,14 @@
 import fs from 'fs'
 import { join } from 'path'
-import type { Theme } from '../../shared/api'
+import { readPreferences, type Preferences } from '../../shared/settings'
 import { deleteFile, replaceFile } from '../files'
-import { themeSchema } from '../ipcInput'
 import { windowPlaceSchema, type WindowPlace } from '../window/windowPlace'
 
-export type AppSettings = {
+export type AppSettings = Preferences & {
   version: 1
   username: string
   encryptedPasswordBase64?: string
-  troubleshooting?: boolean
   loginRejected?: boolean
-  theme?: Theme
-  animations?: boolean
-  notifyChanges?: boolean
-  keepRunning?: boolean
   window?: WindowPlace
   lastVersion: string
 }
@@ -34,7 +28,7 @@ export class SettingsStore {
   }
 
   empty(): AppSettings {
-    return { version: 1, username: '', lastVersion: this.appVersion }
+    return { ...readPreferences(), version: 1, username: '', lastVersion: this.appVersion }
   }
 
   read(): AppSettings {
@@ -45,18 +39,14 @@ export class SettingsStore {
       }
 
       return {
+        ...readPreferences(parsed),
         version: 1,
         username: typeof parsed.username === 'string' ? parsed.username : '',
         encryptedPasswordBase64:
           typeof parsed.encryptedPasswordBase64 === 'string'
             ? parsed.encryptedPasswordBase64
             : undefined,
-        troubleshooting: Boolean(parsed.troubleshooting),
         loginRejected: Boolean(parsed.loginRejected),
-        theme: themeSchema.safeParse(parsed.theme).data,
-        animations: parsed.animations !== false,
-        notifyChanges: parsed.notifyChanges !== false,
-        keepRunning: Boolean(parsed.keepRunning),
         window: windowPlaceSchema.safeParse(parsed.window).data,
         lastVersion:
           typeof parsed.lastVersion === 'string' ? parsed.lastVersion : guessVersion(parsed)
