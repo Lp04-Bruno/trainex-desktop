@@ -2,21 +2,17 @@ import { useClock } from './clock'
 import { showSchedule } from './schedule'
 import { loadSettings } from './settings'
 import { followKeys } from './shortcuts'
-import { reload, useSync } from './sync'
+import { followSync, useSync } from './sync'
 import { showToast } from './toast'
 import { followUpdates, useUpdate } from './update'
-import { openDay, openPlanner } from './view'
+import { openDay, openPlanner, startWith } from './view'
 
 export async function connect(): Promise<void> {
-  window.api.on.syncProblem((problem) => useSync.setState({ problem }))
-  window.api.on.refreshing((busy) => useSync.setState({ busy }))
-  window.api.on.syncStatus((progress) => useSync.setState({ progress }))
-  window.api.on.schedule(showSchedule)
+  followSync()
   window.api.on.openDay((dayKey) => {
     openPlanner()
     openDay(dayKey)
   })
-  window.api.on.reload(() => void reload())
 
   followKeys()
   followUpdates()
@@ -27,8 +23,9 @@ export async function connect(): Promise<void> {
     showSaved(),
     loadSettings(),
     window.api.getUpdate().then((update) => useUpdate.setState(update)),
-    window.api.getSyncProblem().then((problem) => useSync.setState({ problem }))
+    window.api.getSyncState().then((state) => useSync.setState(state))
   ])
+  startWith(await window.api.getOpening())
 }
 
 async function showSaved(): Promise<void> {

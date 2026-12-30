@@ -1,24 +1,29 @@
 import { create } from 'zustand'
-import type { SyncOutcome, SyncProblem } from '../../../shared/api'
+import type { Failure, SyncOutcome, SyncState } from '../../../shared/api'
 import { planCount, showSchedule } from './schedule'
 import { loadSettings } from './settings'
 import { showToast } from './toast'
 
-const RELOAD_COOLDOWN_MS = 5 * 60 * 1000
-
-type SyncState = {
-  busy: boolean
-  progress: string
-  problem: SyncProblem | null
-  lastReloadAt: number | null
-}
-
-export const useSync = create<SyncState>(() => ({
+export const useSync = create<SyncState & { progress: string }>(() => ({
   busy: false,
   progress: '',
-  problem: null,
-  lastReloadAt: null
+  problem: null
 }))
+
+let asking = false
+
+export function followSync(): void {
+  window.api.on.syncProblem((problem) => useSync.setState({ problem }))
+  window.api.on.syncStatus((progress) => useSync.setState({ progress }))
+  // What this page has asked for itself ends with the answer
+  window.api.on.refreshing((busy) => {
+    if (busy || !asking) useSync.setState({ busy })
+  })
+  window.api.on.schedule((schedule) => {
+    if (!asking) showSchedule(schedule)
+  })
+  window.api.on.reload(() => void reload())
+}
 
 export async function signIn(login: {
   username: string
@@ -27,7 +32,7 @@ export async function signIn(login: {
 }): Promise<string | null> {
   if (!login.username || !login.password) return 'Bitte gib Benutzername und Passwort ein.'
 
-  return run('Anmeldung fehlgeschlagen.', async () => {
+  const failure = await run('Anmeldung fehlgeschlagen.', async () => {
     const res = await window.api.signIn(login)
     if (!res.ok) return res
 
@@ -36,43 +41,34 @@ export async function signIn(login: {
     showToast('success', `Stundenplan geladen: ${planCount()}.`)
     return res
   })
+  return failure && failure.error
 }
 
 export async function reload(): Promise<void> {
-  const now = Date.now()
-  const { busy, lastReloadAt } = useSync.getState()
-  if (busy) return
-  const waitMs = lastReloadAt === null ? 0 : lastReloadAt + RELOAD_COOLDOWN_MS - now
-  if (waitMs > 0) {
-    const minutes = Math.ceil(waitMs / 60_000)
-    const wait = minutes === 1 ? 'eine Minute' : `${minutes} Minuten`
-    return showToast(
-      'info',
-      `Der Stundenplan wurde gerade erst aktualisiert. Bitte warte noch ${wait}.`
-    )
-  }
+  if (useSync.getState().busy) return
 
-  const error = await run('Aktualisierung fehlgeschlagen.', async () => {
+  const failure = await run('Aktualisierung fehlgeschlagen.', async () => {
     const res = await window.api.refresh()
     if (!res.ok) return res
 
     showSchedule(res.schedule)
-    useSync.setState({ lastReloadAt: now })
     showToast('success', 'Stundenplan aktualisiert.')
     return res
   })
-  if (error) showToast('error', error)
+  if (failure) showToast(failure.tooSoon ? 'info' : 'error', failure.error)
 }
 
-async function run(failure: string, work: () => Promise<SyncOutcome>): Promise<string | null> {
-  useSync.setState({ busy: true })
+async function run(error: string, work: () => Promise<SyncOutcome>): Promise<Failure | null> {
+  if (asking) return null
+  asking = true
   try {
     const res = await work()
-    return res.ok ? null : res.error
+    return res.ok ? null : res
   } catch (e) {
     console.error(e)
-    return failure
+    return { ok: false, error }
   } finally {
+    asking = false
     useSync.setState({ busy: false })
   }
 }

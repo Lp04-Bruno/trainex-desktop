@@ -5,8 +5,15 @@ export type SyncLogin = { username: string; password: string }
 export type SignIn = SyncLogin & { stay: boolean }
 
 export type FailureReason = 'network' | 'unavailable' | 'login' | 'unexpected'
-export type Failure = { ok: false; error: string; hint?: string; reason?: FailureReason }
+export type Failure = {
+  ok: false
+  error: string
+  hint?: string
+  reason?: FailureReason
+  tooSoon?: boolean
+}
 export type SyncProblem = { reason: FailureReason; error: string }
+export type SyncState = { busy: boolean; problem: SyncProblem | null }
 
 export type Calendar = {
   id: string
@@ -30,6 +37,8 @@ export type ImportOutcome =
   | { ok: true; id: string; schedule: Schedule }
   | { ok: false; canceled: true }
   | { ok: false; canceled: false; error: string }
+
+export type Opening = { dayKey: string; fromNotice: boolean }
 
 export type SettingsView = Preferences & {
   username: string

@@ -55,7 +55,7 @@ export class TrayIcon extends EventEmitter<{ open: []; refresh: [] }> {
       { label: 'Öffnen', click: () => this.emit('open') },
       {
         label: isSyncing ? 'Wird aktualisiert…' : 'Aktualisieren',
-        enabled: !isSyncing && !this.account.isRejected,
+        enabled: !isSyncing && !this.account.isRejected && this.plan.pauseLeft === 0,
         click: () => this.emit('refresh')
       },
       { label: 'Beenden', click: () => app.quit() }

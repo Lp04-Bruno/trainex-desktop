@@ -4,6 +4,7 @@ import {
   nativeTheme,
   screen,
   type BaseWindow,
+  type Rectangle,
   type TitleBarOverlayOptions,
   type WebContents,
   type WebFrameMain
@@ -11,6 +12,7 @@ import {
 import { EventEmitter } from 'events'
 import { join } from 'path'
 import { setTimeout as wait } from 'timers/promises'
+import type { Opening } from '../../shared/api'
 import { dayKeyFromDate } from '../../shared/date'
 import type { EventName, Payload } from '../../shared/requests'
 import { appIcon, resource } from '../resources'
@@ -18,10 +20,10 @@ import type { SettingsService } from '../settings/SettingsService'
 import { openStartWindow } from './startWindow'
 import { placeOnScreen } from './windowPlace'
 
-export class MainWindow extends EventEmitter<{ ready: []; reopened: [] }> {
+export class MainWindow extends EventEmitter<{ ready: [] }> {
   private window: BrowserWindow | null = null
   private startWindow: BaseWindow | null = null
-  private inTray = false
+  private opening: Opening | null = null
   private quitting = false
 
   constructor(
@@ -32,6 +34,8 @@ export class MainWindow extends EventEmitter<{ ready: []; reopened: [] }> {
     app.on('before-quit', () => {
       this.quitting = true
     })
+    // Without a listener, Electron quits as soon as the window has gone to the tray
+    app.on('window-all-closed', () => {})
     nativeTheme.on('updated', () => this.window?.setTitleBarOverlay(windowButtons()))
   }
 
@@ -55,11 +59,21 @@ export class MainWindow extends EventEmitter<{ ready: []; reopened: [] }> {
   }
 
   open(): void {
-    const icon = appIcon()
-    const saved = this.settings.current.window
-    const screens = screen.getAllDisplays().map((display) => display.workArea)
-    const place = saved && placeOnScreen(saved, screens)
+    const place = this.savedPlace()
+    this.create(place)
 
+    const picture = resource('splash.png')
+    if (!picture) return
+    const { maximized } = this.settings.current.window ?? {}
+    const over = place && maximized ? screen.getDisplayMatching(place).workArea : place
+    // Opened any sooner, it would hold up the page with the plan
+    setTimeout(() => {
+      if (this.window && !this.isVisible) this.startWindow = openStartWindow(picture, over)
+    })
+  }
+
+  private create(place = this.savedPlace()): void {
+    const icon = appIcon()
     const window = new BrowserWindow({
       width: 1100,
       height: 720,
@@ -82,19 +96,19 @@ export class MainWindow extends EventEmitter<{ ready: []; reopened: [] }> {
       clearTimeout(fallback)
       await firstPaint(window)
       this.closeStartWindow()
-      if (!window.isDestroyed()) this.emit('ready')
+      if (!this.quitting) this.emit('ready')
     })
-    window.on('close', (event) => {
+    window.on('close', () => {
       this.rememberPlace(window)
-      if (this.quitting || !this.goesToTray()) return
-      event.preventDefault()
-      this.inTray = true
-      window.hide()
+      clearTimeout(fallback)
+      this.closeStartWindow()
+      // Not only once it is closed: until then, a click on the tray would reach a destroyed window
+      this.window = null
+      this.opening = null
     })
     window.on('session-end', () => this.rememberPlace(window))
     window.on('closed', () => {
-      this.closeStartWindow()
-      this.window = null
+      if (this.goesToTray()) return
       // A sync may still be using its hidden window, which would keep the app running
       app.quit()
     })
@@ -106,14 +120,6 @@ export class MainWindow extends EventEmitter<{ ready: []; reopened: [] }> {
     } else {
       window.loadFile(join(__dirname, '../renderer/index.html'))
     }
-
-    const picture = resource('splash.png')
-    if (!picture) return
-    const over = place && saved?.maximized ? screen.getDisplayMatching(place).workArea : place
-    // Opened any sooner, it would hold up the page with the plan
-    setTimeout(() => {
-      if (this.window && !this.isVisible) this.startWindow = openStartWindow(picture, over)
-    })
   }
 
   show(): void {
@@ -122,21 +128,37 @@ export class MainWindow extends EventEmitter<{ ready: []; reopened: [] }> {
     this.window.show()
   }
 
-  bringToFront(): void {
-    if (!this.window || this.startWindow) return
-    if (this.inTray) {
-      this.inTray = false
-      this.send('openDay', dayKeyFromDate(new Date()))
-      this.emit('reopened')
+  bringToFront(noticeDay?: string): void {
+    if (noticeDay) this.send('openDay', noticeDay)
+    if (this.window?.isMinimized()) this.window.restore()
+    if (this.window && this.isVisible) {
+      this.window.show()
+      this.window.focus()
+      return
     }
-    if (this.window.isMinimized()) this.window.restore()
-    this.window.show()
-    this.window.focus()
+
+    if (noticeDay) this.opening = { dayKey: noticeDay, fromNotice: true }
+    if (this.window) return
+    this.opening ??= { dayKey: dayKeyFromDate(new Date()), fromNotice: false }
+    this.create()
+  }
+
+  /** The day a new page starts with, null if it may choose one itself. */
+  takeOpening(): Opening | null {
+    const { opening } = this
+    this.opening = null
+    return opening
   }
 
   private closeStartWindow(): void {
     this.startWindow?.destroy()
     this.startWindow = null
+  }
+
+  private savedPlace(): Rectangle | undefined {
+    const saved = this.settings.current.window
+    const screens = screen.getAllDisplays().map((display) => display.workArea)
+    return saved && placeOnScreen(saved, screens)
   }
 
   private rememberPlace(window: BrowserWindow): void {

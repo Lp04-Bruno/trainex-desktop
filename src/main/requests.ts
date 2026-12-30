@@ -50,12 +50,13 @@ function answersFrom(parts: Parts): Answers {
     result.ok ? { ok: true, schedule: schedule.current } : result
 
   return {
+    getOpening: () => window.takeOpening(),
     pageDrawn: () => window.show(),
 
     getSchedule: () => schedule.current,
     signIn: async (login) => withSchedule(await plan.signIn(login)),
     refresh: async () => withSchedule(await plan.refresh()),
-    getSyncProblem: () => plan.problem,
+    getSyncState: () => ({ busy: plan.isSyncing, problem: plan.problem }),
     deletePlan: () => {
       try {
         plan.delete()

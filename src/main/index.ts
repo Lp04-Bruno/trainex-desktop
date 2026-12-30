@@ -70,16 +70,16 @@ function start(): void {
   })
 
   tray.on('open', () => window.bringToFront())
-  tray.on('refresh', () => window.send('reload'))
-  notices.on('click', (dayKey) => {
-    window.bringToFront()
-    if (dayKey) window.send('openDay', dayKey)
+  tray.on('refresh', () => {
+    if (window.current) window.send('reload')
+    else void plan.refresh()
   })
+  notices.on('click', (dayKey) => window.bringToFront(dayKey))
   app.on('second-instance', () => window.bringToFront())
-  window.on('reopened', () => void plan.refreshIfDue())
-  window.on('ready', () => {
+  window.once('ready', () => {
     plan.startRefreshing()
     updates.startChecking()
+    window.on('ready', () => void plan.refreshIfDue())
   })
 
   answerRequests({ window, settings, account, plan, calendars, schedule, updates, log })

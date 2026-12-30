@@ -68,3 +68,22 @@ it('keeps the saved plan if the new one cannot be read', async () => {
   expect(await plan.refresh()).toMatchObject({ ok: false, reason: 'unexpected' })
   expect(new PlanStore(dir).read()?.delivered).toMatchObject([{ summary: 'Recht' }])
 })
+
+it('asks TraiNex again only two minutes after the last refresh that worked', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  onTestFinished(() => void vi.useRealTimers())
+  const loadPlan = vi.fn<() => Promise<TrainexAnswer>>()
+  loadPlan.mockResolvedValue({ ok: true, icsText: 'BEGIN:VCALENDAR\nEND:VCALENDAR' })
+  const { plan } = setUp(loadPlan)
+  await plan.signIn(LOGIN)
+
+  loadPlan.mockResolvedValueOnce({ ok: false, error: 'Wartung', reason: 'unavailable' })
+  expect(await plan.refresh()).toMatchObject({ error: 'Wartung' })
+  expect(await plan.refresh()).toEqual({ ok: true })
+
+  vi.advanceTimersByTime(119_000)
+  expect(await plan.refresh()).toMatchObject({ ok: false, tooSoon: true })
+  vi.advanceTimersByTime(1_000)
+  expect(await plan.refresh()).toEqual({ ok: true })
+  expect(loadPlan).toHaveBeenCalledTimes(4)
+})

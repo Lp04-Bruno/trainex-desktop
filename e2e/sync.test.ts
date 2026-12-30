@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import type { ElectronApplication, Page } from 'playwright/test'
+import type { ElectronApplication, Locator, Page } from 'playwright/test'
 import { addDays, dayKeyFromDate } from '../src/shared/date'
 import { appWindow, expect, test } from './testApp'
 import { LOGIN, startTrainexServer, type TrainexServer } from './trainexServer'
@@ -153,6 +153,9 @@ test('announces changes once, leads to them and keeps them at the lesson', async
   server.mode.calendar = plan(lesson(3, 'Recht', 'Raum 1'), lesson(5, 'Mathe', 'Raum 2'), later)
   await saveLogin(start, env)
 
+  const file = path.join(dir, 'profile', 'settings.json')
+  const settings = JSON.parse(fs.readFileSync(file, 'utf-8'))
+  fs.writeFileSync(file, JSON.stringify({ ...settings, keepRunning: true }))
   server.mode.calendar = plan(lesson(3, 'Recht', 'Raum 7'), later)
   let app = await start(env)
   let page = await appWindow(app)
@@ -160,7 +163,15 @@ test('announces changes once, leads to them and keeps them at the lesson', async
   await expect(page.getByRole('alert')).toContainText('aktualisiert')
   expect(await notices(app)).toEqual(['2 Änderungen in den nächsten 7 Tagen'])
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await app.evaluate(() => (globalThis as unknown as WithNotices).notices[0].emit('click'))
+  const clickNotice = (): Promise<unknown> =>
+    app.evaluate(() => (globalThis as unknown as WithNotices).notices[0].emit('click'))
+  await clickNotice()
+  await expect(page.locator('.agenda')).toContainText('Raum 7 statt Raum 1')
+
+  await closeWindow(app)
+  await expect.poll(() => windows(app)).toBe(0)
+  await clickNotice()
+  page = await appWindow(app)
   await expect(page.locator('.agenda')).toContainText('Raum 7 statt Raum 1')
   await app.close()
 
@@ -198,8 +209,11 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   await messages.check()
   await expect(keepRunning).toBeChecked()
 
+  await page.getByRole('button', { name: 'Zum Plan' }).click()
+  await page.getByRole('radio', { name: 'Monat' }).click()
+
   await closeWindow(app)
-  await expect.poll(() => isShown(app)).toBe(false)
+  await expect.poll(() => windows(app)).toBe(0)
   server.mode.calendar = calendar.replace('Raum 204', 'Raum 305')
   expect(await trayMenu(app)).toEqual([
     expect.stringMatching(/^Stand: heute, \d\d:\d\d$/),
@@ -209,11 +223,25 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   ])
   await trayMenu(app, 'Aktualisieren')
   await expect.poll(() => notices(app)).toEqual(['Raum geändert'])
+  await expect.poll(() => windows(app)).toBe(0)
+  expect(await trayMenu(app)).not.toContain('Aktualisieren')
 
-  const agenda = page.locator('.agenda')
-  await clickTray(app)
-  await expect.poll(() => isShown(app)).toBe(true)
+  const month = (): Locator => page.getByRole('radio', { name: 'Monat' })
+  let agenda = page.locator('.agenda')
+  const open = async (how: () => Promise<unknown>): Promise<void> => {
+    await how()
+    page = await appWindow(app)
+    agenda = page.locator('.agenda')
+  }
+  await open(async () => {
+    await clickTray(app)
+    await clickTray(app)
+  })
+  expect(await windows(app)).toBe(1)
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
+  await expect(month()).toBeChecked()
+  await page.keyboard.press('r')
+  await expect(page.getByRole('alert')).toContainText('Bitte warte noch zwei Minuten')
   await page.keyboard.press('ArrowRight')
   await expect(agenda).toContainText('keine Daten')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
@@ -222,7 +250,7 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   await expect.poll(() => isShown(app)).toBe(true)
   await expect(agenda).toContainText('keine Daten')
   await closeWindow(app)
-  await clickTray(app)
+  await open(() => clickTray(app))
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
   let ended = app.waitForEvent('close')
   await trayMenu(app, 'Beenden').catch(() => {})
@@ -231,12 +259,13 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   server.mode.passwordChanged = true
   app = await start(env)
   page = await appWindow(app)
+  await expect(month()).toBeChecked()
   await closeWindow(app)
   await trayMenu(app, 'Aktualisieren')
   await expect.poll(() => notices(app)).toEqual(['Stundenplan wird nicht mehr aktualisiert'])
   expect(await trayMenu(app)).not.toContain('Aktualisieren')
 
-  await clickTray(app)
+  await open(() => clickTray(app))
   await page.getByRole('button', { name: 'Zur Anmeldung' }).click()
   await page.getByRole('button', { name: 'Abmelden' }).click()
   await expect(page.getByLabel('Benutzername')).toBeVisible()
@@ -262,6 +291,9 @@ const trayMenu = (app: ElectronApplication, choose?: string): Promise<string[]> 
 
 const isShown = (app: ElectronApplication): Promise<boolean> =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()))
+
+const windows = (app: ElectronApplication): Promise<number> =>
+  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
 
 const closeWindow = (app: ElectronApplication): Promise<void> =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {})

@@ -23,6 +23,7 @@ type PlanEvents = {
 }
 
 const CHECK_EVERY_MS = 60 * 1000
+const PAUSE_MS = 2 * 60 * 1000
 const REJECTED: SyncProblem = {
   reason: 'login',
   error: 'TraiNex hat das gespeicherte Passwort abgelehnt.'
@@ -35,6 +36,7 @@ export class PlanService extends EventEmitter<PlanEvents> {
   private syncs = 0
   private resets = 0
   private refreshAt = 0
+  private lastRefresh = -Infinity
 
   constructor(
     private readonly store: PlanStore,
@@ -56,6 +58,11 @@ export class PlanService extends EventEmitter<PlanEvents> {
     return this.syncs > 0
   }
 
+  /** How long, in ms, the user still has to wait before asking TraiNex again. */
+  get pauseLeft(): number {
+    return Math.max(0, this.lastRefresh + PAUSE_MS - Date.now())
+  }
+
   startRefreshing(): void {
     const savedAt = Math.min(this.store.savedAt ?? 0, Date.now())
     this.refreshAt = nextRefreshAt(savedAt, null)
@@ -67,13 +74,8 @@ export class PlanService extends EventEmitter<PlanEvents> {
     if (this.isSyncing || Date.now() < this.refreshAt) return
     if (!this.account.hasLogin || this.account.isRejected) return
 
-    this.emit('refreshing', true)
-    try {
-      const login = await this.account.savedLogin().catch(() => null)
-      if (login) await this.sync(login, 'auto')
-    } finally {
-      this.emit('refreshing', false)
-    }
+    const login = await this.account.savedLogin().catch(() => null)
+    if (login) await this.sync(login, 'auto')
   }
 
   async signIn({ stay, ...login }: SignIn): Promise<SyncResult> {
@@ -89,13 +91,21 @@ export class PlanService extends EventEmitter<PlanEvents> {
   }
 
   async refresh(): Promise<SyncResult> {
+    const { pauseLeft } = this
+    if (pauseLeft > 0) return { ok: false, tooSoon: true, error: tooSoon(pauseLeft) }
+
+    let login: SyncLogin | null
     try {
-      const login = await this.account.savedLogin()
-      if (login) return this.sync(login, 'saved')
-      return { ok: false, error: 'Es sind keine Zugangsdaten gespeichert.' }
+      login = await this.account.savedLogin()
     } catch {
       return { ok: false, error: 'Das gespeicherte Passwort konnte nicht entschlüsselt werden.' }
     }
+    if (!login) return { ok: false, error: 'Es sind keine Zugangsdaten gespeichert.' }
+
+    const startedAt = Date.now()
+    const result = await this.sync(login, 'saved')
+    if (result.ok) this.lastRefresh = startedAt
+    return result
   }
 
   delete(): void {
@@ -107,6 +117,7 @@ export class PlanService extends EventEmitter<PlanEvents> {
   reset(): void {
     this.resets++
     this.refreshAt = 0
+    this.lastRefresh = -Infinity
     this.setProblem(null)
     this.delete()
   }
@@ -121,11 +132,11 @@ export class PlanService extends EventEmitter<PlanEvents> {
     source: SyncSource,
     encryptedPassword?: string
   ): Promise<SyncResult> {
-    this.syncs++
+    if (this.syncs++ === 0) this.emit('refreshing', true)
     try {
       return await this.loadAndStore(login, source, encryptedPassword)
     } finally {
-      this.syncs--
+      if (--this.syncs === 0) this.emit('refreshing', false)
     }
   }
 
@@ -183,10 +194,15 @@ export class PlanService extends EventEmitter<PlanEvents> {
       'status',
       isAuto ? 'Stundenplan automatisch aktualisiert.' : 'Stundenplan aktualisiert.'
     )
-    if (isAuto) this.emit('refreshed')
+    this.emit('refreshed')
     if (news.length > 0) this.emit('news', news)
     return { ok: true }
   }
+}
+
+function tooSoon(pauseLeft: number): string {
+  const wait = pauseLeft <= 60_000 ? 'eine Minute' : 'zwei Minuten'
+  return `Der Stundenplan wurde gerade erst aktualisiert. Bitte warte noch ${wait}.`
 }
 
 type ReadAnswer =

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
+import type { Opening } from '../../../shared/api'
 import { hasSchedule, selectDay, useSchedule } from './schedule'
 import { isSignedIn, useSettings } from './settings'
 import { hideToast } from './toast'
@@ -9,6 +10,13 @@ type View = 'planner' | 'settings'
 type Period = 'day' | 'week' | 'month'
 export type SettingsArea = 'account' | 'general' | 'files' | 'data'
 
+const PERIOD_KEY = 'period'
+
+function lastPeriod(): Period {
+  const saved = window.localStorage.getItem(PERIOD_KEY)
+  return saved === 'week' || saved === 'month' ? saved : 'day'
+}
+
 export const useView = create<{
   view: View
   period: Period
@@ -17,11 +25,15 @@ export const useView = create<{
   marked: string | null
 }>(() => ({
   view: 'planner',
-  period: 'day',
+  period: lastPeriod(),
   area: 'account',
   inSetup: false,
   marked: null
 }))
+
+useView.subscribe(({ period }, before) => {
+  if (period !== before.period) window.localStorage.setItem(PERIOD_KEY, period)
+})
 
 const wide = window.matchMedia('(min-width: 760px)')
 
@@ -48,6 +60,12 @@ export const showPeriod = (period: Period): void => useView.setState({ period })
 export function openDay(dayKey: string): void {
   selectDay(dayKey)
   useView.setState((s) => ({ period: isWide() ? s.period : 'day', inSetup: false }))
+}
+
+export function startWith(opening: Opening | null): void {
+  if (!opening || !useSchedule.getState().selectedDayKey) return
+  if (opening.fromNotice) openDay(opening.dayKey)
+  else selectDay(opening.dayKey)
 }
 
 let markTimer: number | undefined

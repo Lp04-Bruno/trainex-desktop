@@ -5,11 +5,13 @@ import type {
   ImportOutcome,
   License,
   News,
+  Opening,
   Schedule,
   SettingsView,
   SignIn,
   SyncOutcome,
   SyncProblem,
+  SyncState,
   UpdateState
 } from './api'
 import type { Preferences } from './settings'
@@ -20,12 +22,13 @@ const event = <Payload>(): { payload: Payload } => ({}) as { payload: Payload }
 
 /** What the page can ask the main process for. Input is checked in main/ipcInput.ts. */
 export const REQUESTS = {
+  getOpening: request<void, Opening | null>(),
   pageDrawn: request<void, void>(),
 
   getSchedule: request<void, Schedule>(),
   signIn: request<SignIn, SyncOutcome>(),
   refresh: request<void, SyncOutcome>(),
-  getSyncProblem: request<void, SyncProblem | null>(),
+  getSyncState: request<void, SyncState>(),
   deletePlan: request<void, Schedule | null>(),
 
   importCalendar: request<void, ImportOutcome>(),
