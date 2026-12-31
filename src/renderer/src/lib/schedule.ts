@@ -1,5 +1,6 @@
 import { dateFromDayKey, dayKeyFromDate, dayKeyFromIso } from '../../../shared/date'
 import type { Lesson } from '../../../shared/plan/lessons'
+import { isExam } from '../../../shared/plan/trainexEvent'
 
 export type DayBucket = {
   key: string
@@ -34,6 +35,9 @@ export function stateOf(lesson: Lesson, nowMs: number): 'past' | 'current' | 'la
   if (Date.parse(lesson.end) <= nowMs) return 'past'
   return Date.parse(lesson.start) <= nowMs ? 'current' : 'later'
 }
+
+export const isExamAhead = (lesson: Lesson, nowMs: number): boolean =>
+  isExam(lesson.note) && !lesson.cancelled && stateOf(lesson, nowMs) !== 'past'
 
 const SHORTEST_PAUSE_MS = 30 * 60_000
 

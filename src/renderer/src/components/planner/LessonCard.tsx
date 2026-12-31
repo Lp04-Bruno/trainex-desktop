@@ -3,23 +3,30 @@ import { formatDuration, formatTime } from '../../../../shared/date'
 import { breaksOf, type Lesson } from '../../../../shared/plan/lessons'
 import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { classes } from '../../lib/dom'
-import { useNow, useSubjectStyle } from '../../stores/schedule'
+import { isExamAhead } from '../../lib/schedule'
+import { useLessonStyle, useNow } from '../../stores/schedule'
 import { Progress } from '../ui/Display'
 import { Icon } from '../ui/Icon'
 import styles from './LessonCard.module.css'
+import { Details, Lecturers, Line, Words } from './LessonParts'
 
 type Props = { lesson: Lesson; state: 'past' | 'current' | 'next' | 'later' }
 
 export function LessonCard({ lesson, state }: Props): ReactElement {
-  const { subject, room, lecturer, start, end, cancelled, change, calendar } = lesson
+  const { subject, room, start, end, cancelled, change, calendar } = lesson
   const [oldRoom, oldTime] = [formerRoom(change), formerTime(change)]
   const { description } = lesson.parts[0]
-  const colors = useSubjectStyle(subject)
+  const colors = useLessonStyle(lesson)
   const [open, setOpen] = useState(false)
   const descriptionId = useId()
+  const look = classes(
+    styles.lesson,
+    styles[cancelled ? 'cancelled' : state],
+    isExamAhead(lesson, useNow()) && styles.exam
+  )
 
   return (
-    <li className={classes(styles.lesson, styles[cancelled ? 'cancelled' : state])} style={colors}>
+    <li className={look} style={colors}>
       <div className={styles.time}>
         <b>{formatTime(start)}</b>
         <span>{formatTime(end)}</span>
@@ -32,22 +39,29 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
             aria-controls={descriptionId}
             onClick={() => setOpen(!open)}
           >
-            {subject}
+            <span>
+              <Words>{subject}</Words>
+            </span>
             <Icon name="down" />
           </button>
         ) : (
-          <div className={styles.subject}>{subject}</div>
+          <div className={styles.subject}>
+            <Words>{subject}</Words>
+          </div>
         )}
+        <Details lesson={lesson} />
         {cancelled && <div>Abgesagt</div>}
         {change === 'added' && <div className={styles.changed}>Neuer Termin</div>}
         {oldTime && <div className={styles.changed}>{oldTime}</div>}
         {(room || oldRoom) && (
           <div className={styles.room}>
-            <b>{room?.number ?? 'Kein Raum'}</b> {room?.building}{' '}
-            {oldRoom && <span className={styles.changed}>{oldRoom}</span>}
+            <Line icon="place">
+              <b>{room?.number ?? 'Kein Raum'}</b> {room?.building}{' '}
+              {oldRoom && <span className={styles.changed}>{oldRoom}</span>}
+            </Line>
           </div>
         )}
-        {lecturer && <div>{lecturer}</div>}
+        <Lecturers lesson={lesson} />
         {calendar && <div>Aus „{calendar}“</div>}
         {breaksOf(lesson).map((pause) => (
           <div key={pause.start}>

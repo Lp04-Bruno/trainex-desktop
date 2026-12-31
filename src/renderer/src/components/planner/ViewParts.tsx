@@ -43,6 +43,7 @@ export function FreeDays({ title, after }: { title: string; after: string }): Re
           <div>
             Weiter geht es am {formatDayTitle(new Date(next.start), new Date(now))}, um{' '}
             {formatTime(next.start)} Uhr mit {next.subject}
+            {next.note && ` (${next.note})`}
             {next.room && (
               <>
                 {' '}

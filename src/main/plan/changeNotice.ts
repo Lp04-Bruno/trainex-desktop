@@ -4,10 +4,12 @@ import { formerRoom } from '../../shared/plan/trainexEvent'
 
 const MOST_LINES = 3
 
+const nameOf = ({ subject, note }: Lesson): string => [subject, note].filter(Boolean).join(', ')
+
 export function noticeFor(lessons: Lesson[]): { title: string; body: string } {
   if (lessons.length === 1) {
     const [lesson] = lessons
-    return { title: titleOf(lesson), body: `${lesson.subject}\n${detailsOf(lesson)}` }
+    return { title: titleOf(lesson), body: `${nameOf(lesson)}\n${detailsOf(lesson)}` }
   }
   const lines = lessons.slice(0, MOST_LINES).map(lineOf)
   const more = lessons.length - lines.length
@@ -32,7 +34,8 @@ function detailsOf({ start, room, change }: Lesson): string {
     .join(', ')
 }
 
-function lineOf({ subject, start, room, change }: Lesson): string {
+function lineOf(lesson: Lesson): string {
+  const { start, room, change } = lesson
   const what =
     change === 'cancelled'
       ? 'abgesagt'
@@ -43,5 +46,5 @@ function lineOf({ subject, start, room, change }: Lesson): string {
           : room
             ? `jetzt in ${room.number}`
             : 'jetzt ohne Raum'
-  return `${formatDayShort(new Date(start))}: ${subject} ${what}`
+  return `${formatDayShort(new Date(start))}: ${nameOf(lesson)} ${what}`
 }

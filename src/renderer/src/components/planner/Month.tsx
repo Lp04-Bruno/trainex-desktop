@@ -9,8 +9,8 @@ import {
 import type { Lesson } from '../../../../shared/plan/lessons'
 import { classes } from '../../lib/dom'
 import { monthKeyOf, monthOf, shortNameOf } from '../../lib/month'
-import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
-import { useNow, useSchedule, useSubjectStyle } from '../../stores/schedule'
+import { isExamAhead, isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
+import { useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
 import { isWide, openDay, openWeek, useIsWide } from '../../stores/view'
 import styles from './Month.module.css'
 import { FreeDays, ViewHeading } from './ViewParts'
@@ -102,14 +102,16 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
 }
 
 function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
-  const colors = useSubjectStyle(lesson.subject)
-  const isPast = stateOf(lesson, useNow()) === 'past'
+  const colors = useLessonStyle(lesson)
+  const now = useNow()
+  const isPast = stateOf(lesson, now) === 'past'
   const { name, number } = shortNameOf(lesson.subject)
   return (
     <span
       className={classes(
         styles.lesson,
-        lesson.cancelled ? styles.cancelled : isPast && styles.past
+        lesson.cancelled ? styles.cancelled : isPast && styles.past,
+        isExamAhead(lesson, now) && styles.exam
       )}
       style={colors}
       data-lesson={lesson.id}
@@ -121,8 +123,14 @@ function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
   )
 }
 
-function describe({ start, end, subject, room, cancelled, change }: Lesson): string {
-  const what = [`${formatTime(start)} bis ${formatTime(end)} ${subject}`, room?.number]
+function describe(lesson: Lesson): string {
+  const { start, end, subject, module, note, room, cancelled, change } = lesson
+  const what = [
+    `${formatTime(start)} bis ${formatTime(end)} ${subject}`,
+    module,
+    note,
+    room?.number
+  ]
   const news = cancelled ? 'abgesagt' : change === 'added' ? 'neuer Termin' : change && 'geändert'
   return [...what, news].filter(Boolean).join(', ')
 }

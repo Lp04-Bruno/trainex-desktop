@@ -7,6 +7,8 @@ const at = (time: string): string => new Date(`2027-01-11T${time}`).toISOString(
 const lesson = (subject: string, change: Change): Lesson => ({
   id: subject,
   subject,
+  module: null,
+  note: subject === 'Mathe' ? 'Klausur' : null,
   room: { number: 'SEM 1.15', building: null },
   lecturer: null,
   start: at('10:15'),
@@ -37,7 +39,7 @@ it('sums up many changes in as many lines as Windows shows', () => {
     title: '5 Änderungen in den nächsten 7 Tagen',
     body: [
       'Mo., 11.01.: Recht abgesagt',
-      'Mo., 11.01.: Mathe jetzt in SEM 1.15',
+      'Mo., 11.01.: Mathe, Klausur jetzt in SEM 1.15',
       'Mo., 11.01.: Sport neu um 10:15 Uhr',
       'und 2 weitere'
     ].join('\n')

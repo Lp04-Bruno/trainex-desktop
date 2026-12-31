@@ -1,0 +1,37 @@
+.break::before {
+  content: '\00AD' / '';
+}
+
+.module,
+.note {
+  display: block;
+  font-size: calc(1em - 1px);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--faded, var(--ink));
+  font-weight: 500;
+}
+
+.exam {
+  font-weight: 700;
+}
+
+.line {
+  display: flex;
+  gap: 4px;
+}
+
+.line svg {
+  width: 13px;
+  height: 1lh;
+}
+
+.line > span {
+  min-width: 0;
+}
+
+.lecturers {
+  color: var(--text);
+}

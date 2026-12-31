@@ -21,7 +21,7 @@
 }
 
 .subject {
-  color: var(--ink);
+  color: var(--faded, var(--ink));
   font-size: 15px;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -93,9 +93,14 @@
   background: color-mix(in srgb, var(--soft) 45%, var(--page));
 }
 
-.past .subject,
-.past b {
-  color: var(--text-muted);
+.past,
+.cancelled {
+  --faded: var(--text-muted);
+  --text: var(--text-muted);
+}
+
+.exam .progress {
+  --accent: var(--page);
 }
 
 .changed {
@@ -107,11 +112,6 @@
   padding: 11px 15px;
   border: 1px solid var(--line);
   background: none;
-}
-
-.cancelled b,
-.cancelled .subject {
-  color: var(--text-muted);
 }
 
 .cancelled .time,

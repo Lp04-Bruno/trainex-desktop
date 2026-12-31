@@ -301,6 +301,7 @@ test('day and week stand side by side, with every name in full down to the small
   const monday = addDays(today, -((today.getDay() + 6) % 7))
   const day = (i: number): Date => addDays(monday, i)
   const long = 'Betriebswirtschaftslehre und Personalwesen 2 - SEM 1.12'
+  const exam = 'Automatisierungstechnik I/Klausur - SEM 1.12'
   savePlan(
     testEnv,
     lesson(day(0), long),
@@ -308,7 +309,7 @@ test('day and week stand side by side, with every name in full down to the small
     lesson(day(1), long, '1000-1130'),
     lesson(day(1), 'Wirtschaftsenglisch - SEM 1.12', '1030-1200'),
     lesson(day(2), 'Kurztest - SEM 1.12', '0815-0900'),
-    lesson(day(3), 'Mathematik - SEM 1.12'),
+    lesson(day(3), exam, '0815-0945', `DESCRIPTION:${exam} (Leiter/-in: Kim Muster)`),
     lesson(day(5), 'Blockseminar - SEM 1.12'),
     lesson(day(9), 'Statistik - SEM 1.12')
   )
@@ -322,6 +323,7 @@ test('day and week stand side by side, with every name in full down to the small
   await expect(week.getByText('frei', { exact: true })).toHaveCount(1)
   await expect(lessons.filter({ hasText: 'Projekttag' })).toContainText('09:00–19:00')
   await expect(week.getByRole('time').last()).toHaveText('10')
+  await expect(lessons.filter({ hasText: 'Kim Muster' })).toContainText('Klausur')
 
   const agenda = view(page, 'Tag')
   await lessons.filter({ hasText: 'Wirtschaftsenglisch' }).click()

@@ -11,7 +11,7 @@ import {
 import type { Lesson } from '../../../shared/plan/lessons'
 import { formatTermineCount } from '../../../shared/plan/trainexEvent'
 import { monthKeyOf, monthOf } from '../lib/month'
-import { groupByDay, loadedRange, type DayBucket, type Range } from '../lib/schedule'
+import { groupByDay, isExamAhead, loadedRange, type DayBucket, type Range } from '../lib/schedule'
 import { subjectKey, withColors, type SubjectColors } from '../lib/subjectColors'
 import { openingDayOf, weekOf } from '../lib/week'
 import { showToast } from './toast'
@@ -153,8 +153,17 @@ export async function deleteSchedule(): Promise<void> {
   showToast('success', 'Stundenplan und Log gelöscht.')
 }
 
-export function useSubjectStyle(subject: string): CSSProperties {
-  const color = useSchedule((s) => s.colors[subjectKey(subject)])
+export function useLessonStyle(lesson: Lesson): CSSProperties {
+  const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
+  if (isExamAhead(lesson, useNow())) {
+    return {
+      '--soft': `var(--subject-${color})`,
+      '--ink': 'var(--page)',
+      '--text': 'var(--page)',
+      '--text-muted': 'var(--page)',
+      '--changed': 'var(--page)'
+    } as CSSProperties
+  }
   return {
     '--ink': `var(--subject-${color})`,
     '--soft': `var(--subject-${color}-soft)`

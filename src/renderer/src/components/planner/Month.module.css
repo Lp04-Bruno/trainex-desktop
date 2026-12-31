@@ -108,7 +108,7 @@
 }
 
 .past,
-.outside .lesson {
+.outside .lesson:not(.exam) {
   background: color-mix(in srgb, var(--soft) 45%, var(--page));
   color: var(--text-muted);
 }

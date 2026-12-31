@@ -5,8 +5,9 @@ import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { classes } from '../../lib/dom'
 import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
-import { useNow, useSchedule, useSubjectStyle } from '../../stores/schedule'
+import { useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
 import { openDay, useIsWide, useView } from '../../stores/view'
+import { Details, Lecturers, Line, Words } from './LessonParts'
 import { FreeDays, ViewHeading } from './ViewParts'
 import styles from './Week.module.css'
 
@@ -94,11 +95,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
         {week.map((day, i) => (
           <div key={day.key} className={styles.long} style={{ gridColumn: i + 2 }}>
             {day.lessons.filter(isLong).map((lesson) => (
-              <WeekLesson key={lesson.id} lesson={lesson} dayKey={day.key} look={look(lesson)}>
-                <span>
-                  {formatTime(lesson.start)}–{formatTime(lesson.end)} <NewMark lesson={lesson} />
-                </span>
-              </WeekLesson>
+              <WeekLesson key={lesson.id} lesson={lesson} dayKey={day.key} look={look(lesson)} />
             ))}
           </div>
         ))}
@@ -115,12 +112,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
                 marginLeft: `calc(${(block.lane / block.lanes) * 100}% + 3px)`,
                 width: `calc(${100 / block.lanes}% - 6px)`
               }}
-            >
-              <span>
-                {block.lesson.cancelled ? 'Abgesagt' : <b>{block.lesson.room?.number}</b>}{' '}
-                <NewMark lesson={block.lesson} />
-              </span>
-            </WeekLesson>
+            />
           ))
         )}
         {showNow && (
@@ -167,36 +159,32 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
   )
 }
 
-function NewMark({ lesson }: { lesson: Lesson }): ReactElement | null {
-  if (!lesson.change || lesson.cancelled) return null
-  return <span className={styles.changed}>neu</span>
-}
-
 type WeekLessonProps = {
   lesson: Lesson
   dayKey: string
   look: string
   style?: CSSProperties
-  children: ReactElement
 }
 
-function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps): ReactElement {
-  const colors = useSubjectStyle(lesson.subject)
+function WeekLesson({ lesson, dayKey, look, style }: WeekLessonProps): ReactElement {
+  const colors = useLessonStyle(lesson)
   const button = useRef<HTMLButtonElement>(null)
   const isMarked = useView((s) => s.marked === lesson.id)
   useEffect(() => {
     if (isMarked) button.current?.scrollIntoView({ block: 'nearest' })
   }, [isMarked])
 
-  const { subject, room, lecturer, change, calendar } = lesson
+  const { subject, module, note, room, lecturer, change, calendar, cancelled } = lesson
   const place = room && (room.building ? `${room.number} (${room.building})` : room.number)
   const time = `${formatTime(lesson.start)} bis ${formatTime(lesson.end)}`
   const details = [
     [time, formerTime(change)].filter(Boolean).join(' '),
     subject,
+    module,
+    note,
     [place, formerRoom(change)].filter(Boolean).join(' '),
     lecturer,
-    lesson.cancelled && 'abgesagt',
+    cancelled && 'abgesagt',
     change === 'added' && 'neuer Termin',
     calendar && `aus „${calendar}“`
   ].filter(Boolean)
@@ -213,8 +201,25 @@ function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps):
       tabIndex={-1}
       onClick={() => openDay(dayKey)}
     >
-      <span className={styles.subject}>{subject}</span>
-      {children}
+      <span className={styles.subject}>
+        <Words>{subject}</Words>
+      </span>
+      <Details lesson={lesson} />
+      {isLong(lesson) && (
+        <span>
+          {formatTime(lesson.start)}–{formatTime(lesson.end)}
+        </span>
+      )}
+      <span className={styles.room}>
+        {cancelled
+          ? 'Abgesagt'
+          : (room || change) && (
+              <Line icon="place">
+                <b>{room?.number}</b> {change && <span className={styles.changed}>neu</span>}
+              </Line>
+            )}
+      </span>
+      <Lecturers lesson={lesson} />
     </button>
   )
 }
