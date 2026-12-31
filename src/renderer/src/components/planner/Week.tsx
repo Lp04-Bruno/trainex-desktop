@@ -1,4 +1,11 @@
-import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactElement,
+  type RefObject
+} from 'react'
 import { dayKeyFromDate, formatDayTitle, formatTime, formatWeek } from '../../../../shared/date'
 import type { Lesson } from '../../../../shared/plan/lessons'
 import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
@@ -14,6 +21,8 @@ import styles from './Week.module.css'
 const STEP = 5
 const SMALLEST_HOUR = 38
 const FIRST_ROW = 3
+// The line of an hour is that much taller than its digits, above and below
+const DIGIT_SPACE = 3
 
 export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): ReactElement {
   const now = new Date(useNow())
@@ -55,11 +64,11 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
     : []
   const nowMinute = now.getHours() * 60 + now.getMinutes()
   const showNow = axis && today >= 0 && nowMinute >= axis.from && nowMinute < axis.to
-  // Measured at the smallest hour, where the time covers the most minutes
-  const isCovered = (hour: number): boolean =>
-    Boolean(showNow) && nowMinute > hour * 60 - 14 && nowMinute < hour * 60 + 42
   const look = (lesson: Lesson): string =>
     styles[lesson.cancelled ? 'cancelled' : today >= 0 ? stateOf(lesson, now.getTime()) : 'later']
+
+  const grid = useRef<HTMLDivElement>(null)
+  useHoursClearOfNow(grid)
 
   const isFree = week.every((day) => day.lessons.length === 0)
   const style = {
@@ -71,7 +80,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
 
   return (
     <div className={styles.scroll}>
-      <div className={styles.grid} style={style}>
+      <div ref={grid} className={styles.grid} style={style}>
         <div className={styles.corner} />
         {hours.map(({ hour, span }) => (
           <div
@@ -82,9 +91,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
               minHeight: span * SMALLEST_HOUR
             }}
           >
-            {!isCovered(hour) && (
-              <time dateTime={`${String(hour).padStart(2, '0')}:00`}>{hour}</time>
-            )}
+            <time dateTime={`${String(hour).padStart(2, '0')}:00`}>{hour}</time>
           </div>
         ))}
 
@@ -128,6 +135,24 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
       </div>
     </div>
   )
+}
+
+/** Hides the number of an hour while the current time would cover it. */
+function useHoursClearOfNow(grid: RefObject<HTMLDivElement | null>): void {
+  useLayoutEffect(() => {
+    const { current } = grid
+    if (!current) return
+    const watcher = new ResizeObserver(() => {
+      const now = current.querySelector(`.${styles.now}`)?.getBoundingClientRect()
+      for (const hour of current.querySelectorAll('time')) {
+        const { top, bottom } = hour.getBoundingClientRect()
+        const isCovered = now && top + DIGIT_SPACE < now.bottom && bottom - DIGIT_SPACE > now.top
+        hour.style.visibility = isCovered ? 'hidden' : ''
+      }
+    })
+    watcher.observe(current)
+    return () => watcher.disconnect()
+  })
 }
 
 const range = (from: number, to: number): number[] =>
