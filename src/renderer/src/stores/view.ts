@@ -32,10 +32,6 @@ export const useView = create<{
   marked: null
 }))
 
-useView.subscribe(({ period }, before) => {
-  if (period !== before.period) window.localStorage.setItem(PERIOD_KEY, period)
-})
-
 const wide = window.matchMedia('(min-width: 760px)')
 
 function followWidth(onChange: () => void): () => void {
@@ -59,6 +55,8 @@ export function usePeriodInTitle(): Period {
 let running: ViewTransition | null = null
 
 function switchTo(period: Period, change: () => void): void {
+  // The change waits for the next frame, which never comes if the window closes right now
+  window.localStorage.setItem(PERIOD_KEY, period)
   if (running) {
     running.skipTransition()
     void running.updateCallbackDone.then(change)
