@@ -55,7 +55,7 @@
 
 .sliding {
   display: block;
-  animation: slide 180ms ease-out;
+  animation: slide var(--move);
 }
 
 .left {

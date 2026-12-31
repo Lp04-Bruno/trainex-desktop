@@ -59,8 +59,8 @@
   margin-top: 3px;
   opacity: 0;
   transition:
-    transform 140ms ease-out,
-    opacity 140ms ease-out;
+    transform var(--move),
+    opacity var(--move);
 }
 
 .lesson:hover svg,

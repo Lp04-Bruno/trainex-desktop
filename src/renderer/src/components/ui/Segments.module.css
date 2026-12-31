@@ -1,11 +1,25 @@
 .segments {
+  position: relative;
   display: inline-flex;
+  anchor-scope: --chosen;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--page);
 }
 
+.segments::before {
+  position: absolute;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius);
+  background: var(--surface);
+  content: '';
+  position-anchor: --chosen;
+  transition: inset var(--move);
+}
+
 .item {
+  position: relative;
   min-height: 34px;
   padding: 5px 14px;
   border: 1px solid transparent;
@@ -14,6 +28,7 @@
   color: var(--text-muted);
   font-weight: 600;
   cursor: pointer;
+  transition: color var(--move);
 }
 
 .item:hover {
@@ -21,7 +36,6 @@
 }
 
 .item[data-state='on'] {
-  border-color: var(--text-muted);
-  background: var(--surface);
   color: var(--text);
+  anchor-name: --chosen;
 }

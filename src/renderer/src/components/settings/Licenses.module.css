@@ -20,7 +20,7 @@
   width: 14px;
   color: var(--text-muted);
   transform: rotate(-90deg);
-  transition: transform 150ms ease;
+  transition: transform var(--move);
 }
 
 .license[open] svg {

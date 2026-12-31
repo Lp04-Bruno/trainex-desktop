@@ -16,6 +16,9 @@
   padding: 12px 10px;
   border-right: 1px solid var(--line);
   background: var(--surface);
+  animation: var(--appear);
+
+  --from: 0;
 }
 
 .area {
@@ -57,8 +60,12 @@
   outline: none;
 }
 
+/* Not on the content itself, where Radix leaves out the first animation */
 .content > * {
   max-width: 640px;
+  animation: var(--appear);
+
+  --from: 10px;
 }
 
 .content > h2 {

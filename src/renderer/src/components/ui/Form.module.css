@@ -77,7 +77,7 @@
   height: 11px;
   border-radius: 50%;
   background: var(--text-muted);
-  transition: transform 140ms ease-out;
+  transition: transform var(--move);
 }
 
 .switch[data-state='checked'] {

@@ -64,7 +64,9 @@ main:focus {
   scrollbar-color: var(--line) transparent;
 }
 
-.no-animations * {
+.no-animations *,
+.no-animations *::before,
+.no-animations *::after {
   animation: none !important;
   transition: none !important;
 }
@@ -72,6 +74,6 @@ main:focus {
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(var(--from, -4px));
   }
 }

@@ -124,10 +124,14 @@ test('look and animations follow the settings, at once and after a restart', asy
   await expect.poll(() => background(page)).toBe(navy)
 
   const animations = page.getByRole('switch', { name: 'Animationen' })
-  const thumb = animations.locator('span')
-  await expect(thumb, 'whatever Windows says').not.toHaveCSS('transition-duration', '0s')
+  const tempo = (): Promise<string> =>
+    page
+      .getByRole('radio', { name: 'Hell' })
+      .locator('..')
+      .evaluate((choice) => getComputedStyle(choice, '::before').transitionDuration)
+  expect(await tempo(), 'whatever Windows says').not.toBe('0s')
   await animations.uncheck()
-  await expect(thumb).toHaveCSS('transition-duration', '0s')
+  await expect.poll(tempo).toBe('0s')
   await app.close()
 
   page = await appWindow(await start())

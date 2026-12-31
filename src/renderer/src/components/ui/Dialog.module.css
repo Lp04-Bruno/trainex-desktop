@@ -3,7 +3,9 @@
   inset: 48px 0 0;
   z-index: 10;
   background: rgb(8 18 28 / 45%);
-  animation: fade 160ms ease-out;
+  --from: 0;
+
+  animation: var(--appear);
 }
 
 .dialog {
@@ -46,10 +48,4 @@
 .content {
   padding: 4px 20px 12px;
   overflow: auto;
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
 }
