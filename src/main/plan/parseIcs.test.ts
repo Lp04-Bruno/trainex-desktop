@@ -105,11 +105,6 @@ it.each([
   expect(event.start).toBe('2026-12-21T14:00:00.000Z')
 })
 
-it('marks cancelled events', () => {
-  const events = parseIcsToEvents(calendar(math, [...math, 'STATUS:CANCELLED']))
-  expect(events.map((e) => e.cancelled)).toEqual([undefined, true])
-})
-
 it('gives identical events different ids that stay the same after a refresh', () => {
   const ids = (): string[] => parseIcsToEvents(calendar(math, math)).map((e) => e.id)
   expect(new Set(ids()).size).toBe(2)

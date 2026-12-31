@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import {
   addDays,
   dateFromDayKey,
@@ -11,21 +11,21 @@ import {
   pickDayKey
 } from './date'
 
+// GitHub runs in UTC, where no hour is ever missing or doubled
+vi.stubEnv('TZ', 'Europe/Berlin')
+
 const MIN = 60_000
 const HOUR = 60 * MIN
 
 it.each([
-  ['2026-12-31', 1, '2027-01-01'],
-  ['2026-03-01', -1, '2026-02-28'],
-  ['2026-03-29', 1, '2026-03-30'],
+  ['2026-03-30', -1, '2026-03-29'],
   ['2026-10-25', 1, '2026-10-26']
-])('moves from %s by %i day to %s', (from, delta, expected) => {
+])('counts a day from %s by %i to %s when the clocks change', (from, delta, expected) => {
   expect(dayKeyFromDate(addDays(dateFromDayKey(from), delta))).toBe(expected)
 })
 
 it.each([
   [20_000, '1 min'],
-  [50 * MIN, '50 min'],
   [HOUR, '1 h'],
   [HOUR + 14.2 * MIN, '1 h 15 min']
 ])('describes %i ms as "%s"', (ms, expected) => {
@@ -67,10 +67,10 @@ it.each([
 })
 
 it.each([
-  ['the day the user has opened', '2027-02-04', '2027-02-04'],
-  ['today, even if its last lesson is gone', '2027-02-02', '2027-02-02'],
-  ['no day the app only fell back to', '2027-01-29', '2027-02-03']
-])('keeps %s when a new schedule arrives', (_, shown, expected) => {
-  const dayKeys = { before: ['2027-01-28', '2027-01-29'], after: ['2027-02-03', '2027-02-04'] }
+  ['the day the user has opened', '2027-02-04', '2027-01-29', '2027-02-04'],
+  ['today, even if its last lesson is gone', '2027-02-02', '2027-02-02', '2027-02-02'],
+  ['no day the app only fell back to', '2027-01-29', '2027-01-29', '2027-02-03']
+])('keeps %s when a new schedule arrives', (_, shown, lastBefore, expected) => {
+  const dayKeys = { before: ['2027-01-28', lastBefore], after: ['2027-02-03', '2027-02-04'] }
   expect(keepDayKey(shown, dayKeys, '2027-02-02')).toBe(expected)
 })

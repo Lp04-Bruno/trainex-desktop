@@ -9,6 +9,7 @@ import {
   type Locator,
   type Page
 } from 'playwright/test'
+import { addDays, dayKeyFromDate } from '../src/shared/date'
 
 export { expect }
 
@@ -28,6 +29,48 @@ export async function appWindow(app: ElectronApplication): Promise<Page> {
 
 export const view = (page: Page, name: 'Tag' | 'Woche' | 'Monat'): Locator =>
   page.getByRole('region', { name })
+
+export async function openSettings(page: Page, tab: string): Promise<void> {
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByRole('tab', { name: tab }).click()
+}
+
+export async function chooseFile(
+  app: ElectronApplication,
+  file: string,
+  ics: string
+): Promise<void> {
+  fs.writeFileSync(file, ics, 'latin1')
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] })
+  }, file)
+}
+
+export const inDays = (days: number): Date =>
+  addDays(new Date(new Date().setHours(0, 0, 0, 0)), days)
+
+/** A lesson as TraiNex writes it. `title` is "subject - room", `more` are further lines. */
+export function lesson(day: Date, title: string, times = '0815-0945', ...more: string[]): string {
+  const [from, to] = times.split('-').map((time) => `${dayKeyFromDate(day)}T${time}00`)
+  return [
+    'BEGIN:VEVENT',
+    `SUMMARY:${title} - phwt_trainex`,
+    `DTSTART:${from.replaceAll('-', '')}`,
+    `DTEND:${to.replaceAll('-', '')}`,
+    ...more,
+    'END:VEVENT'
+  ].join('\r\n')
+}
+
+export const calendar = (...lessons: string[]): string =>
+  ['BEGIN:VCALENDAR', ...lessons, 'END:VCALENDAR'].join('\r\n')
+
+export function savePlan(testEnv: Record<string, string>, ...lessons: string[]): string {
+  const file = path.join(testEnv.TRAINEX_TEST_PROFILE, 'cache', 'latest.ics')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, calendar(...lessons))
+  return file
+}
 
 type Fixtures = {
   dir: string

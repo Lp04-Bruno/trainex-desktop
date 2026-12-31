@@ -4,45 +4,34 @@ import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import type { Locator, Page } from 'playwright/test'
-import { appWindow, expect, mainScript, test, view } from './testApp'
-
-function inDays(days: number): { ics: string; label: string } {
-  const now = new Date()
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
-  const [y, m, day] = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) =>
-    String(n).padStart(2, '0')
-  )
-  const label = d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
-  return { ics: `${y}${m}${day}`, label }
-}
+import { addDays, formatDayAndMonth } from '../src/shared/date'
+import {
+  appWindow,
+  calendar,
+  chooseFile,
+  expect,
+  inDays,
+  lesson,
+  mainScript,
+  openSettings,
+  savePlan,
+  test,
+  view
+} from './testApp'
 
 test('a small window browses the days and opens again as it was, with the saved plan', async ({
   start,
   dir
 }) => {
   const [yesterday, today, free, off, later] = [-1, 0, 1, 2, 3].map(inDays)
-  const file = path.join(dir, 'stundenplan.ics')
-  const event = (day: string, title: string, room: string): string[] => [
-    'BEGIN:VEVENT',
-    `SUMMARY:${title} - ${room} - phwt_trainex`,
-    `DTSTART:${day}T081500`,
-    `DTEND:${day}T094500`,
-    'END:VEVENT'
-  ]
-  const lines = [
-    'BEGIN:VCALENDAR',
-    ...event(yesterday.ics, 'Rechnungswesen', 'Raum 112'),
-    ...event(today.ics, 'Qualitätsprüfung', 'Raum 204'),
-    ...event(off.ics, 'Datenbanken', 'Labor 1').toSpliced(-1, 0, 'STATUS:CANCELLED'),
-    ...event(later.ics, 'Statistik', 'Raum 9'),
-    'END:VCALENDAR'
-  ]
-  fs.writeFileSync(file, lines.join('\r\n'), 'latin1')
-
+  const plan = calendar(
+    lesson(yesterday, 'Rechnungswesen - Raum 112'),
+    lesson(today, 'Qualitätsprüfung - Raum 204'),
+    lesson(off, 'Datenbanken - Labor 1', '0815-0945', 'STATUS:CANCELLED'),
+    lesson(later, 'Statistik - Raum 9')
+  )
   const first = await start()
-  await first.evaluate(({ dialog }, filePath) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] })
-  }, file)
+  await chooseFile(first, path.join(dir, 'stundenplan.ics'), plan)
 
   let page = await appWindow(first)
   const place = { x: 60, y: 40, width: 700, height: 520 }
@@ -53,23 +42,23 @@ test('a small window browses the days and opens again as it was, with the saved 
   await page.getByRole('button', { name: 'Nur eine Kalenderdatei öffnen' }).click()
   const agenda = view(page, 'Tag')
   const title = page.getByRole('heading', { level: 1 })
-  await expect(title).toContainText(today.label)
+  await expect(title).toContainText(formatDayAndMonth(today))
   await expect(agenda).toContainText('Qualitätsprüfung')
   await expect(agenda).toContainText('Raum 204')
 
   await page.getByRole('button', { name: 'Nächster Tag' }).click()
-  await expect(title).toContainText(free.label)
+  await expect(title).toContainText(formatDayAndMonth(free))
   await expect(agenda).toContainText('Keine Termine')
   await expect(agenda).toContainText('um 08:15 Uhr mit Statistik in Raum 9')
-  await page.getByRole('button', { name: `Zum ${later.label}` }).click()
-  await expect(title).toContainText(later.label)
+  await page.getByRole('button', { name: `Zum ${formatDayAndMonth(later)}` }).click()
+  await expect(title).toContainText(formatDayAndMonth(later))
   await expect(agenda).toContainText('Statistik')
   await page.getByRole('button', { name: 'Vorheriger Tag' }).click()
-  await expect(title).toContainText(off.label)
+  await expect(title).toContainText(formatDayAndMonth(off))
   await expect(agenda).toContainText('Datenbanken')
   await expect(agenda).toContainText('Abgesagt')
   await page.getByRole('button', { name: 'Heute', exact: true }).click()
-  await expect(title).toContainText(today.label)
+  await expect(title).toContainText(formatDayAndMonth(today))
 
   await first.close()
   const second = await start()
@@ -81,11 +70,10 @@ test('a small window browses the days and opens again as it was, with the saved 
   const countWindows = (): Promise<number> =>
     second.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows().length)
   await expect.poll(countWindows, 'the start window has gone').toBe(1)
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(today.label)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(formatDayAndMonth(today))
   await expect(view(page, 'Tag')).toContainText('Qualitätsprüfung')
 
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
+  await openSettings(page, 'Kalenderdateien')
   await page.getByRole('switch', { name: '„stundenplan“ anzeigen' }).uncheck()
   await page.getByRole('button', { name: 'Zum Plan' }).click()
   await expect(page.getByRole('main')).toContainText('ausgeblendet')
@@ -121,43 +109,38 @@ test('a second start brings the open window back instead of opening another one'
     .toEqual(['open'])
 })
 
-test('the chosen look applies at once and after a restart, with the built-in font', async ({
-  start
-}) => {
+test('look and animations follow the settings, at once and after a restart', async ({ start }) => {
   const background = (page: Page): Promise<string> =>
     page.evaluate(`getComputedStyle(document.body).backgroundColor`)
   const [white, navy] = ['rgb(255, 255, 255)', 'rgb(15, 26, 38)']
 
-  let app = await start()
+  const app = await start()
   let page = await appWindow(app)
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await page.getByRole('tab', { name: 'Allgemein' }).click()
+  await page.emulateMedia({ colorScheme: null, reducedMotion: 'reduce' })
+  await openSettings(page, 'Allgemein')
   await page.getByRole('radio', { name: 'Hell' }).click()
   await expect.poll(() => background(page)).toBe(white)
   await page.getByRole('radio', { name: 'Dunkel' }).click()
   await expect.poll(() => background(page)).toBe(navy)
-  expect(await page.evaluate(`document.fonts.load('600 14px Inter').then((f) => f.length)`)).toBe(1)
 
-  await page.emulateMedia({ colorScheme: null, reducedMotion: 'reduce' })
-  await page.getByRole('tab', { name: 'Lokale Daten' }).click()
-  await page.getByRole('button', { name: 'Log anzeigen' }).click()
-  const slides = (): Promise<string> =>
-    page.evaluate(
-      `getComputedStyle(document.querySelector('[role=alert]').parentElement).transitionDuration`
-    )
-  expect(await slides()).toBe('0.3s, 0.4s')
-  await page.getByRole('tab', { name: 'Allgemein' }).click()
-  await page.getByRole('switch', { name: 'Animationen' }).uncheck()
-  expect(await slides()).toBe('0s')
+  const animations = page.getByRole('switch', { name: 'Animationen' })
+  const thumb = animations.locator('span')
+  await expect(thumb, 'whatever Windows says').not.toHaveCSS('transition-duration', '0s')
+  await animations.uncheck()
+  await expect(thumb).toHaveCSS('transition-duration', '0s')
   await app.close()
 
-  app = await start()
-  page = await appWindow(app)
+  page = await appWindow(await start())
   await expect.poll(() => background(page)).toBe(navy)
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await page.getByRole('tab', { name: 'Allgemein' }).click()
+  await openSettings(page, 'Allgemein')
   await expect(page.getByRole('switch', { name: 'Animationen' })).not.toBeChecked()
+})
 
+test('the font and the licenses are built in', async ({ start }) => {
+  const page = await appWindow(await start())
+  expect(await page.evaluate(`document.fonts.load('600 14px Inter').then((f) => f.length)`)).toBe(1)
+
+  await openSettings(page, 'Allgemein')
   await page.getByRole('button', { name: 'Lizenzen' }).click()
   const license = page.getByRole('dialog').getByRole('group').filter({ hasText: 'ical.js' })
   await license.locator('summary').click()
@@ -167,8 +150,7 @@ test('the chosen look applies at once and after a restart, with the built-in fon
 test('a message stays while the mouse is on it and can be closed', async ({ start }) => {
   const page = await appWindow(await start())
   await page.clock.install()
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await page.getByRole('tab', { name: 'Lokale Daten' }).click()
+  await openSettings(page, 'Lokale Daten')
   const showLog = page.getByRole('button', { name: 'Log anzeigen' })
   const message = page.getByRole('alert')
 
@@ -196,20 +178,9 @@ test('everything works without a mouse, and shortcuts stay out of the way of typ
   testEnv
 }) => {
   const [today, tomorrow] = [0, 1].map(inDays)
-  const cache = path.join(testEnv.TRAINEX_TEST_PROFILE, 'cache', 'latest.ics')
-  fs.mkdirSync(path.dirname(cache), { recursive: true })
-  fs.writeFileSync(
-    cache,
-    [
-      'BEGIN:VCALENDAR',
-      'BEGIN:VEVENT',
-      'SUMMARY:Statistik - Raum 9',
-      'DESCRIPTION:Bitte Laptop mitbringen',
-      `DTSTART:${today.ics}T081500`,
-      `DTEND:${today.ics}T094500`,
-      'END:VEVENT',
-      'END:VCALENDAR'
-    ].join('\r\n')
+  savePlan(
+    testEnv,
+    lesson(today, 'Statistik - Raum 9', '0815-0945', 'DESCRIPTION:Bitte Laptop mitbringen')
   )
   const page = await appWindow(await start())
   const { keyboard } = page
@@ -224,9 +195,9 @@ test('everything works without a mouse, and shortcuts stay out of the way of typ
   }
 
   await keyboard.press('ArrowRight')
-  await expect(day).toContainText(tomorrow.label)
+  await expect(day).toContainText(formatDayAndMonth(tomorrow))
   await keyboard.press('t')
-  await expect(day).toContainText(today.label)
+  await expect(day).toContainText(formatDayAndMonth(today))
   await tabTo('Statistik')
   await keyboard.press('Enter')
   await expect(page.getByText('Bitte Laptop mitbringen')).toBeVisible()
@@ -245,7 +216,7 @@ test('everything works without a mouse, and shortcuts stay out of the way of typ
   await expect(page.getByLabel('Benutzername')).toHaveValue('trr')
 
   await page.getByRole('button', { name: 'Zum Plan' }).press('Enter')
-  await expect(day).toContainText(today.label)
+  await expect(day).toContainText(formatDayAndMonth(today))
   await expect(page.getByRole('main')).toBeFocused()
 })
 
@@ -259,7 +230,9 @@ test('invalid requests and dropped files do not get through', async ({ start, di
   await electronApp.evaluate(({ dialog }) => {
     dialog.showSaveDialog = () => Promise.resolve({ canceled: true, filePath: '' })
   })
-  await expect(page.evaluate(`window.api.exportSchedule('exe')`)).rejects.toThrow('invalid')
+  for (const request of [`exportSchedule('exe')`, `changeSettings({ username: 'fremd' })`]) {
+    await expect(page.evaluate(`window.api.${request}`), request).rejects.toThrow('invalid')
+  }
 
   await page.evaluate(`location.href = ${JSON.stringify(pathToFileURL(file).href)}`)
   expect(await page.evaluate(`window.open('about:blank')`)).toBeNull()
@@ -278,18 +251,11 @@ test('everything in the title bar stays clear of the window buttons, down to the
   start,
   testEnv
 }) => {
-  const profile = testEnv.TRAINEX_TEST_PROFILE
-  const old = new Date(Date.now() - 9 * 86_400_000)
-  const day = `${old.getFullYear() - 1}1231`
-  const cache = path.join(profile, 'cache', 'latest.ics')
-  fs.mkdirSync(path.dirname(cache), { recursive: true })
-  fs.writeFileSync(
-    cache,
-    `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Test\r\nDTSTART:${day}T081500\r\nDTEND:${day}T094500\r\nEND:VEVENT\r\nEND:VCALENDAR`
-  )
+  const old = inDays(-9)
+  const cache = savePlan(testEnv, lesson(new Date(old.getFullYear() - 1, 11, 31), 'Test'))
   fs.utimesSync(cache, old, old)
   fs.writeFileSync(
-    path.join(profile, 'settings.json'),
+    path.join(testEnv.TRAINEX_TEST_PROFILE, 'settings.json'),
     JSON.stringify({ version: 1, username: 'test', loginRejected: true, lastVersion: '99.0.0' })
   )
 
@@ -331,37 +297,20 @@ test('day and week stand side by side, with every name in full down to the small
   start,
   testEnv
 }) => {
-  const now = new Date()
-  const monday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() - ((now.getDay() + 6) % 7)
-  )
-  const day = (i: number): Date =>
-    new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)
-  const event = (i: number, from: string, to: string, title: string): string[] => {
-    const [y, m, d] = [day(i).getFullYear(), day(i).getMonth() + 1, day(i).getDate()]
-    const date = [y, m, d].map((n) => String(n).padStart(2, '0')).join('')
-    const times = [`DTSTART:${date}T${from}00`, `DTEND:${date}T${to}00`]
-    return ['BEGIN:VEVENT', `SUMMARY:${title} - SEM 1.12`, ...times, 'END:VEVENT']
-  }
-  const long = 'Betriebswirtschaftslehre und Personalwesen 2'
-  const cache = path.join(testEnv.TRAINEX_TEST_PROFILE, 'cache', 'latest.ics')
-  fs.mkdirSync(path.dirname(cache), { recursive: true })
-  fs.writeFileSync(
-    cache,
-    [
-      'BEGIN:VCALENDAR',
-      ...event(0, '0815', '0945', long),
-      ...event(0, '0900', '1900', 'Projekttag'),
-      ...event(1, '1000', '1130', long),
-      ...event(1, '1030', '1200', 'Wirtschaftsenglisch'),
-      ...event(2, '0815', '0900', 'Kurztest'),
-      ...event(3, '0815', '0945', 'Mathematik'),
-      ...event(5, '0815', '0945', 'Blockseminar'),
-      ...event(9, '0815', '0945', 'Statistik'),
-      'END:VCALENDAR'
-    ].join('\r\n')
+  const today = inDays(0)
+  const monday = addDays(today, -((today.getDay() + 6) % 7))
+  const day = (i: number): Date => addDays(monday, i)
+  const long = 'Betriebswirtschaftslehre und Personalwesen 2 - SEM 1.12'
+  savePlan(
+    testEnv,
+    lesson(day(0), long),
+    lesson(day(0), 'Projekttag - SEM 1.12', '0900-1900'),
+    lesson(day(1), long, '1000-1130'),
+    lesson(day(1), 'Wirtschaftsenglisch - SEM 1.12', '1030-1200'),
+    lesson(day(2), 'Kurztest - SEM 1.12', '0815-0900'),
+    lesson(day(3), 'Mathematik - SEM 1.12'),
+    lesson(day(5), 'Blockseminar - SEM 1.12'),
+    lesson(day(9), 'Statistik - SEM 1.12')
   )
 
   const app = await start()
@@ -379,16 +328,14 @@ test('day and week stand side by side, with every name in full down to the small
   await expect(agenda).toContainText('Wirtschaftsenglisch')
   await expect(week.getByRole('button', { pressed: true })).toContainText(String(day(1).getDate()))
 
-  const label = (d: Date): string =>
-    d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
   const opened = agenda.getByRole('heading', { level: 2 })
   const next = page.getByRole('button', { name: 'Nächste Woche' })
   const place = await next.boundingBox()
   await next.click()
   expect(await next.boundingBox()).toEqual(place)
-  await expect(opened).toContainText(label(day(9)))
+  await expect(opened).toContainText(formatDayAndMonth(day(9)))
   await page.getByRole('button', { name: 'Vorherige Woche' }).click()
-  await expect(opened).toContainText(label(now.getDay() === 0 ? monday : now))
+  await expect(opened).toContainText(formatDayAndMonth(today.getDay() === 0 ? monday : today))
 
   for (const width of [1100, 760, 640]) {
     await app.evaluate(
@@ -412,23 +359,14 @@ test('the month leads to its days and tells free ones from those that are not lo
   testEnv
 }) => {
   const year = new Date().getFullYear() + 1
-  const lesson = (day: string, hour: string, title: string): string[] => [
-    'BEGIN:VEVENT',
-    `SUMMARY:${title} - SEM 1.12`,
-    `DTSTART:${year}${day}T${hour}0000`,
-    `DTEND:${year}${day}T${hour}4500`,
-    'END:VEVENT'
-  ]
   const names = ['Recht', 'Automatisierungstechnik II', 'Statistik', 'Sport']
-  const cache = path.join(testEnv.TRAINEX_TEST_PROFILE, 'cache', 'latest.ics')
-  fs.mkdirSync(path.dirname(cache), { recursive: true })
-  const lines = [
-    'BEGIN:VCALENDAR',
-    ...names.flatMap((name, i) => lesson('0315', `1${i}`, name)),
-    ...lesson('0318', '10', 'Mathematik'),
-    'END:VCALENDAR'
-  ]
-  fs.writeFileSync(cache, lines.join('\r\n'))
+  savePlan(
+    testEnv,
+    ...names.map((name, i) =>
+      lesson(new Date(year, 2, 15), `${name} - SEM 1.12`, `1${i}00-1${i}45`)
+    ),
+    lesson(new Date(year, 2, 18), 'Mathematik - SEM 1.12', '1000-1045')
+  )
 
   const app = await start()
   const page = await appWindow(app)

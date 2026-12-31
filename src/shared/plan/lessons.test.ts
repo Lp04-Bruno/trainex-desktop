@@ -5,22 +5,23 @@ import { breaksOf, toLessons } from './lessons'
 const ADDRESS = 'Private Hochschule // Musterweg 1 // 12345 Musterstadt'
 
 function entry(from: string, to: string, change: Partial<Entry> = {}): TrainexEvent {
-  const { subject, room, lecturer, cancelled } = { ...ENTRY, ...change }
+  const { subject, room, lecturers, cancelled } = { ...ENTRY, ...change }
+  const names = lecturers.map((name) => `Leiter/-in: ${name} `).join('//Co-')
   return {
     id: from,
     summary: [subject, room, 'phwt_trainex'].filter(Boolean).join(' - '),
     start: new Date(`2027-01-11T${from}`).toISOString(),
     end: new Date(`2027-01-11T${to}`).toISOString(),
     location: `${room} - ${ADDRESS}`.trim(),
-    description: `${subject} - ${room} - Kurs 2026/${lecturer}  ab ${from} Uhr - Hinweis`,
+    description: `${subject} - ${room} - ${subject} (Kurs)  ab ${from} Uhr - Hinweis (${names})`,
     ...(cancelled ? { cancelled } : {})
   }
 }
-type Entry = { subject: string; room: string; lecturer: string; cancelled: boolean }
+type Entry = { subject: string; room: string; lecturers: string[]; cancelled: boolean }
 const ENTRY: Entry = {
   subject: 'Recht (VL/ÜB)',
   room: 'SEM 1.12 (Hauptgebäude)',
-  lecturer: 'Muster-Beispiel Kim',
+  lecturers: ['Muster-Beispiel Kim'],
   cancelled: false
 }
 
@@ -39,6 +40,25 @@ it('takes subject, room, building and lecturer apart', () => {
   expect(noRoom).toMatchObject({ subject: 'Projekttag', room: null })
   expect(dash).toMatchObject({ subject: 'Klausur - Teil 2', room: { number: 'LAB U.07' } })
   expect(foreign).toMatchObject({ subject: 'Lerngruppe - Recht', room: { number: 'Bibliothek' } })
+})
+
+it('names all lecturers, also of a subject with a slash', () => {
+  const [both, nobody] = toLessons([
+    entry('08:15', '09:45', { subject: 'C/C++', lecturers: ['Muster Kim', 'Probe Toni'] }),
+    entry('10:00', '11:30', { subject: 'C/C++', lecturers: [] })
+  ])
+  expect(both).toMatchObject({ subject: 'C/C++', lecturer: 'Muster Kim, Probe Toni' })
+  expect(nobody).toMatchObject({ subject: 'C/C++', lecturer: null })
+})
+
+it('names the lecturer behind the course', () => {
+  const [extra] = toLessons([
+    {
+      ...entry('08:15', '09:45'),
+      description: 'Recht - SEM 1.12 (H1) - Informatik 2024/Kim Muster  ab 08:15 Uhr - Hinweis.'
+    }
+  ])
+  expect(extra.lecturer).toBe('Kim Muster')
 })
 
 it('joins a double lesson and keeps its break', () => {
@@ -64,7 +84,7 @@ it('joins a double lesson and keeps its break', () => {
 
 it.each([
   ['another room', '10:00', { room: 'SEM 1.15 (Hauptgebäude)' }],
-  ['another lecturer', '10:00', { lecturer: 'Probe Toni' }],
+  ['another lecturer', '10:00', { lecturers: ['Probe Toni'] }],
   ['a cancelled half', '10:00', { cancelled: true }],
   ['a long break', '10:15', {}]
 ])('keeps the halves apart: %s', (_, from, change) => {
