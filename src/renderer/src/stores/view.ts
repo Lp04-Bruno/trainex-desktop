@@ -8,7 +8,7 @@ import { isWaiting, useUpdate } from './update'
 
 type View = 'planner' | 'settings'
 type Period = 'day' | 'week' | 'month'
-export type SettingsArea = 'account' | 'general' | 'files' | 'data'
+export type SettingsArea = 'account' | 'general' | 'files' | 'data' | 'about'
 
 const PERIOD_KEY = 'period'
 
@@ -102,7 +102,7 @@ export function openAccount(): void {
 
 export function openSettingsOrUpdate(): void {
   if (isWaiting(useUpdate.getState())) {
-    showArea('general')
+    showArea('about')
     hideToast()
   }
   openSettings()

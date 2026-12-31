@@ -73,13 +73,13 @@ test('a small window browses the days and opens again as it was, with the saved 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(formatDayAndMonth(today))
   await expect(view(page, 'Tag')).toContainText('Qualitätsprüfung')
 
-  await openSettings(page, 'Kalenderdateien')
+  await openSettings(page, 'Kalender')
   await page.getByRole('switch', { name: '„stundenplan“ anzeigen' }).uncheck()
   await page.getByRole('button', { name: 'Zum Plan' }).click()
   await expect(page.getByRole('main')).toContainText('ausgeblendet')
   await second.close()
   page = await appWindow(await start())
-  await page.getByRole('button', { name: 'Zu den Kalenderdateien' }).click()
+  await page.getByRole('button', { name: 'Zu den Kalendern' }).click()
   await page.getByRole('button', { name: '„stundenplan“ entfernen' }).click()
   await page.getByRole('button', { name: 'Zurück' }).click()
   await expect(page.getByRole('heading', { name: 'Stundenplan einrichten' })).toBeVisible()
@@ -140,8 +140,8 @@ test('the font and the licenses are built in', async ({ start }) => {
   const page = await appWindow(await start())
   expect(await page.evaluate(`document.fonts.load('600 14px Inter').then((f) => f.length)`)).toBe(1)
 
-  await openSettings(page, 'Allgemein')
-  await page.getByRole('button', { name: 'Lizenzen' }).click()
+  await openSettings(page, 'Über')
+  await page.getByRole('button', { name: 'Lizenzen anzeigen' }).click()
   const license = page.getByRole('dialog').getByRole('group').filter({ hasText: 'ical.js' })
   await license.locator('summary').click()
   await expect(license.getByText('Mozilla Public License')).toBeVisible()
@@ -150,7 +150,7 @@ test('the font and the licenses are built in', async ({ start }) => {
 test('a message stays while the mouse is on it and can be closed', async ({ start }) => {
   const page = await appWindow(await start())
   await page.clock.install()
-  await openSettings(page, 'Lokale Daten')
+  await openSettings(page, 'Daten')
   const showLog = page.getByRole('button', { name: 'Log anzeigen' })
   const message = page.getByRole('alert')
 

@@ -1,6 +1,8 @@
 import { Tabs } from 'radix-ui'
 import type { ReactElement } from 'react'
+import { isWaiting, useUpdate } from '../../stores/update'
 import { showArea, useIsWide, useView, type SettingsArea } from '../../stores/view'
+import { About } from './About'
 import { Account } from './Account'
 import { Files } from './Files'
 import { General } from './General'
@@ -10,13 +12,15 @@ import styles from './SettingsPage.module.css'
 const AREAS: { value: SettingsArea; label: string; Content: () => ReactElement }[] = [
   { value: 'account', label: 'Konto', Content: Account },
   { value: 'general', label: 'Allgemein', Content: General },
-  { value: 'files', label: 'Kalenderdateien', Content: Files },
-  { value: 'data', label: 'Lokale Daten', Content: LocalData }
+  { value: 'files', label: 'Kalender', Content: Files },
+  { value: 'data', label: 'Daten', Content: LocalData },
+  { value: 'about', label: 'Über', Content: About }
 ]
 
 export function SettingsPage(): ReactElement {
   const area = useView((s) => s.area)
   const isWide = useIsWide()
+  const updateWaits = useUpdate(isWaiting) && area !== 'about'
   return (
     <main className={styles.settings} aria-label="Einstellungen" tabIndex={-1}>
       <Tabs.Root
@@ -27,8 +31,16 @@ export function SettingsPage(): ReactElement {
       >
         <Tabs.List className={styles.areas} aria-label="Bereiche">
           {AREAS.map(({ value, label }) => (
-            <Tabs.Trigger key={value} className={styles.area} value={value}>
+            <Tabs.Trigger
+              key={value}
+              className={styles.area}
+              value={value}
+              aria-label={
+                updateWaits && value === 'about' ? `${label}, neue Version verfügbar` : undefined
+              }
+            >
               {label}
+              {updateWaits && value === 'about' && <span className={styles.waiting} />}
             </Tabs.Trigger>
           ))}
         </Tabs.List>

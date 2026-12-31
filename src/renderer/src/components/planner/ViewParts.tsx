@@ -82,7 +82,7 @@ export function NoSchedule(): ReactElement {
             openSettings()
           }}
         >
-          Zu den Kalenderdateien
+          Zu den Kalendern
         </Button>
       </Empty>
     )

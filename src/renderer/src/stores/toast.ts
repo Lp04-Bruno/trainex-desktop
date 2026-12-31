@@ -2,8 +2,10 @@ import { create } from 'zustand'
 
 type Kind = 'error' | 'success' | 'info'
 
+type Action = { label: string; run: () => void }
+
 type ToastState = {
-  toast: { kind: Kind; message: string } | null
+  toast: { kind: Kind; message: string; action?: Action } | null
   visible: boolean
 }
 
@@ -11,9 +13,9 @@ export const useToast = create<ToastState>(() => ({ toast: null, visible: false 
 
 let timer: number | undefined
 
-export function showToast(kind: Kind, message: string): void {
+export function showToast(kind: Kind, message: string, action?: Action): void {
   window.clearTimeout(timer)
-  useToast.setState({ toast: { kind, message }, visible: true })
+  useToast.setState({ toast: { kind, message, action }, visible: true })
   timer = window.setTimeout(hideToast, 6_000)
 }
 

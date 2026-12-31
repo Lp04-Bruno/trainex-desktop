@@ -7,7 +7,7 @@ export const useUpdate = create<UpdateState>(() => ({ installed: '', phase: 'unk
 export const isWaiting = ({ phase }: UpdateState): boolean =>
   phase === 'available' || phase === 'ready'
 
-export function followUpdates(): void {
+export function followUpdates(openUpdate: () => void): void {
   window.api.on.update((update) => {
     const before = useUpdate.getState()
     useUpdate.setState(update, true)
@@ -16,9 +16,9 @@ export function followUpdates(): void {
     }
     if (update.phase !== 'available' || before.phase === 'checking') return
     if (update.newer === before.newer) return
-    showToast(
-      'info',
-      `Version ${update.newer} ist verfügbar. Du kannst sie in den Einstellungen installieren.`
-    )
+    showToast('info', `Version ${update.newer} ist verfügbar.`, {
+      label: 'Ansehen',
+      run: openUpdate
+    })
   })
 }

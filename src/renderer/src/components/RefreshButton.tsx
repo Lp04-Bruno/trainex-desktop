@@ -1,12 +1,12 @@
 import { Popover } from 'radix-ui'
 import { useRef, useState, type ReactElement } from 'react'
 import { formatAge, formatSavedAt } from '../../../shared/date'
-import { focusPage } from '../lib/dom'
+import { keepFocus } from '../lib/dom'
 import { useNow, useSchedule } from '../stores/schedule'
 import { isSignedIn, useSettings } from '../stores/settings'
 import { REFRESH_BUTTON } from '../stores/shortcuts'
 import { reload, useSync } from '../stores/sync'
-import { openAccount } from '../stores/view'
+import { openAccount, useView } from '../stores/view'
 import styles from './TopBar.module.css'
 import { Button } from './ui/Button'
 import { ByWidth } from './ui/Display'
@@ -19,10 +19,11 @@ export function RefreshButton(): ReactElement | null {
   const busy = useSync((s) => s.busy)
   const savedAt = useSchedule((s) => s.savedAt)
   const canReload = useSettings(isSignedIn)
+  const inSettings = useView((s) => s.view === 'settings')
   const now = new Date(useNow())
 
   const loaded = savedAt !== null
-  if (!busy && !problem && !loaded && !canReload) return null
+  if (!busy && !problem && (inSettings || (!loaded && !canReload))) return null
 
   const failed = problem !== null && !busy
   const explains = failed || !canReload
@@ -67,7 +68,7 @@ export function RefreshButton(): ReactElement | null {
             if (!toLogin.current) return
             toLogin.current = false
             event.preventDefault()
-            focusPage()
+            keepFocus()
           }}
         >
           <div>

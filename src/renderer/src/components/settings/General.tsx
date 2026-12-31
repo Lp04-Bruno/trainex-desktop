@@ -6,9 +6,7 @@ import {
   useSettings
 } from '../../stores/settings'
 import { Segments } from '../ui/Segments'
-import { Licenses } from './Licenses'
 import { Row, SwitchRow } from './Row'
-import { Update } from './Update'
 
 const THEMES = [
   { value: 'system', label: 'System' },
@@ -21,7 +19,6 @@ export function General(): ReactElement {
   const signedIn = isSignedIn(settings)
   return (
     <>
-      <Update />
       <Row title="Design">
         <Segments
           label="Design"
@@ -48,25 +45,6 @@ export function General(): ReactElement {
         disabled={!signedIn}
         onChange={(keepRunning) => changeSettings({ keepRunning })}
       />
-      <Row
-        title="Tastenkürzel"
-        hint={
-          <>
-            <b>←</b> und <b>→</b> zum Blättern, <b>T</b> für heute, <b>R</b> zum Aktualisieren
-          </>
-        }
-      />
-      <Row
-        title="Über TraiNex Desktop"
-        hint={
-          <>
-            Kontakt: l.preusker@stud.phwt.de
-            <br />© {new Date().getFullYear()} L. Preusker, All Rights Reserved
-          </>
-        }
-      >
-        <Licenses />
-      </Row>
     </>
   )
 }

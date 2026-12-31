@@ -4,12 +4,9 @@ import { useSync } from '../stores/sync'
 export const classes = (...names: (string | false | undefined)[]): string =>
   names.filter(Boolean).join(' ')
 
-export function focusPage(): void {
-  document.querySelector('main')?.focus({ preventScroll: true })
-}
-
 export function keepFocus(): void {
-  if (document.activeElement === document.body) focusPage()
+  if (document.activeElement !== document.body) return
+  document.querySelector('main')?.focus({ preventScroll: true })
 }
 
 export function useSubmit(

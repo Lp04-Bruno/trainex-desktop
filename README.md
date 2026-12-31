@@ -92,7 +92,7 @@ Deinstalliere sie zuerst in den Windows-Einstellungen unter **Installierte Apps*
 
 <br>
 
-Ja, beides findest du in den **Einstellungen** unter **Kalenderdateien**. Importierte `.ics`-Dateien werden zusammen mit deinem Stundenplan angezeigt und lassen sich einzeln ausblenden oder entfernen.
+Ja, beides findest du in den **Einstellungen** unter **Kalender**. Importierte `.ics`-Dateien werden zusammen mit deinem Stundenplan angezeigt und lassen sich einzeln ausblenden oder entfernen.
 
 Exportieren kannst du alle angezeigten Termine als JSON oder CSV.
 
@@ -125,7 +125,7 @@ Ja, wenn du in den **Einstellungen** unter **Allgemein** die Option **Im Infober
 
 <br>
 
-Klicke in den **Einstellungen** unter **Lokale Daten** auf **Alle lokalen Daten löschen** und deinstalliere die App anschließend über Windows. Wenn du sie nur deinstallierst, bleiben dein Stundenplan und deine Anmeldung auf dem PC gespeichert.
+Klicke in den **Einstellungen** unter **Daten** auf **Alle lokalen Daten löschen** und deinstalliere die App anschließend über Windows. Wenn du sie nur deinstallierst, bleiben dein Stundenplan und deine Anmeldung auf dem PC gespeichert.
 
 </details>
 
