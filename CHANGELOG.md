@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.3] - 2026-12-31
+
+### Behoben
+
+- Bei den Terminen stehen jetzt die richtigen Lehrenden, auch wenn es zwei sind
+
 ## [1.1.2] - 2026-12-31
 
 ### Geändert
