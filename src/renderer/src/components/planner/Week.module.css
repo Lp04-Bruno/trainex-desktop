@@ -55,9 +55,12 @@
   background: var(--surface);
 }
 
-.day[aria-current],
 .day[aria-current] b {
-  color: var(--accent);
+  margin-left: -2px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--on-fill);
 }
 
 .selected {
@@ -232,20 +235,17 @@
 }
 
 .now {
-  position: relative;
-  height: 0;
-  border-top: 2px solid var(--accent);
+  grid-column: 1;
+  width: 45px;
+  height: 18px;
+  margin: -9px 0 -9px -7px;
+  border-radius: 9px;
+  background: var(--fill);
+  color: var(--on-fill);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
   pointer-events: none;
-}
-
-.now::before {
-  position: absolute;
-  top: -6px;
-  left: -5px;
-  z-index: 1;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-  content: '';
 }

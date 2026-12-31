@@ -55,6 +55,9 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
     : []
   const nowMinute = now.getHours() * 60 + now.getMinutes()
   const showNow = axis && today >= 0 && nowMinute >= axis.from && nowMinute < axis.to
+  // Measured at the smallest hour, where the time covers the most minutes
+  const isCovered = (hour: number): boolean =>
+    Boolean(showNow) && nowMinute > hour * 60 - 14 && nowMinute < hour * 60 + 42
   const look = (lesson: Lesson): string =>
     styles[lesson.cancelled ? 'cancelled' : today >= 0 ? stateOf(lesson, now.getTime()) : 'later']
 
@@ -62,7 +65,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
   const style = {
     '--rows': rows,
     gridTemplateColumns: `40px ${week
-      .map((day) => (isFree || day.lessons.length > 0 ? 'minmax(0, 1fr)' : '54px'))
+      .map((day) => (isFree || day.lessons.length > 0 ? 'minmax(0, 1fr)' : '60px'))
       .join(' ')}`
   } as CSSProperties
 
@@ -79,7 +82,9 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
               minHeight: span * SMALLEST_HOUR
             }}
           >
-            <time dateTime={`${String(hour).padStart(2, '0')}:00`}>{hour}</time>
+            {!isCovered(hour) && (
+              <time dateTime={`${String(hour).padStart(2, '0')}:00`}>{hour}</time>
+            )}
           </div>
         ))}
 
@@ -116,11 +121,9 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
           ))
         )}
         {showNow && (
-          <div
-            className={styles.now}
-            style={{ gridColumn: today + 2, gridRow: rowAt(nowMinute) }}
-            aria-hidden="true"
-          />
+          <div className={styles.now} style={{ gridRow: rowAt(nowMinute) }} aria-hidden="true">
+            {formatTime(now.toISOString())}
+          </div>
         )}
       </div>
     </div>
