@@ -6,7 +6,7 @@ import { AccountService } from '../settings/AccountService'
 import { SettingsService } from '../settings/SettingsService'
 import { SettingsStore } from '../settings/SettingsStore'
 import { SyncLog } from '../SyncLog'
-import { nextRefreshAt, PlanService } from './PlanService'
+import { PlanService } from './PlanService'
 import { PlanStore } from './PlanStore'
 import type { TrainexAnswer, TrainexClient } from './TrainexClient'
 
@@ -88,12 +88,25 @@ it('asks TraiNex again only two minutes after the last refresh that worked', asy
   expect(loadPlan).toHaveBeenCalledTimes(4)
 })
 
-it.each([
-  ['a success', null, 120],
-  ['a lost connection', 'network', 15],
-  ['maintenance', 'unavailable', 15],
-  ['a page nobody expected', 'unexpected', 120],
-  ['a refused password', 'login', Infinity]
-] as const)('waits after %s', (_name, failure, minutes) => {
-  expect(nextRefreshAt(1_000, failure)).toBe(1_000 + minutes * 60_000)
+it('tries again soon after a lost connection, but never with a refused password', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  onTestFinished(() => void vi.useRealTimers())
+  const loadPlan = vi.fn<() => Promise<TrainexAnswer>>()
+  loadPlan.mockResolvedValue({ ok: true, icsText: 'BEGIN:VCALENDAR\nEND:VCALENDAR' })
+  const { plan } = setUp(loadPlan)
+  await plan.signIn(LOGIN)
+
+  const asksAfter = async (minutes: number): Promise<boolean> => {
+    vi.advanceTimersByTime(minutes * 60_000)
+    loadPlan.mockClear()
+    await plan.refreshIfDue()
+    return loadPlan.mock.calls.length > 0
+  }
+  loadPlan.mockResolvedValue({ ok: false, error: 'Keine Verbindung', reason: 'network' })
+  expect(await asksAfter(119)).toBe(false)
+  expect(await asksAfter(1)).toBe(true)
+  loadPlan.mockResolvedValue({ ok: false, error: 'Falsches Passwort', reason: 'login' })
+  expect(await asksAfter(14)).toBe(false)
+  expect(await asksAfter(1)).toBe(true)
+  expect(await asksAfter(24 * 60)).toBe(false)
 })

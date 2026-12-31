@@ -91,6 +91,14 @@ it('does not take days for cancelled that the new plan leaves out', () => {
   expect(marks(load(nextMonth, plan(BASE)))).toEqual([])
 })
 
+it('does not mix up two lessons of a subject on the same day', () => {
+  const both = plan(`
+    12 08:15 09:45 Recht @ SEM 1.12
+    12 14:00 15:30 Recht @ SEM 1.12`)
+  const after = plan('12 14:00 15:30 Recht @ SEM 1.15')
+  expect(marks(load(both, after))).toEqual(['12 Recht cancelled', '12 Recht statt SEM 1.12'])
+})
+
 it('does not mix up parallel groups of a subject', () => {
   const groups = plan(`
     12 08:15 09:45 Labor @ LAB 1
@@ -102,7 +110,7 @@ it('does not mix up parallel groups of a subject', () => {
 })
 
 const lesson = (day: string, from = '08:15', to = '09:45'): TrainexEvent => ({
-  id: day + from,
+  id: `${day} ${from}`,
   summary: 'Recht',
   start: new Date(`${day}T${from}`).toISOString(),
   end: new Date(`${day}T${to}`).toISOString()
@@ -118,7 +126,7 @@ it('keeps lessons for half a year, without doubling what is delivered', () => {
       saved.map((day) => lesson(day)),
       delivered
     )
-  ).toEqual(['2026-08-0308:15', '2027-01-2908:15'])
+  ).toEqual(['2026-08-03 08:15', '2027-01-29 08:15'])
 })
 
 it('keeps what is over if only lessons ahead are delivered, but none that was cancelled', () => {
@@ -129,7 +137,7 @@ it('keeps what is over if only lessons ahead are delivered, but none that was ca
     lesson('2027-02-11')
   ]
   expect(kept(saved, [lesson('2027-02-10', '16:00', '17:30')])).toEqual([
-    '2027-02-0308:15',
-    '2027-02-1008:15'
+    '2027-02-03 08:15',
+    '2027-02-10 08:15'
   ])
 })

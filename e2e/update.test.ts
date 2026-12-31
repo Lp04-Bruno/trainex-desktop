@@ -3,7 +3,7 @@ import { createServer } from 'http'
 import type { AddressInfo } from 'net'
 import fs from 'fs'
 import path from 'path'
-import { appWindow, expect, test } from './testApp'
+import { appWindow, expect, openSettings, test } from './testApp'
 
 test('a newer version is offered, and what goes wrong on the way can be repeated', async ({
   dir,
@@ -34,8 +34,7 @@ test('a newer version is offered, and what goes wrong on the way can be repeated
   try {
     const offline = await start(env)
     let page = await appWindow(offline)
-    await page.getByRole('button', { name: 'Einstellungen' }).click()
-    await page.getByRole('tab', { name: 'Allgemein' }).click()
+    await openSettings(page, 'Allgemein')
     await expect(page.getByText('Beim Start sucht die App automatisch nach Updates')).toBeVisible()
     await page.getByRole('button', { name: 'Nach Updates suchen' }).click()
     await expect(page.getByText('Die Suche ist fehlgeschlagen.')).toBeVisible()

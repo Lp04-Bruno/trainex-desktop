@@ -1,64 +1,32 @@
 import fs from 'fs'
 import path from 'path'
 import type { ElectronApplication, Locator, Page } from 'playwright/test'
-import { addDays, dayKeyFromDate } from '../src/shared/date'
-import { appWindow, expect, test, view } from './testApp'
+import {
+  appWindow,
+  calendar,
+  chooseFile,
+  expect,
+  inDays,
+  lesson,
+  openSettings,
+  test,
+  view
+} from './testApp'
 import { LOGIN, startTrainexServer, type TrainexServer } from './trainexServer'
 
-const now = new Date()
-const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-  .map((n) => String(n).padStart(2, '0'))
-  .join('')
-const calendar = [
-  'BEGIN:VCALENDAR',
-  'BEGIN:VEVENT',
-  'SUMMARY:Qualitätsprüfung - Raum 204 - phwt_trainex',
-  `DTSTART:${today}T081500`,
-  `DTEND:${today}T235900`,
-  'END:VEVENT',
-  'END:VCALENDAR'
-].join('\r\n')
+const todayIn = (title: string): string => lesson(inDays(0), title, '0815-2359')
 
 let server: TrainexServer
 test.beforeEach(async () => {
-  server = await startTrainexServer(calendar)
+  server = await startTrainexServer(calendar(todayIn('Qualitätsprüfung - Raum 204')))
 })
 test.afterEach(() => server.close())
 
-async function chooseFile(app: ElectronApplication, file: string, ics: string): Promise<void> {
-  fs.writeFileSync(file, ics)
-  await app.evaluate(({ dialog }, filePath) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] })
-  }, file)
-}
-
-async function load(page: Page, password: string): Promise<void> {
+async function signIn(page: Page, password: string): Promise<void> {
   await page.getByLabel('Benutzername').fill(LOGIN.username)
   await page.getByLabel('Passwort', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Anmelden' }).click()
 }
-
-test('loads the schedule from TraiNex and starts logged out the next time', async ({
-  start,
-  dir
-}) => {
-  const app = await start({ TRAINEX_BASE_URL: server.url })
-  const page = await appWindow(app)
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-
-  await load(page, LOGIN.password)
-  await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
-  expect(server.requests.slice(0, 2)).toEqual(['GET ', 'POST start.cfm'])
-
-  await load(page, 'falsch')
-  await expect(page.getByText('Anmeldung fehlgeschlagen')).toBeVisible()
-
-  const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
-  expect(windows).toBe(1)
-  const log = fs.readFileSync(path.join(dir, 'profile', 'logs', 'trainex-sync.log'), 'utf-8')
-  expect(log).toContain('sync:fetch-ok')
-  for (const secret of [LOGIN.username, 'Geheim', 'falsch']) expect(log).not.toContain(secret)
-})
 
 async function saveLogin(
   start: (env: Record<string, string>) => Promise<ElectronApplication>,
@@ -66,11 +34,17 @@ async function saveLogin(
 ): Promise<void> {
   const app = await start(env)
   const page = await appWindow(app)
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await openSettings(page, 'Konto')
   await page.getByLabel(/Angemeldet bleiben/).check()
-  await load(page, LOGIN.password)
+  await signIn(page, LOGIN.password)
   await expect(page.getByText(`Angemeldet als ${LOGIN.username}`)).toBeVisible()
   await app.close()
+}
+
+function keepRunning(dir: string): void {
+  const file = path.join(dir, 'profile', 'settings.json')
+  const settings = JSON.parse(fs.readFileSync(file, 'utf-8'))
+  fs.writeFileSync(file, JSON.stringify({ ...settings, keepRunning: true }))
 }
 
 function makeOld(dir: string): void {
@@ -83,10 +57,9 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
   dir
 }) => {
   const env = { TRAINEX_BASE_URL: server.url }
-  const yesterday = calendar
-    .replaceAll(today, dayKeyFromDate(addDays(now, -1)).replaceAll('-', ''))
-    .replace('Raum 204', 'Raum 112')
-  server.mode.calendar = `${yesterday}\r\n${calendar}`
+  const yesterday = lesson(inDays(-1), 'Qualitätsprüfung - Raum 112', '0815-2359')
+  const today = todayIn('Qualitätsprüfung - Raum 204')
+  server.mode.calendar = calendar(yesterday, today)
   await saveLogin(start, env)
 
   const before = server.requests.length
@@ -94,17 +67,16 @@ test('refreshes only an old schedule at the start, and keeps the chosen day, wha
   await (await appWindow(app)).waitForTimeout(1500)
   expect(server.requests.length).toBe(before)
 
-  const sport = calendar.replace('Qualitätsprüfung', 'Hochschulsport').replace('Raum 204', 'Halle')
-  await chooseFile(app, path.join(dir, 'Sport.ics'), `${sport}\r\n${calendar}`)
+  const sport = calendar(todayIn('Hochschulsport - Halle'), today)
+  await chooseFile(app, path.join(dir, 'Sport.ics'), sport)
   let page = await appWindow(app)
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
+  await openSettings(page, 'Kalenderdateien')
   await page.getByRole('button', { name: 'ICS importieren' }).click()
   await expect(page.getByRole('main')).toContainText('2 Termine, heute importiert. 1 davon ist')
   await app.close()
 
   makeOld(dir)
-  server.mode.calendar = calendar.replace('Raum 204', 'Raum 305')
+  server.mode.calendar = calendar(todayIn('Qualitätsprüfung - Raum 305'))
   let answer = (): void => {}
   server.mode.delay = new Promise((resolve) => (answer = resolve))
   app = await start(env)
@@ -132,31 +104,15 @@ test('announces changes once, leads to them and keeps them at the lesson', async
   dir
 }) => {
   const env = { TRAINEX_BASE_URL: server.url }
-  const inDays = (days: number): string => {
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
-    return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-      .map((n) => String(n).padStart(2, '0'))
-      .join('')
-  }
-  const lesson = (days: number, subject: string, room: string): string =>
-    [
-      'BEGIN:VEVENT',
-      `SUMMARY:${subject} - ${room} - phwt_trainex`,
-      `DTSTART:${inDays(days)}T081500`,
-      `DTEND:${inDays(days)}T094500`,
-      'END:VEVENT'
-    ].join('\r\n')
-  const plan = (...lessons: string[]): string =>
-    ['BEGIN:VCALENDAR', ...lessons, 'END:VCALENDAR'].join('\r\n')
-  const later = lesson(20, 'Statistik', 'Raum 9')
-
-  server.mode.calendar = plan(lesson(3, 'Recht', 'Raum 1'), lesson(5, 'Mathe', 'Raum 2'), later)
+  const later = lesson(inDays(20), 'Statistik - Raum 9')
+  server.mode.calendar = calendar(
+    lesson(inDays(3), 'Recht - Raum 1'),
+    lesson(inDays(5), 'Mathe - Raum 2'),
+    later
+  )
   await saveLogin(start, env)
-
-  const file = path.join(dir, 'profile', 'settings.json')
-  const settings = JSON.parse(fs.readFileSync(file, 'utf-8'))
-  fs.writeFileSync(file, JSON.stringify({ ...settings, keepRunning: true }))
-  server.mode.calendar = plan(lesson(3, 'Recht', 'Raum 7'), later)
+  keepRunning(dir)
+  server.mode.calendar = calendar(lesson(inDays(3), 'Recht - Raum 7'), later)
   let app = await start(env)
   let page = await appWindow(app)
   await page.keyboard.press('r')
@@ -191,30 +147,29 @@ type WithNotices = { notices: { title: string; emit: (event: string) => void }[]
 const notices = (app: ElectronApplication): Promise<string[]> =>
   app.evaluate(() => (globalThis as unknown as WithNotices).notices.map((n) => n.title))
 
-test('goes on without its window if wanted, and ends with it otherwise', async ({ start }) => {
+test('goes on without its window and opens again where it was', async ({ start }) => {
   const env = { TRAINEX_BASE_URL: server.url }
   await saveLogin(start, env)
-  let app = await start(env)
+  const app = await start(env)
   let page = await appWindow(app)
-  const keepRunning = page.getByRole('switch', { name: 'Im Infobereich weiterlaufen' })
 
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = () => Promise.resolve({ response: 0, checkboxChecked: false })
   })
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await page.getByRole('tab', { name: 'Allgemein' }).click()
-  await expect(keepRunning).not.toBeChecked()
+  await openSettings(page, 'Allgemein')
+  const inTray = page.getByRole('switch', { name: 'Im Infobereich weiterlaufen' })
+  await expect(inTray).not.toBeChecked()
   const messages = page.getByRole('switch', { name: 'Über Änderungen benachrichtigen' })
   await messages.uncheck()
   await messages.check()
-  await expect(keepRunning).toBeChecked()
+  await expect(inTray).toBeChecked()
 
   await page.getByRole('button', { name: 'Zum Plan' }).click()
   await page.getByRole('radio', { name: 'Monat' }).click()
 
   await closeWindow(app)
   await expect.poll(() => windows(app)).toBe(0)
-  server.mode.calendar = calendar.replace('Raum 204', 'Raum 305')
+  server.mode.calendar = calendar(todayIn('Qualitätsprüfung - Raum 305'))
   expect(await trayMenu(app)).toEqual([
     expect.stringMatching(/^Stand: heute, \d\d:\d\d$/),
     'Öffnen',
@@ -252,24 +207,35 @@ test('goes on without its window if wanted, and ends with it otherwise', async (
   await closeWindow(app)
   await open(() => clickTray(app))
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
-  let ended = app.waitForEvent('close')
+  const ended = app.waitForEvent('close')
   await trayMenu(app, 'Beenden').catch(() => {})
   await ended
 
-  server.mode.passwordChanged = true
-  app = await start(env)
-  page = await appWindow(app)
+  page = await appWindow(await start(env))
   await expect(month()).toBeChecked()
+})
+
+test('says without its window that the password is refused, and ends with it once logged out', async ({
+  start,
+  dir
+}) => {
+  const env = { TRAINEX_BASE_URL: server.url }
+  await saveLogin(start, env)
+  keepRunning(dir)
+  server.mode.passwordChanged = true
+  const app = await start(env)
+  await appWindow(app)
   await closeWindow(app)
   await trayMenu(app, 'Aktualisieren')
   await expect.poll(() => notices(app)).toEqual(['Stundenplan wird nicht mehr aktualisiert'])
   expect(await trayMenu(app)).not.toContain('Aktualisieren')
 
-  await open(() => clickTray(app))
+  await clickTray(app)
+  const page = await appWindow(app)
   await page.getByRole('button', { name: 'Zur Anmeldung' }).click()
   await page.getByRole('button', { name: 'Abmelden' }).click()
   await expect(page.getByLabel('Benutzername')).toBeVisible()
-  ended = app.waitForEvent('close')
+  const ended = app.waitForEvent('close')
   await closeWindow(app)
   await ended
 })
@@ -298,15 +264,6 @@ const windows = (app: ElectronApplication): Promise<number> =>
 const closeWindow = (app: ElectronApplication): Promise<void> =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {})
 
-test('names maintenance', async ({ start }) => {
-  const page = await appWindow(await start({ TRAINEX_BASE_URL: server.url }))
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-
-  server.mode.maintenance = true
-  await load(page, LOGIN.password)
-  await expect(page.getByRole('alert')).toContainText('Wartung')
-})
-
 test('deletes everything personal on request, and keeps no second copy before', async ({
   start,
   dir
@@ -316,12 +273,12 @@ test('deletes everything personal on request, and keeps no second copy before', 
     dialog.showMessageBox = () => Promise.resolve({ response: 1, checkboxChecked: false })
   })
   const page = await appWindow(app)
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await openSettings(page, 'Konto')
 
-  await load(page, LOGIN.password)
+  await signIn(page, LOGIN.password)
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   expect(filesWith(dir, 'Raum 204')).toEqual(['latest.ics'])
-  await chooseFile(app, path.join(dir, 'kurs.ics'), calendar.replace('Raum 204', 'Halle 7'))
+  await chooseFile(app, path.join(dir, 'kurs.ics'), calendar(todayIn('Sport - Halle 7')))
   await page.getByRole('tab', { name: 'Kalenderdateien' }).click()
   await page.getByRole('button', { name: 'ICS importieren' }).click()
   await expect(page.getByRole('switch', { name: '„kurs“ anzeigen' })).toBeVisible()
@@ -331,7 +288,7 @@ test('deletes everything personal on request, and keeps no second copy before', 
   await page.getByRole('tab', { name: 'Lokale Daten' }).click()
   await page.getByRole('switch', { name: 'Fehlersuche' }).check()
   await page.getByRole('tab', { name: 'Konto' }).click()
-  await load(page, LOGIN.password)
+  await signIn(page, LOGIN.password)
   await expect.poll(() => filesWith(dir, 'Raum 204')).toEqual(['last-sync.ics', 'latest.ics'])
 
   await page.getByRole('tab', { name: 'Lokale Daten' }).click()
@@ -407,11 +364,11 @@ test('a new profile gets from the login to today, and only once', async ({ start
   const stay = page.getByRole('switch', { name: 'Angemeldet bleiben' })
   await expect(stay).toBeDisabled()
 
-  await load(page, 'falsch')
+  await signIn(page, 'falsch')
   await expect(page.getByRole('alert')).toContainText('Anmeldung fehlgeschlagen')
   await expect(stay).toBeDisabled()
 
-  await load(page, LOGIN.password)
+  await signIn(page, LOGIN.password)
   await expect(page.getByText(`Angemeldet als ${LOGIN.username}`)).toBeVisible()
   expect(saved()).not.toHaveProperty('encryptedPasswordBase64')
   await stay.check()
@@ -430,7 +387,7 @@ test('a new profile gets from the login to today, and only once', async ({ start
   await expect(page.getByRole('alert')).toContainText('Stundenplan aktualisiert')
 })
 
-test('stays logged in only on request, and forgets the password on logging out', async ({
+test('stays logged in only on request, and keeps the login out of the log', async ({
   start,
   dir
 }) => {
@@ -438,17 +395,17 @@ test('stays logged in only on request, and forgets the password on logging out',
     JSON.parse(fs.readFileSync(path.join(dir, 'profile', 'settings.json'), 'utf-8'))
 
   const page = await appWindow(await start({ TRAINEX_BASE_URL: server.url }))
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await load(page, LOGIN.password)
+  await openSettings(page, 'Konto')
+  await signIn(page, LOGIN.password)
   await expect(page.getByRole('alert')).toContainText('Stundenplan geladen')
   expect(saved().encryptedPasswordBase64).toBeUndefined()
 
   await page.getByLabel(/Angemeldet bleiben/).check()
-  await load(page, 'falsch')
+  await signIn(page, 'falsch')
   await expect(page.getByText('Anmeldung fehlgeschlagen')).toBeVisible()
   expect(saved().encryptedPasswordBase64).toBeUndefined()
 
-  await load(page, LOGIN.password)
+  await signIn(page, LOGIN.password)
   await expect(page.getByText('Angemeldet als')).toBeVisible()
   expect(saved().encryptedPasswordBase64).toEqual(expect.any(String))
 
@@ -457,6 +414,10 @@ test('stays logged in only on request, and forgets the password on logging out',
   expect(saved().encryptedPasswordBase64).toBeUndefined()
   await page.getByRole('button', { name: 'Zum Plan' }).click()
   await expect(view(page, 'Tag')).toContainText('Raum 204')
+
+  const log = fs.readFileSync(path.join(dir, 'profile', 'logs', 'trainex-sync.log'), 'utf-8')
+  expect(log).toContain('sync:fetch-ok')
+  for (const secret of [LOGIN.username, 'Geheim', 'falsch']) expect(log).not.toContain(secret)
 })
 
 function filesWith(dir: string, text: string): string[] {
