@@ -97,3 +97,11 @@ main:focus {
     transform: translateY(var(--from, -4px));
   }
 }
+
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}

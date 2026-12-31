@@ -1,5 +1,6 @@
 .toast {
   position: fixed;
+  view-transition-name: toast;
   top: 60px;
   right: 16px;
   z-index: 10;

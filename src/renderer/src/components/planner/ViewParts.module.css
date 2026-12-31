@@ -35,6 +35,8 @@
   min-width: 0;
   min-height: 0;
   overflow: clip;
+  background: var(--page);
+  view-transition-name: plan;
 }
 
 .scroll {

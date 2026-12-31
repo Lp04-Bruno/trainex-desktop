@@ -2,6 +2,8 @@
   min-width: 0;
   min-height: 0;
   overflow: clip;
+  background: var(--page);
+  view-transition-name: plan;
 }
 
 .day {
@@ -14,6 +16,7 @@
 @media (min-width: 760px) {
   .agenda {
     border-right: 1px solid var(--line);
+    view-transition-name: none;
   }
 }
 
