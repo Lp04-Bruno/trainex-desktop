@@ -2,7 +2,7 @@ import { useEffect, type ReactElement } from 'react'
 import type { Calendar } from '../../../../shared/api'
 import { dayKeyFromDate, formatDayAndMonth } from '../../../../shared/date'
 import { formatTermineCount } from '../../../../shared/plan/trainexEvent'
-import { keepFocus } from '../../lib/focus'
+import { keepFocus } from '../../lib/dom'
 import {
   exportSchedule,
   hideCalendar,
@@ -11,7 +11,7 @@ import {
   useSchedule
 } from '../../stores/schedule'
 import { Button } from '../ui/Button'
-import { Switch } from '../ui/Switch'
+import { Buttons, Switch } from '../ui/Form'
 import { Row } from './Row'
 
 export function Files(): ReactElement {
@@ -29,14 +29,14 @@ export function Files(): ReactElement {
         <CalendarRow key={calendar.id} calendar={calendar} />
       ))}
       <Row title="Exportieren">
-        <div className="buttons">
+        <Buttons>
           <Button variant="ghost" onClick={() => void exportSchedule('json')} disabled={empty}>
             Als JSON
           </Button>
           <Button variant="ghost" onClick={() => void exportSchedule('csv')} disabled={empty}>
             Als CSV
           </Button>
-        </div>
+        </Buttons>
       </Row>
     </>
   )
@@ -57,7 +57,7 @@ function CalendarRow({ calendar }: { calendar: Calendar }): ReactElement {
         (doubles > 0 ? `. ${doubles === count ? all : some} bereits im Stundenplan enthalten.` : '')
       }
     >
-      <div className="buttons">
+      <Buttons>
         <Switch
           aria-label={`„${name}“ anzeigen`}
           title={hidden ? 'Anzeigen' : 'Ausblenden'}
@@ -71,7 +71,7 @@ function CalendarRow({ calendar }: { calendar: Calendar }): ReactElement {
         >
           Entfernen
         </Button>
-      </div>
+      </Buttons>
     </Row>
   )
 }

@@ -76,3 +76,9 @@ export type TrainexApi = {
 } & {
   on: { [Name in EventName]: (callback: (payload: Payload<Name>) => void) => () => void }
 }
+
+declare global {
+  interface Window {
+    api: TrainexApi
+  }
+}

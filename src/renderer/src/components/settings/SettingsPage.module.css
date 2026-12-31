@@ -1,0 +1,75 @@
+.settings {
+  flex: 1;
+  min-height: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 210px minmax(0, 1fr);
+  height: 100%;
+}
+
+.areas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.area {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.area:hover {
+  background: var(--line);
+}
+
+.area[data-state='active'] {
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.content {
+  padding: 16px 24px;
+  overflow: auto;
+}
+
+.content:focus {
+  outline: none;
+}
+
+.content > * {
+  max-width: 640px;
+}
+
+.content > h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* The same width as in useIsWide */
+@media (max-width: 759.98px) {
+  .layout {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .areas {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .content {
+    padding: 14px 16px;
+  }
+}

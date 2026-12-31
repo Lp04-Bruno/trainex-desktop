@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 import type { News } from '../../../shared/api'
 import { dateFromDayKey } from '../../../shared/date'
 import { Dialog } from './ui/Dialog'
+import { Hint } from './ui/Display'
 import styles from './WhatsNew.module.css'
 
 export function WhatsNew(): ReactElement {
@@ -33,7 +34,7 @@ function VersionNews({ version, day, intro, groups }: News): ReactElement {
   return (
     <section className={styles.news}>
       <h3>
-        Version {version} <span className="hint">{date}</span>
+        Version {version} <Hint>{date}</Hint>
       </h3>
       {intro && <p>{intro}</p>}
       {groups.map(({ title, items }) => (

@@ -2,14 +2,13 @@ import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react'
 import { dayKeyFromDate, formatDayTitle, formatTime, formatWeek } from '../../../../shared/date'
 import type { Lesson } from '../../../../shared/plan/lessons'
 import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
+import { classes } from '../../lib/dom'
 import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
-import { subjectKey } from '../../lib/subjectColors'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
-import { useNow } from '../../stores/clock'
-import { useSchedule } from '../../stores/schedule'
+import { useNow, useSchedule, useSubjectStyle } from '../../stores/schedule'
 import { openDay, useIsWide, useView } from '../../stores/view'
-import { FreeDays } from './FreeDays'
-import { ViewHeading } from './ViewHeading'
+import { FreeDays, ViewHeading } from './ViewParts'
+import styles from './Week.module.css'
 
 const STEP = 5
 const SMALLEST_HOUR = 38
@@ -23,7 +22,7 @@ export function Week({ days, dayKey }: { days: DayBucket[]; dayKey: string }): R
   const loaded = useSchedule((s) => week.some((day) => isLoaded(s.loaded, day.key)))
 
   return (
-    <section className="week" aria-label="Woche">
+    <section className={styles.week} aria-label="Woche">
       {!isWide && <ViewHeading title={formatWeek(week, now).long} />}
       {isFree && !isWide ? (
         <FreeDays
@@ -56,7 +55,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
   const nowMinute = now.getHours() * 60 + now.getMinutes()
   const showNow = axis && today >= 0 && nowMinute >= axis.from && nowMinute < axis.to
   const look = (lesson: Lesson): string =>
-    lesson.cancelled ? 'cancelled' : today >= 0 ? stateOf(lesson, now.getTime()) : 'later'
+    styles[lesson.cancelled ? 'cancelled' : today >= 0 ? stateOf(lesson, now.getTime()) : 'later']
 
   const isFree = week.every((day) => day.lessons.length === 0)
   const style = {
@@ -67,13 +66,13 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
   } as CSSProperties
 
   return (
-    <div className="week__scroll">
-      <div className="week__grid" style={style}>
-        <div className="week__corner" />
+    <div className={styles.scroll}>
+      <div className={styles.grid} style={style}>
+        <div className={styles.corner} />
         {hours.map(({ hour, span }) => (
           <div
             key={hour}
-            className="week__hour"
+            className={styles.hour}
             style={{
               gridRow: `${rowAt(hour * 60)} / span ${(span * 60) / STEP}`,
               minHeight: span * SMALLEST_HOUR
@@ -93,7 +92,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
           />
         ))}
         {week.map((day, i) => (
-          <div key={day.key} className="week__long" style={{ gridColumn: i + 2 }}>
+          <div key={day.key} className={styles.long} style={{ gridColumn: i + 2 }}>
             {day.lessons.filter(isLong).map((lesson) => (
               <WeekLesson key={lesson.id} lesson={lesson} dayKey={day.key} look={look(lesson)}>
                 <span>
@@ -109,7 +108,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
               key={block.lesson.id}
               lesson={block.lesson}
               dayKey={day.key}
-              look={`${look(block.lesson)}${sizeOf(block)}`}
+              look={classes(look(block.lesson), sizeOf(block))}
               style={{
                 gridColumn: i + 2,
                 gridRow: `${rowAt(block.from)} / ${rowAt(block.to)}`,
@@ -126,7 +125,7 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
         )}
         {showNow && (
           <div
-            className="week__now"
+            className={styles.now}
             style={{ gridColumn: today + 2, gridRow: rowAt(nowMinute) }}
             aria-hidden="true"
           />
@@ -139,10 +138,8 @@ function WeekGrid({ week, dayKey }: { week: DayBucket[]; dayKey: string }): Reac
 const range = (from: number, to: number): number[] =>
   Array.from({ length: to - from }, (_, i) => from + i)
 
-function sizeOf({ from, to }: Block): string {
-  if (to - from < 40) return ' week__lesson--line week__lesson--tiny'
-  return to - from < 60 ? ' week__lesson--line' : ''
-}
+const sizeOf = ({ from, to }: Block): string =>
+  classes(to - from < 60 && styles.line, to - from < 40 && styles.tiny)
 
 type DayColumnProps = { day: DayBucket; column: number; isToday: boolean; isSelected: boolean }
 
@@ -153,7 +150,7 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
   return (
     <>
       <button
-        className={isSelected ? 'week__day week__day--selected' : 'week__day'}
+        className={classes(styles.day, isSelected && styles.selected)}
         style={{ gridColumn: column }}
         aria-current={isToday ? 'date' : undefined}
         aria-pressed={isSelected}
@@ -163,10 +160,7 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
       >
         {day.date.toLocaleDateString('de-DE', { weekday: 'short' })} <b>{day.date.getDate()}</b>
       </button>
-      <div
-        className={free ? 'week__column week__column--free' : 'week__column'}
-        style={{ gridColumn: column }}
-      >
+      <div className={classes(styles.column, free && styles.free)} style={{ gridColumn: column }}>
         {free && (loaded ? 'frei' : '–')}
       </div>
     </>
@@ -175,7 +169,7 @@ function DayColumn({ day, column, isToday, isSelected }: DayColumnProps): ReactE
 
 function NewMark({ lesson }: { lesson: Lesson }): ReactElement | null {
   if (!lesson.change || lesson.cancelled) return null
-  return <span className="changed">neu</span>
+  return <span className={styles.changed}>neu</span>
 }
 
 type WeekLessonProps = {
@@ -187,7 +181,7 @@ type WeekLessonProps = {
 }
 
 function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps): ReactElement {
-  const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
+  const colors = useSubjectStyle(lesson.subject)
   const button = useRef<HTMLButtonElement>(null)
   const isMarked = useView((s) => s.marked === lesson.id)
   useEffect(() => {
@@ -211,15 +205,15 @@ function WeekLesson({ lesson, dayKey, look, style, children }: WeekLessonProps):
   return (
     <button
       ref={button}
-      className={`week__lesson subject-${color} week__lesson--${look}${isMarked ? ' week__lesson--marked' : ''}`}
-      style={style}
+      className={classes(styles.lesson, look, isMarked && styles.marked)}
+      style={{ ...colors, ...style }}
       title={details.join('\n')}
       aria-label={[weekday, ...details].join(', ')}
       aria-current={isMarked || undefined}
       tabIndex={-1}
       onClick={() => openDay(dayKey)}
     >
-      <span className="week__subject">{subject}</span>
+      <span className={styles.subject}>{subject}</span>
       {children}
     </button>
   )

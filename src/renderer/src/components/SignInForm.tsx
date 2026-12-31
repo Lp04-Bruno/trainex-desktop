@@ -1,19 +1,19 @@
 import { useState, type ReactElement, type ReactNode } from 'react'
-import { useSubmit } from '../lib/useSubmit'
+import { useSubmit } from '../lib/dom'
 import { useSettings } from '../stores/settings'
 import { useSync } from '../stores/sync'
 import { Button } from './ui/Button'
-import { Checkbox } from './ui/Checkbox'
-import { Field } from './ui/Field'
+import { ErrorText, Hint } from './ui/Display'
+import { Buttons, Checkbox, Field, Fields, Form } from './ui/Form'
 
 type Login = { username: string; password: string; stay: boolean }
 type Props = {
-  canStay?: boolean
+  inSetup?: boolean
   onSubmit: (login: Login) => Promise<string | null>
   children?: ReactNode
 }
 
-export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement {
+export function SignInForm({ inSetup, onSubmit, children }: Props): ReactElement {
   const known = useSettings((s) => s.username)
   const canEncrypt = useSettings((s) => s.canEncrypt)
   const [username, setUsername] = useState(known)
@@ -26,8 +26,8 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
   )
 
   return (
-    <form className="form" onSubmit={submit}>
-      <div className="form__login">
+    <Form onSubmit={submit}>
+      <Fields sideBySide={inSetup}>
         <Field
           label="Benutzername"
           value={username}
@@ -42,33 +42,29 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
           onChange={setPassword}
           autoComplete="current-password"
         />
-      </div>
-      {canStay && (
+      </Fields>
+      {!inSetup && (
         <Checkbox checked={stay} disabled={!canEncrypt} onChange={setStay}>
           Angemeldet bleiben
-          <span className="hint">
+          <Hint>
             {canEncrypt
               ? 'Dein Passwort wird verschlüsselt auf diesem PC gespeichert'
               : 'Nicht verfügbar, da das Passwort auf diesem PC nicht verschlüsselt werden kann'}
-          </span>
+          </Hint>
         </Checkbox>
       )}
       <SignInError text={error} />
-      <div className="buttons">
+      <Buttons>
         <SubmitButton label="Anmelden" />
         {children}
-      </div>
-      <div className="hint">Deine Zugangsdaten werden nur an TraiNex übermittelt.</div>
-    </form>
+      </Buttons>
+      <Hint>Deine Zugangsdaten werden nur an TraiNex übermittelt.</Hint>
+    </Form>
   )
 }
 
 export function SignInError({ text }: { text: string | null }): ReactElement | null {
-  return text ? (
-    <div className="refused" role="alert">
-      {text}
-    </div>
-  ) : null
+  return text ? <ErrorText role="alert">{text}</ErrorText> : null
 }
 
 export function SubmitButton({ label }: { label: string }): ReactElement {

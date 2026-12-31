@@ -1,5 +1,4 @@
-import { useClock } from './clock'
-import { showSchedule } from './schedule'
+import { showSchedule, useClock } from './schedule'
 import { loadSettings } from './settings'
 import { followKeys } from './shortcuts'
 import { followSync, useSync } from './sync'

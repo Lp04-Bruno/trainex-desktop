@@ -1,0 +1,42 @@
+.setup {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  padding: 24px 20px;
+  overflow: auto;
+}
+
+.page {
+  display: grid;
+  gap: 0;
+  justify-items: start;
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+}
+
+.setup h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.setup h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.login {
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.login form {
+  padding: 12px 0 0;
+}
+
+.page > button {
+  margin-top: 10px;
+}

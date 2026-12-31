@@ -1,4 +1,4 @@
-/** As many as there are .subject-… styles. */
+/** As many as there are --subject-… colours in tokens.css. */
 const COLORS = 8
 
 export type SubjectColors = Record<string, number>

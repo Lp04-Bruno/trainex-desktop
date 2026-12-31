@@ -1,6 +1,6 @@
 import { Dialog as RadixDialog } from 'radix-ui'
 import { useRef, type ReactElement, type ReactNode } from 'react'
-import { CloseButton } from './CloseButton'
+import { CloseButton } from './Button'
 import styles from './Dialog.module.css'
 
 type Props = {

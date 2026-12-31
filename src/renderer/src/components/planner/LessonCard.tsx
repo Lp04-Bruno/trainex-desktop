@@ -2,10 +2,11 @@ import { useId, useState, type ReactElement } from 'react'
 import { formatDuration, formatTime } from '../../../../shared/date'
 import { breaksOf, type Lesson } from '../../../../shared/plan/lessons'
 import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
-import { subjectKey } from '../../lib/subjectColors'
-import { useNow } from '../../stores/clock'
-import { useSchedule } from '../../stores/schedule'
+import { classes } from '../../lib/dom'
+import { useNow, useSubjectStyle } from '../../stores/schedule'
+import { Progress } from '../ui/Display'
 import { Icon } from '../ui/Icon'
+import styles from './LessonCard.module.css'
 
 type Props = { lesson: Lesson; state: 'past' | 'current' | 'next' | 'later' }
 
@@ -13,20 +14,20 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
   const { subject, room, lecturer, start, end, cancelled, change, calendar } = lesson
   const [oldRoom, oldTime] = [formerRoom(change), formerTime(change)]
   const { description } = lesson.parts[0]
-  const color = useSchedule((s) => s.colors[subjectKey(subject)])
+  const colors = useSubjectStyle(subject)
   const [open, setOpen] = useState(false)
   const descriptionId = useId()
 
   return (
-    <li className={`lesson subject-${color} lesson--${cancelled ? 'cancelled' : state}`}>
-      <div className="lesson__time">
+    <li className={classes(styles.lesson, styles[cancelled ? 'cancelled' : state])} style={colors}>
+      <div className={styles.time}>
         <b>{formatTime(start)}</b>
         <span>{formatTime(end)}</span>
       </div>
-      <div className="lesson__body">
+      <div>
         {description ? (
           <button
-            className="lesson__subject lesson__toggle"
+            className={classes(styles.subject, styles.toggle)}
             aria-expanded={open}
             aria-controls={descriptionId}
             onClick={() => setOpen(!open)}
@@ -35,15 +36,15 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
             <Icon name="down" />
           </button>
         ) : (
-          <div className="lesson__subject">{subject}</div>
+          <div className={styles.subject}>{subject}</div>
         )}
         {cancelled && <div>Abgesagt</div>}
-        {change === 'added' && <div className="changed">Neuer Termin</div>}
-        {oldTime && <div className="changed">{oldTime}</div>}
+        {change === 'added' && <div className={styles.changed}>Neuer Termin</div>}
+        {oldTime && <div className={styles.changed}>{oldTime}</div>}
         {(room || oldRoom) && (
-          <div className="lesson__room">
+          <div className={styles.room}>
             <b>{room?.number ?? 'Kein Raum'}</b> {room?.building}{' '}
-            {oldRoom && <span className="changed">{oldRoom}</span>}
+            {oldRoom && <span className={styles.changed}>{oldRoom}</span>}
           </div>
         )}
         {lecturer && <div>{lecturer}</div>}
@@ -53,9 +54,9 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
             Pause {formatTime(pause.start)} bis {formatTime(pause.end)}
           </div>
         ))}
-        {!cancelled && state === 'current' && <Progress lesson={lesson} />}
+        {!cancelled && state === 'current' && <Remaining lesson={lesson} />}
         {!cancelled && state === 'next' && <Countdown lesson={lesson} />}
-        <div id={descriptionId} className="lesson__description" hidden={!open}>
+        <div id={descriptionId} className={styles.description} hidden={!open}>
           {description}
         </div>
       </div>
@@ -63,14 +64,14 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
   )
 }
 
-function Progress({ lesson }: { lesson: Lesson }): ReactElement {
+function Remaining({ lesson }: { lesson: Lesson }): ReactElement {
   const now = useNow()
   const [start, end] = [Date.parse(lesson.start), Date.parse(lesson.end)]
   return (
     <>
       <b>noch {formatDuration(end - now)}</b>
-      <div className="progress" aria-hidden="true">
-        <div style={{ width: `${((now - start) / (end - start)) * 100}%` }} />
+      <div className={styles.progress} aria-hidden="true">
+        <Progress percent={((now - start) / (end - start)) * 100} />
       </div>
     </>
   )

@@ -1,14 +1,17 @@
 import { useId, type ReactElement, type ReactNode } from 'react'
-import { Switch } from '../ui/Switch'
+import { classes } from '../../lib/dom'
+import { Hint } from '../ui/Display'
+import { Switch } from '../ui/Form'
+import styles from './Row.module.css'
 
 type RowProps = { title: string; hint?: ReactNode; children?: ReactNode }
 
 export function Row({ title, hint, children }: RowProps): ReactElement {
   return (
-    <div className="setting">
-      <div className="setting__text">
+    <div className={styles.row}>
+      <div className={styles.text}>
         <div>{title}</div>
-        {hint && <div className="hint">{hint}</div>}
+        {hint && <Hint>{hint}</Hint>}
       </div>
       {children}
     </div>
@@ -16,6 +19,7 @@ export function Row({ title, hint, children }: RowProps): ReactElement {
 }
 
 type SwitchRowProps = {
+  look?: 'step' | 'substep'
   title: string
   hint?: string
   checked: boolean
@@ -24,17 +28,16 @@ type SwitchRowProps = {
 }
 
 export function SwitchRow(props: SwitchRowProps): ReactElement {
-  const { title, hint, checked, disabled, onChange } = props
+  const { look, title, hint, checked, disabled, onChange } = props
   const id = useId()
   return (
-    <label className={disabled ? 'setting setting--off' : 'setting'} htmlFor={id}>
-      <span className="setting__text">
+    <label
+      className={classes(styles.row, look && styles[look], disabled && styles.off)}
+      htmlFor={id}
+    >
+      <span className={styles.text}>
         <span id={`${id}-title`}>{title}</span>
-        {hint && (
-          <span id={`${id}-hint`} className="hint">
-            {hint}
-          </span>
-        )}
+        {hint && <Hint id={`${id}-hint`}>{hint}</Hint>}
       </span>
       <Switch
         id={id}

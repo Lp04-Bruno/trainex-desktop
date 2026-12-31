@@ -5,7 +5,7 @@ import { Setup } from './components/Setup'
 import { Toast } from './components/Toast'
 import { TopBar } from './components/TopBar'
 import { WhatsNew } from './components/WhatsNew'
-import { keepFocus } from './lib/focus'
+import { keepFocus } from './lib/dom'
 import { useSchedule } from './stores/schedule'
 import { useSettings } from './stores/settings'
 import { useNeedsSetup, useView } from './stores/view'
@@ -21,12 +21,12 @@ function App(): ReactElement {
   useKeepFocus()
 
   return (
-    <div className="app-shell">
+    <>
       <Toast />
       <TopBar />
       {view === 'settings' ? <SettingsPage /> : needsSetup ? <Setup /> : <Planner />}
       <WhatsNew />
-    </div>
+    </>
   )
 }
 

@@ -1,0 +1,121 @@
+.lesson {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: var(--gap);
+  padding: 10px 14px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--soft);
+  color: var(--text-muted);
+}
+
+.lesson b {
+  color: var(--text);
+}
+
+.time {
+  display: grid;
+  align-content: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.subject {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.toggle {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle::after {
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--radius);
+  content: '';
+}
+
+.toggle:focus-visible {
+  outline: none;
+}
+
+.toggle:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toggle svg {
+  margin-top: 3px;
+  opacity: 0;
+  transition:
+    transform 140ms ease-out,
+    opacity 140ms ease-out;
+}
+
+.lesson:hover svg,
+.toggle:focus-visible svg,
+.toggle[aria-expanded='true'] svg {
+  opacity: 1;
+}
+
+.toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.description {
+  margin-top: 6px;
+  color: var(--text);
+  animation: var(--appear);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.progress {
+  margin: 6px 0 3px;
+}
+
+.current {
+  border-color: var(--accent);
+}
+
+.past {
+  background: color-mix(in srgb, var(--soft) 45%, var(--page));
+}
+
+.past .subject,
+.past b {
+  color: var(--text-muted);
+}
+
+.changed {
+  color: var(--changed);
+  font-weight: 600;
+}
+
+.cancelled {
+  padding: 11px 15px;
+  border: 1px solid var(--line);
+  background: none;
+}
+
+.cancelled b,
+.cancelled .subject {
+  color: var(--text-muted);
+}
+
+.cancelled .time,
+.cancelled .subject,
+.cancelled .room {
+  text-decoration: line-through;
+}

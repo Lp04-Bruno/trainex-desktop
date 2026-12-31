@@ -3,7 +3,9 @@ import type { License } from '../../../../shared/api'
 import { showToast } from '../../stores/toast'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
+import { Hint } from '../ui/Display'
 import { Icon } from '../ui/Icon'
+import styles from './Licenses.module.css'
 
 export function Licenses(): ReactElement {
   const [licenses, setLicenses] = useState<License[] | null>(null)
@@ -34,16 +36,20 @@ export function Licenses(): ReactElement {
 
 function LicenseText({ name, version, license, url, text }: License): ReactElement {
   return (
-    <details className="license">
+    <details className={styles.license}>
       <summary>
         <Icon name="down" />
-        <span className="license__name">
-          {name} <span className="hint">{version}</span>
+        <span className={styles.name}>
+          {name} <Hint>{version}</Hint>
         </span>
-        <span className="hint">{license}</span>
+        <Hint>{license}</Hint>
       </summary>
-      {url && <p className="hint">{url}</p>}
-      <p className="license__text">{text}</p>
+      {url && (
+        <p>
+          <Hint>{url}</Hint>
+        </p>
+      )}
+      <p className={styles.text}>{text}</p>
     </details>
   )
 }

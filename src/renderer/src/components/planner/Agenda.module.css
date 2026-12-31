@@ -1,0 +1,28 @@
+.agenda {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The same width as in useIsWide */
+@media (min-width: 760px) {
+  .agenda {
+    border-right: 1px solid var(--line);
+  }
+}
+
+.lessons {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px 16px;
+  overflow: auto;
+  list-style: none;
+}
+
+.pause {
+  padding: 2px 0 2px 70px;
+  color: var(--text-muted);
+}

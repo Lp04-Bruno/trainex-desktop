@@ -1,0 +1,37 @@
+.planner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.views {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* The same width as in useIsWide */
+@media (min-width: 760px) {
+  .views {
+    grid-template-columns: clamp(250px, 28%, 340px) minmax(0, 1fr);
+  }
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 14px 16px 0;
+  padding: var(--gap) 16px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+}
+
+.notice > div {
+  flex: 1 1 280px;
+}

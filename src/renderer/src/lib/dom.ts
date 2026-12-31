@@ -1,6 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { useSync } from '../stores/sync'
 
+export const classes = (...names: (string | false | undefined)[]): string =>
+  names.filter(Boolean).join(' ')
+
+export function focusPage(): void {
+  document.querySelector('main')?.focus({ preventScroll: true })
+}
+
+export function keepFocus(): void {
+  if (document.activeElement === document.body) focusPage()
+}
+
 export function useSubmit(
   send: () => Promise<string | null>,
   onDone: () => void

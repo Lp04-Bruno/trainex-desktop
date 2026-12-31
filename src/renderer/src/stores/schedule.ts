@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { create } from 'zustand'
 import type { Calendar, ExportFormat, Schedule } from '../../../shared/api'
 import {
@@ -11,9 +12,12 @@ import type { Lesson } from '../../../shared/plan/lessons'
 import { formatTermineCount } from '../../../shared/plan/trainexEvent'
 import { monthKeyOf, monthOf } from '../lib/month'
 import { groupByDay, loadedRange, type DayBucket, type Range } from '../lib/schedule'
-import { withColors, type SubjectColors } from '../lib/subjectColors'
+import { subjectKey, withColors, type SubjectColors } from '../lib/subjectColors'
 import { openingDayOf, weekOf } from '../lib/week'
 import { showToast } from './toast'
+
+export const useClock = create<{ nowMs: number }>(() => ({ nowMs: Date.now() }))
+export const useNow = (): number => useClock((s) => s.nowMs)
 
 type ScheduleState = {
   savedAt: number | null
@@ -147,4 +151,12 @@ export async function deleteSchedule(): Promise<void> {
   window.localStorage.removeItem(COLORS_KEY)
   showSchedule(left)
   showToast('success', 'Stundenplan und Log gelöscht.')
+}
+
+export function useSubjectStyle(subject: string): CSSProperties {
+  const color = useSchedule((s) => s.colors[subjectKey(subject)])
+  return {
+    '--ink': `var(--subject-${color})`,
+    '--soft': `var(--subject-${color}-soft)`
+  } as CSSProperties
 }

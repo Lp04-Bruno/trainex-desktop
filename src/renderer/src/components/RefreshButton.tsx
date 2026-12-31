@@ -1,16 +1,15 @@
 import { Popover } from 'radix-ui'
 import { useRef, useState, type ReactElement } from 'react'
-import { formatAge } from '../../../shared/date'
-import { focusPage } from '../lib/focus'
-import { useNow } from '../stores/clock'
-import { useSchedule } from '../stores/schedule'
+import { formatAge, formatSavedAt } from '../../../shared/date'
+import { focusPage } from '../lib/dom'
+import { useNow, useSchedule } from '../stores/schedule'
 import { isSignedIn, useSettings } from '../stores/settings'
 import { REFRESH_BUTTON } from '../stores/shortcuts'
 import { reload, useSync } from '../stores/sync'
 import { openAccount } from '../stores/view'
-import { ProblemText } from './ProblemText'
-import styles from './RefreshButton.module.css'
+import styles from './TopBar.module.css'
 import { Button } from './ui/Button'
+import { ByWidth } from './ui/Display'
 import { Icon } from './ui/Icon'
 
 export function RefreshButton(): ReactElement | null {
@@ -54,12 +53,7 @@ export function RefreshButton(): ReactElement | null {
           <Icon name={failed ? 'warning' : 'refresh'} turning={busy} />
           {busy && 'Lädt…'}
           {!busy && !age && 'Nicht geladen'}
-          {!busy && age && (
-            <>
-              <span className="wide-only">Stand {age.long}</span>
-              <span className="narrow-only">{age.short}</span>
-            </>
-          )}
+          {!busy && age && <ByWidth long={`Stand ${age.long}`} short={age.short} />}
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
@@ -99,5 +93,19 @@ export function RefreshButton(): ReactElement | null {
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+export function ProblemText(): ReactElement | null {
+  const problem = useSync((s) => s.problem)
+  const savedAt = useSchedule((s) => s.savedAt)
+  const now = useNow()
+  if (!problem) return null
+
+  return (
+    <>
+      <b>Der Stundenplan ist möglicherweise nicht aktuell.</b> {problem.error}
+      {savedAt !== null && ` Zuletzt aktualisiert: ${formatSavedAt(savedAt, new Date(now))}.`}
+    </>
   )
 }

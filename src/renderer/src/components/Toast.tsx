@@ -1,8 +1,8 @@
 import { useEffect, type ReactElement, type SyntheticEvent } from 'react'
-import { keepFocus } from '../lib/focus'
+import { classes, keepFocus } from '../lib/dom'
 import { hideToast, holdToast, releaseToast, useToast } from '../stores/toast'
 import styles from './Toast.module.css'
-import { CloseButton } from './ui/CloseButton'
+import { CloseButton } from './ui/Button'
 
 function releaseUnlessUsed(event: SyntheticEvent): void {
   if (!event.currentTarget.matches(':hover, :focus-within')) releaseToast()
@@ -15,9 +15,7 @@ export function Toast(): ReactElement | null {
   return (
     <div
       key={toast.message}
-      className={[styles.toast, visible && styles.show, styles[toast.kind]]
-        .filter(Boolean)
-        .join(' ')}
+      className={classes(styles.toast, visible && styles.show, styles[toast.kind])}
       inert={!visible}
       onMouseEnter={holdToast}
       onMouseLeave={releaseUnlessUsed}

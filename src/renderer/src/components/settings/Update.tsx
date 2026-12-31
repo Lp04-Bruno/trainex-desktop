@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import type { UpdateState } from '../../../../shared/api'
 import { useUpdate } from '../../stores/update'
 import { Button } from '../ui/Button'
+import { Progress } from '../ui/Display'
 import { Row } from './Row'
 
 type Step = { title: string; hint: string; action: string; run: () => Promise<void> }
@@ -52,14 +53,9 @@ export function Update(): ReactElement {
         <>
           <span role="status">{hint}</span>
           {percent !== null && (
-            <div
-              className="progress setting__progress"
-              role="progressbar"
-              aria-label="Download"
-              aria-valuenow={percent}
-            >
-              <div style={{ width: `${percent}%` }} />
-            </div>
+            <span role="progressbar" aria-label="Download" aria-valuenow={percent}>
+              <Progress percent={percent} />
+            </span>
           )}
         </>
       }
