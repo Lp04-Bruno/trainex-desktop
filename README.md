@@ -11,7 +11,7 @@
 
 [![Version](https://img.shields.io/github/v/release/Lp04-Bruno/trainex-desktop?label=Version&color=0b5fa5)](https://github.com/Lp04-Bruno/trainex-desktop/releases/latest)
 [![Downloads dieser Version](https://img.shields.io/github/downloads/Lp04-Bruno/trainex-desktop/latest/TraiNex-Desktop-Setup.exe?displayAssetName=false&label=Downloads%20dieser%20Version&color=0b5fa5)](https://github.com/Lp04-Bruno/trainex-desktop/releases/latest)
-[![Tests](https://img.shields.io/github/actions/workflow/status/Lp04-Bruno/trainex-desktop/ci.yml?branch=main&label=Tests)](https://github.com/Lp04-Bruno/trainex-desktop/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Lp04-Bruno/trainex-desktop/ci.yml?branch=develop&label=Tests)](https://github.com/Lp04-Bruno/trainex-desktop/actions/workflows/ci.yml)
 ![Windows 10 und 11](https://img.shields.io/badge/Windows-10%20und%2011-0b5fa5)
 
 </div>
