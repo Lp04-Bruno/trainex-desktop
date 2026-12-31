@@ -6,7 +6,7 @@ const ADDRESS = 'Private Hochschule // Musterweg 1 // 12345 Musterstadt'
 
 function entry(from: string, to: string, change: Partial<Entry> = {}): TrainexEvent {
   const { subject, room, lecturers, cancelled } = { ...ENTRY, ...change }
-  const names = lecturers.map((name) => `Dozent/-in: ${name} `).join('//')
+  const names = lecturers.map((name) => `Leiter/-in: ${name} `).join('//Co-')
   return {
     id: from,
     summary: [subject, room, 'phwt_trainex'].filter(Boolean).join(' - '),
@@ -49,6 +49,16 @@ it('names all lecturers, also of a subject with a slash', () => {
   ])
   expect(both).toMatchObject({ subject: 'C/C++', lecturer: 'Muster Kim, Probe Toni' })
   expect(nobody).toMatchObject({ subject: 'C/C++', lecturer: null })
+})
+
+it('names the lecturer behind the course', () => {
+  const [extra] = toLessons([
+    {
+      ...entry('08:15', '09:45'),
+      description: 'Recht - SEM 1.12 (H1) - Informatik 2024/Kim Muster  ab 08:15 Uhr - Hinweis.'
+    }
+  ])
+  expect(extra.lecturer).toBe('Kim Muster')
 })
 
 it('joins a double lesson and keeps its break', () => {
