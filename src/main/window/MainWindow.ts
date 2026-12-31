@@ -76,7 +76,7 @@ export class MainWindow extends EventEmitter<{ ready: [] }> {
     const icon = appIcon()
     const window = new BrowserWindow({
       width: 1100,
-      height: 720,
+      height: Math.min(760, screen.getPrimaryDisplay().workAreaSize.height),
       ...place,
       show: false,
       minWidth: 640,
