@@ -4,8 +4,7 @@ import { z } from 'zod'
 import { dayKeyFromDate } from '../../shared/date'
 import type { TrainexEvent } from '../../shared/plan/trainexEvent'
 import { deleteFile, readJson, replaceFile } from '../files'
-import { findChanges, withChanges } from './changes'
-import { keepEarlier } from './earlier'
+import { findChanges, keepEarlier, withChanges } from './changes'
 import { parseIcsToEvents } from './parseIcs'
 
 const text = z.string()

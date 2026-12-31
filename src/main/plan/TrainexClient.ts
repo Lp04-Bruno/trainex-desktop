@@ -1,7 +1,7 @@
 import { BrowserWindow, session, type Session, type WebContents } from 'electron'
-import { decodeIcsText } from './icsEncoding'
-import { redactSessionTokens, type SyncLogFn } from '../SyncLog'
 import type { Failure, FailureReason, SyncLogin } from '../../shared/api'
+import { redactSessionTokens, type SyncLogFn } from '../SyncLog'
+import { decodeIcsText } from './parseIcs'
 
 type StatusFn = (text: string) => void
 

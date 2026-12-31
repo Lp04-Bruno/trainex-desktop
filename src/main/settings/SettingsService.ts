@@ -1,8 +1,7 @@
 import { EventEmitter } from 'events'
 import type { SettingsView } from '../../shared/api'
 import { readPreferences } from '../../shared/settings'
-import { canEncrypt } from './encryption'
-import type { AppSettings, SettingsStore } from './SettingsStore'
+import { canEncrypt, type AppSettings, type SettingsStore } from './SettingsStore'
 
 export class SettingsService extends EventEmitter<{ changed: [] }> {
   private settings: AppSettings

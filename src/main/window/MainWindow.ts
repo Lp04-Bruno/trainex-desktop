@@ -10,12 +10,12 @@ import {
   type WebFrameMain
 } from 'electron'
 import { EventEmitter } from 'events'
+import fs from 'fs'
 import { join } from 'path'
 import { setTimeout as wait } from 'timers/promises'
 import type { Opening } from '../../shared/api'
 import { dayKeyFromDate } from '../../shared/date'
 import type { EventName, Payload } from '../../shared/requests'
-import { appIcon, resource } from '../resources'
 import type { SettingsService } from '../settings/SettingsService'
 import { openStartWindow } from './startWindow'
 import { placeOnScreen } from './windowPlace'
@@ -189,3 +189,13 @@ function firstPaint({ webContents }: BrowserWindow): Promise<unknown> {
   )
   return Promise.race([painted, wait(1000)]).catch(() => {})
 }
+
+export function resource(file: string): string | undefined {
+  return [
+    join(process.resourcesPath, 'app.asar.unpacked', 'resources', file),
+    join(app.getAppPath(), 'resources', file),
+    join(process.cwd(), 'resources', file)
+  ].find((path) => fs.existsSync(path))
+}
+
+export const appIcon = (): string | undefined => resource('icon.ico')

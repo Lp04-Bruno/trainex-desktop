@@ -1,12 +1,11 @@
 import { createHash } from 'crypto'
 import { EventEmitter } from 'events'
-import type { Failure, SignIn, SyncLogin, SyncProblem } from '../../shared/api'
+import type { Failure, FailureReason, SignIn, SyncLogin, SyncProblem } from '../../shared/api'
 import type { TrainexEvent } from '../../shared/plan/trainexEvent'
 import type { AccountService } from '../settings/AccountService'
-import { encrypt } from '../settings/encryption'
 import type { SettingsService } from '../settings/SettingsService'
+import { encrypt } from '../settings/SettingsStore'
 import type { SyncLog } from '../SyncLog'
-import { nextRefreshAt } from './autoRefresh'
 import { parseIcsToEvents } from './parseIcs'
 import type { PlanStore } from './PlanStore'
 import type { TrainexAnswer, TrainexClient } from './TrainexClient'
@@ -218,5 +217,23 @@ function read(answer: TrainexAnswer): ReadAnswer {
       error: 'Der neue Stundenplan konnte nicht gelesen werden.',
       reason: 'unexpected'
     }
+  }
+}
+
+const MINUTE = 60_000
+
+/**
+ * When to refresh again after a sync, in ms since 1970. Problems that pass by themselves are tried
+ * again soon. A rejected password is not: repeated attempts could lock the account.
+ */
+export function nextRefreshAt(finishedAt: number, failure: FailureReason | null): number {
+  switch (failure) {
+    case 'login':
+      return Infinity
+    case 'network':
+    case 'unavailable':
+      return finishedAt + 15 * MINUTE
+    default:
+      return finishedAt + 120 * MINUTE
   }
 }

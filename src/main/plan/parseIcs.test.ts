@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { parseIcsToEvents } from './parseIcs'
+import { decodeIcsText, parseIcsToEvents } from './parseIcs'
 
 const calendar = (...events: string[][]): string =>
   [
@@ -114,4 +114,17 @@ it('gives identical events different ids that stay the same after a refresh', ()
   const ids = (): string[] => parseIcsToEvents(calendar(math, math)).map((e) => e.id)
   expect(new Set(ids()).size).toBe(2)
   expect(ids()).toEqual(ids())
+})
+
+const text = 'SUMMARY:Prüfung Größe – Müller'
+const marked = '\uFEFF' + text
+
+it.each([
+  ['UTF-8', Buffer.from(text)],
+  ['UTF-8 with a mark', Buffer.from(marked)],
+  ['Windows-1252', Buffer.from(text.replace('–', '\x96'), 'latin1')],
+  ['UTF-16 LE', Buffer.from(marked, 'utf16le')],
+  ['UTF-16 BE', Buffer.from(marked, 'utf16le').swap16()]
+])('keeps umlauts from %s files', (_name, bytes) => {
+  expect(decodeIcsText(bytes)).toBe(text)
 })

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { toLessons, type Lesson } from '../../shared/plan/lessons'
-import { formerRoom, formerTime } from '../../shared/plan/trainexEvent'
-import { findChanges, withChanges, type LoadedPlan } from './changes'
+import { formerRoom, formerTime, type TrainexEvent } from '../../shared/plan/trainexEvent'
+import { findChanges, keepEarlier, withChanges, type LoadedPlan } from './changes'
 import { parseIcsToEvents } from './parseIcs'
 
 const NOW = new Date('2027-01-11T07:00')
@@ -99,4 +99,37 @@ it('does not mix up parallel groups of a subject', () => {
     12 08:15 09:45 Labor @ LAB 2
     12 08:15 09:45 Labor @ LAB 3`)
   expect(marks(load(groups, after))).toEqual(['12 Labor statt LAB 1'])
+})
+
+const lesson = (day: string, from = '08:15', to = '09:45'): TrainexEvent => ({
+  id: day + from,
+  summary: 'Recht',
+  start: new Date(`${day}T${from}`).toISOString(),
+  end: new Date(`${day}T${to}`).toISOString()
+})
+const kept = (saved: TrainexEvent[], delivered: TrainexEvent[]): string[] =>
+  keepEarlier(saved, delivered, new Date('2027-02-10T12:00')).map((ev) => ev.id)
+
+it('keeps lessons for half a year, without doubling what is delivered', () => {
+  const saved = ['2026-07-31', '2026-08-03', '2027-01-29', '2027-02-03', '2027-02-15']
+  const delivered = [lesson('2027-02-01')]
+  expect(
+    kept(
+      saved.map((day) => lesson(day)),
+      delivered
+    )
+  ).toEqual(['2026-08-0308:15', '2027-01-2908:15'])
+})
+
+it('keeps what is over if only lessons ahead are delivered, but none that was cancelled', () => {
+  const saved = [
+    lesson('2027-02-03'),
+    lesson('2027-02-10'),
+    lesson('2027-02-10', '14:00', '15:30'),
+    lesson('2027-02-11')
+  ]
+  expect(kept(saved, [lesson('2027-02-10', '16:00', '17:30')])).toEqual([
+    '2027-02-0308:15',
+    '2027-02-1008:15'
+  ])
 })

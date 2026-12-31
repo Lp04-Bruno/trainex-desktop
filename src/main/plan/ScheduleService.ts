@@ -1,9 +1,8 @@
-import type { Schedule } from '../../shared/api'
+import type { ExportFormat, Schedule } from '../../shared/api'
 import { toLessons } from '../../shared/plan/lessons'
-import type { TrainexEvent } from '../../shared/plan/trainexEvent'
+import { subjectAndRoom, type TrainexEvent } from '../../shared/plan/trainexEvent'
 import type { CalendarStore, ImportedCalendar } from './CalendarStore'
 import { withChanges } from './changes'
-import { withoutDoubles } from './doubles'
 import { parseIcsToEvents } from './parseIcs'
 import type { Plan, PlanStore } from './PlanStore'
 
@@ -72,4 +71,40 @@ function eventsOf({ id, name, icsText }: ImportedCalendar): TrainexEvent[] {
   } catch {
     return []
   }
+}
+
+const keyOf = (ev: TrainexEvent, start: string, end: string): string =>
+  JSON.stringify([subjectAndRoom(ev).subject, start, end])
+
+export function withoutDoubles(calendars: TrainexEvent[][]): TrainexEvent[][] {
+  const known = new Set<string>()
+  return calendars.map((events) => {
+    const added = events.filter((ev) => !known.has(keyOf(ev, ev.start, ev.end)))
+    for (const ev of events) {
+      known.add(keyOf(ev, ev.start, ev.end))
+      if (typeof ev.change === 'object' && ev.change.start && ev.change.end) {
+        known.add(keyOf(ev, ev.change.start, ev.change.end))
+      }
+    }
+    return added
+  })
+}
+
+function csvEscape(value: string): string {
+  if (!/[",\n\r]/.test(value)) return value
+  return `"${value.replace(/"/g, '""')}"`
+}
+
+export const exportText = (events: TrainexEvent[], format: ExportFormat): string =>
+  format === 'json' ? JSON.stringify(events, null, 2) : eventsToCsv(events)
+
+export function eventsToCsv(events: TrainexEvent[]): string {
+  const header = ['start', 'end', 'summary', 'location', 'description', 'categories']
+  const rows = events.map((ev) => {
+    const categories = ev.categories?.join(', ') ?? ''
+    return [ev.start, ev.end, ev.summary, ev.location ?? '', ev.description ?? '', categories].map(
+      csvEscape
+    )
+  })
+  return [header.join(','), ...rows.map((r) => r.join(','))].join('\n')
 }

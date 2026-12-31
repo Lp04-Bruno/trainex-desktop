@@ -1,7 +1,7 @@
 import { EventEmitter } from 'events'
 import type { SyncLogin } from '../../shared/api'
-import { decrypt } from './encryption'
 import type { SettingsService } from './SettingsService'
+import { decrypt } from './SettingsStore'
 
 type EncryptedLogin = { username: string; encryptedPassword: string }
 

@@ -3,9 +3,9 @@ import { EventEmitter } from 'events'
 import { formatSavedAt } from '../../shared/date'
 import type { PlanService } from '../plan/PlanService'
 import type { PlanStore } from '../plan/PlanStore'
-import { appIcon } from '../resources'
 import type { AccountService } from '../settings/AccountService'
 import type { SettingsService } from '../settings/SettingsService'
+import { appIcon } from './MainWindow'
 
 export class TrayIcon extends EventEmitter<{ open: []; refresh: [] }> {
   private tray: Tray | null = null

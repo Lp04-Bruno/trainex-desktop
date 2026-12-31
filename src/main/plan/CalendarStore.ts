@@ -3,8 +3,7 @@ import fs from 'fs'
 import { basename, join } from 'path'
 import { z } from 'zod'
 import { deleteFile, readJson, replaceFile } from '../files'
-import { decodeIcsText } from './icsEncoding'
-import { parseIcsToEvents } from './parseIcs'
+import { decodeIcsText, parseIcsToEvents } from './parseIcs'
 
 export type ImportedCalendar = {
   id: string

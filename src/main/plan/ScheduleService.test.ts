@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { TrainexEvent } from '../../shared/plan/trainexEvent'
-import { withoutDoubles } from './doubles'
+import { eventsToCsv, withoutDoubles } from './ScheduleService'
 
 const entry = (subject: string, hour: number, room = 'SEM 1.12'): TrainexEvent => ({
   id: `${subject}${hour}${room}`,
@@ -22,4 +22,20 @@ it('leaves out lessons an older file has as well, also in the old room or at the
 it('keeps parallel groups of a subject in the same calendar', () => {
   const groups = [entry('Labor', 10, 'LAB 1'), entry('Labor', 10, 'LAB 2')]
   expect(withoutDoubles([groups])).toEqual([groups])
+})
+
+it('keeps every event in one CSV record, even with commas, quotes and line breaks', () => {
+  const csv = eventsToCsv([
+    {
+      id: 'a',
+      start: '2026-12-21T08:00:00.000Z',
+      end: '2026-12-21T09:30:00.000Z',
+      summary: 'Recht, Teil "A"',
+      description: 'Zeile 1\nZeile 2'
+    }
+  ])
+  expect(csv).toBe(
+    'start,end,summary,location,description,categories\n' +
+      '2026-12-21T08:00:00.000Z,2026-12-21T09:30:00.000Z,"Recht, Teil ""A""",,"Zeile 1\nZeile 2",'
+  )
 })

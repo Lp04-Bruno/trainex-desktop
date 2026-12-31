@@ -6,7 +6,7 @@ import { AccountService } from '../settings/AccountService'
 import { SettingsService } from '../settings/SettingsService'
 import { SettingsStore } from '../settings/SettingsStore'
 import { SyncLog } from '../SyncLog'
-import { PlanService } from './PlanService'
+import { nextRefreshAt, PlanService } from './PlanService'
 import { PlanStore } from './PlanStore'
 import type { TrainexAnswer, TrainexClient } from './TrainexClient'
 
@@ -86,4 +86,14 @@ it('asks TraiNex again only two minutes after the last refresh that worked', asy
   vi.advanceTimersByTime(1_000)
   expect(await plan.refresh()).toEqual({ ok: true })
   expect(loadPlan).toHaveBeenCalledTimes(4)
+})
+
+it.each([
+  ['a success', null, 120],
+  ['a lost connection', 'network', 15],
+  ['maintenance', 'unavailable', 15],
+  ['a page nobody expected', 'unexpected', 120],
+  ['a refused password', 'login', Infinity]
+] as const)('waits after %s', (_name, failure, minutes) => {
+  expect(nextRefreshAt(1_000, failure)).toBe(1_000 + minutes * 60_000)
 })
