@@ -1,16 +1,13 @@
 import { create } from 'zustand'
-import type { SettingsView, Theme } from '../../../shared/api'
+import type { SettingsView } from '../../../shared/api'
+import { readPreferences, type Preferences } from '../../../shared/settings'
 import { showToast } from './toast'
 
 export const useSettings = create<SettingsView>(() => ({
+  ...readPreferences(),
   username: '',
   hasSavedPassword: false,
-  canEncrypt: false,
-  troubleshooting: false,
-  theme: 'system',
-  animations: true,
-  notifyChanges: true,
-  keepRunning: false
+  canEncrypt: false
 }))
 
 export const isSignedIn = (s: SettingsView): boolean => s.hasSavedPassword
@@ -34,33 +31,13 @@ export async function setStaySignedIn(stay: boolean): Promise<void> {
   await loadSettings()
 }
 
-export async function setTroubleshooting(troubleshooting: boolean): Promise<void> {
-  useSettings.setState({ troubleshooting })
-  await window.api.setTroubleshooting(troubleshooting)
-}
-
-export async function setTheme(theme: Theme): Promise<void> {
-  useSettings.setState({ theme })
-  await window.api.setTheme(theme)
-}
-
-export async function setAnimations(animations: boolean): Promise<void> {
-  useSettings.setState({ animations })
-  await window.api.setAnimations(animations)
-}
-
-export async function setNotifyChanges(notifyChanges: boolean): Promise<void> {
-  useSettings.setState({ notifyChanges })
-  await window.api.setNotifyChanges(notifyChanges)
-}
-
-export async function setKeepRunning(keepRunning: boolean): Promise<void> {
-  useSettings.setState({ keepRunning })
-  await window.api.setKeepRunning(keepRunning)
+export async function changeSettings(changes: Partial<Preferences>): Promise<void> {
+  useSettings.setState(changes)
+  await window.api.changeSettings(changes)
 }
 
 export async function setNotifyChangesAndAsk(notifyChanges: boolean): Promise<void> {
-  await setNotifyChanges(notifyChanges)
+  await changeSettings({ notifyChanges })
   const { hasSavedPassword, keepRunning } = useSettings.getState()
   if (!notifyChanges || !hasSavedPassword || keepRunning) return
   if (await window.api.askToKeepRunning()) useSettings.setState({ keepRunning: true })
@@ -72,7 +49,7 @@ export async function showLog(): Promise<void> {
 
 export async function deleteAllData(): Promise<void> {
   try {
-    await window.api.clearAllData()
+    await window.api.deleteAllData()
   } catch (e) {
     console.error(e)
     showToast('error', 'Es konnten nicht alle Daten gelöscht werden.')

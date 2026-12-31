@@ -6,15 +6,14 @@ import {
   formatMonth,
   formatTime
 } from '../../../../shared/date'
-import type { Lesson } from '../../../../shared/lessons'
+import type { Lesson } from '../../../../shared/plan/lessons'
+import { classes } from '../../lib/dom'
 import { monthKeyOf, monthOf, shortNameOf } from '../../lib/month'
 import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
-import { subjectKey } from '../../lib/subjectColors'
-import { useNow } from '../../stores/clock'
-import { useSchedule } from '../../stores/schedule'
+import { useNow, useSchedule, useSubjectStyle } from '../../stores/schedule'
 import { isWide, openDay, openWeek, useIsWide } from '../../stores/view'
-import { FreeDays } from './FreeDays'
-import { ViewHeading } from './ViewHeading'
+import styles from './Month.module.css'
+import { FreeDays, ViewHeading } from './ViewParts'
 
 const MOST_NAMES = 3
 
@@ -26,7 +25,7 @@ export function Month({ days, dayKey }: { days: DayBucket[]; dayKey: string }): 
   const loaded = useSchedule((s) => own.some((day) => isLoaded(s.loaded, day.key)))
 
   return (
-    <section className="month">
+    <section className={styles.month} aria-label="Monat">
       {!isWide && <ViewHeading title={formatMonth(dateFromDayKey(dayKey))} />}
       {isFree && !isWide ? (
         <FreeDays
@@ -36,10 +35,10 @@ export function Month({ days, dayKey }: { days: DayBucket[]; dayKey: string }): 
           after={own[own.length - 1].key}
         />
       ) : (
-        <div className="month__scroll">
-          <div className="month__grid" style={{ '--days': weeks[0].length } as CSSProperties}>
+        <div className={styles.scroll}>
+          <div className={styles.grid} style={{ '--days': weeks[0].length } as CSSProperties}>
             {weeks[0].map((day) => (
-              <div key={day.key} className="month__weekday" aria-hidden="true">
+              <div key={day.key} className={styles.weekday} aria-hidden="true">
                 {day.date.toLocaleDateString('de-DE', { weekday: 'short' })}
               </div>
             ))}
@@ -67,12 +66,12 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
   const free = lessons.length === 0
   const details = free ? [loaded ? 'frei' : 'keine Daten'] : lessons.map(describe)
   const title = formatDayTitle(day.date, now)
-  const className = [
-    'month__day',
-    free && 'month__day--free',
-    isSelected && 'month__day--selected',
-    isOutside && 'month__day--outside'
-  ]
+  const look = classes(
+    styles.day,
+    free && styles.free,
+    isSelected && styles.selected,
+    isOutside && styles.outside
+  )
 
   const choose = ({ detail }: MouseEvent): void => {
     if (detail > 1) return
@@ -82,7 +81,7 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
 
   return (
     <button
-      className={className.filter(Boolean).join(' ')}
+      className={look}
       aria-current={day.key === dayKeyFromDate(now) ? 'date' : undefined}
       aria-pressed={isSelected}
       aria-label={[title, ...details].join(', ')}
@@ -90,7 +89,7 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
       data-day={day.key}
       onClick={choose}
     >
-      <span className="month__head">
+      <span className={styles.head}>
         <b>{day.date.getDate()}</b>
         {lessons.length > MOST_NAMES && <span>+{lessons.length - MOST_NAMES}</span>}
         {free && <span>{loaded ? 'frei' : '–'}</span>}
@@ -103,18 +102,21 @@ function MonthDay({ day, isSelected, isOutside }: MonthDayProps): ReactElement {
 }
 
 function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
-  const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
+  const colors = useSubjectStyle(lesson.subject)
   const isPast = stateOf(lesson, useNow()) === 'past'
   const { name, number } = shortNameOf(lesson.subject)
-  const look = lesson.cancelled ? 'cancelled' : isPast ? 'past' : 'later'
   return (
     <span
-      className={`month__lesson subject-${color} month__lesson--${look}`}
+      className={classes(
+        styles.lesson,
+        lesson.cancelled ? styles.cancelled : isPast && styles.past
+      )}
+      style={colors}
       data-lesson={lesson.id}
     >
-      <span className="month__name">{name}</span>
+      <span className={styles.name}>{name}</span>
       {number && <span>{number}</span>}
-      {lesson.change && !lesson.cancelled && <span className="month__changed" />}
+      {lesson.change && !lesson.cancelled && <span className={styles.changed} />}
     </span>
   )
 }

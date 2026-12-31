@@ -1,18 +1,21 @@
 import { useRef, type MouseEvent, type ReactElement } from 'react'
 import { useSchedule } from '../../stores/schedule'
-import { openWeek, useIsWide, usePeriodInTitle } from '../../stores/view'
+import { useSync } from '../../stores/sync'
+import { openAccount, openWeek, useIsWide, usePeriodInTitle } from '../../stores/view'
+import { ProblemText } from '../RefreshButton'
+import { Button } from '../ui/Button'
 import { Agenda } from './Agenda'
-import { LoginNotice } from './LoginNotice'
 import { Month } from './Month'
-import { NoSchedule } from './NoSchedule'
+import styles from './Planner.module.css'
+import { NoSchedule } from './ViewParts'
 import { Week } from './Week'
 
 type DayAndLesson = Parameters<typeof openWeek>
 
 function clickedInMonth(target: Element): DayAndLesson | null {
-  const dayKey = target.closest<HTMLElement>('.month__day')?.dataset.day
+  const dayKey = target.closest<HTMLElement>('[data-day]')?.dataset.day
   if (!dayKey) return null
-  return [dayKey, target.closest<HTMLElement>('.month__lesson')?.dataset.lesson]
+  return [dayKey, target.closest<HTMLElement>('[data-lesson]')?.dataset.lesson]
 }
 
 export function Planner(): ReactElement {
@@ -27,11 +30,11 @@ export function Planner(): ReactElement {
   }
 
   return (
-    <main className="planner" aria-label="Stundenplan" tabIndex={-1}>
+    <main className={styles.planner} aria-label="Stundenplan" tabIndex={-1}>
       <LoginNotice />
       {dayKey ? (
         <div
-          className="planner__views"
+          className={styles.views}
           onClickCapture={rememberFirst}
           onDoubleClick={() => firstClick.current && openWeek(...firstClick.current)}
         >
@@ -48,5 +51,19 @@ export function Planner(): ReactElement {
         <NoSchedule />
       )}
     </main>
+  )
+}
+
+function LoginNotice(): ReactElement | null {
+  const refused = useSync((s) => s.problem?.reason === 'login')
+  if (!refused) return null
+
+  return (
+    <div className={styles.notice} role="status">
+      <div>
+        <ProblemText />
+      </div>
+      <Button onClick={openAccount}>Zur Anmeldung</Button>
+    </div>
   )
 }

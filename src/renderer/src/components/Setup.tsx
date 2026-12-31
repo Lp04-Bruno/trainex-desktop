@@ -1,20 +1,16 @@
 import { useEffect, type ReactElement } from 'react'
-import { keepFocus } from '../lib/focus'
-import { importFile, planCount, useSchedule } from '../stores/schedule'
-import {
-  isSignedIn,
-  setKeepRunning,
-  setNotifyChanges,
-  setStaySignedIn,
-  useSettings
-} from '../stores/settings'
+import { keepFocus } from '../lib/dom'
+import { hasPlan, importFile, planCount, useSchedule } from '../stores/schedule'
+import { changeSettings, isSignedIn, setStaySignedIn, useSettings } from '../stores/settings'
 import { signIn, useSync } from '../stores/sync'
 import { leaveSetup, startSetup } from '../stores/view'
 import { SwitchRow } from './settings/Row'
+import styles from './Setup.module.css'
 import { SignInForm } from './SignInForm'
+import { Button } from './ui/Button'
 
 export function Setup(): ReactElement {
-  const done = useSchedule((s) => s.plan !== null)
+  const done = useSchedule(hasPlan)
   const busy = useSync((s) => s.busy)
   const settings = useSettings()
   const { username, canEncrypt, notifyChanges, keepRunning } = settings
@@ -29,29 +25,30 @@ export function Setup(): ReactElement {
   }
 
   return (
-    <main className="setup" aria-label="Stundenplan einrichten" tabIndex={-1}>
-      <div className="setup__page">
+    <main className={styles.setup} aria-label="Stundenplan einrichten" tabIndex={-1}>
+      <div className={styles.page}>
         <h2>Stundenplan einrichten</h2>
-        <section className="setup__login">
+        <section className={styles.login}>
           <h3>1. Bei TraiNex anmelden</h3>
           {done ? (
             <div>
               Angemeldet als <b>{username}</b>, {planCount()} geladen
             </div>
           ) : (
-            <SignInForm onSubmit={submit}>
-              <button
+            <SignInForm inSetup onSubmit={submit}>
+              <Button
                 type="button"
-                className="btn btn--link"
+                variant="link"
                 onClick={() => !busy && void importFile()}
                 aria-disabled={busy}
               >
                 Nur eine Kalenderdatei öffnen
-              </button>
+              </Button>
             </SignInForm>
           )}
         </section>
         <SwitchRow
+          look="step"
           title="2. Angemeldet bleiben"
           hint={
             canEncrypt
@@ -63,13 +60,15 @@ export function Setup(): ReactElement {
           onChange={setStaySignedIn}
         />
         <SwitchRow
+          look="step"
           title="3. Über Änderungen benachrichtigen"
           hint="Nur für Termine in den nächsten 7 Tagen"
           checked={done && notifyChanges}
           disabled={!done}
-          onChange={setNotifyChanges}
+          onChange={(on) => changeSettings({ notifyChanges: on })}
         />
         <SwitchRow
+          look="substep"
           title="Auch bei geschlossenem Fenster"
           hint={
             done && !signedIn
@@ -78,13 +77,9 @@ export function Setup(): ReactElement {
           }
           checked={keepRunning}
           disabled={!signedIn || !notifyChanges}
-          onChange={setKeepRunning}
+          onChange={(on) => changeSettings({ keepRunning: on })}
         />
-        {done && (
-          <button className="btn" onClick={leaveSetup}>
-            Zum Stundenplan
-          </button>
-        )}
+        {done && <Button onClick={leaveSetup}>Zum Stundenplan</Button>}
       </div>
     </main>
   )

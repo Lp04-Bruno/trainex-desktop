@@ -5,13 +5,12 @@ import {
   formatDayTitle,
   formatDuration
 } from '../../../../shared/date'
-import type { Lesson } from '../../../../shared/lessons'
+import type { Lesson } from '../../../../shared/plan/lessons'
 import { isLoaded, pauseBefore, stateOf } from '../../lib/schedule'
-import { useNow } from '../../stores/clock'
-import { useSchedule } from '../../stores/schedule'
-import { FreeDays } from './FreeDays'
+import { useNow, useSchedule } from '../../stores/schedule'
+import styles from './Agenda.module.css'
 import { LessonCard } from './LessonCard'
-import { ViewHeading } from './ViewHeading'
+import { FreeDays, ViewHeading } from './ViewParts'
 
 type Props = { dayKey: string; lessons: Lesson[] }
 
@@ -19,7 +18,7 @@ export function Agenda({ dayKey, lessons }: Props): ReactElement {
   const now = new Date(useNow())
   const loaded = useSchedule((s) => isLoaded(s.loaded, dayKey))
   return (
-    <section className="agenda">
+    <section className={styles.agenda} aria-label="Tag">
       <ViewHeading
         title={formatDayTitle(dateFromDayKey(dayKey), now)}
         isToday={dayKey === dayKeyFromDate(now)}
@@ -45,12 +44,12 @@ function Lessons({ dayKey, lessons }: { dayKey: string; lessons: Lesson[] }): Re
     isToday && idle ? lessons.find((l, i) => states[i] === 'later' && !l.cancelled) : null
 
   return (
-    <ul className="lessons">
+    <ul className={styles.lessons}>
       {lessons.map((lesson, i) => {
         const pause = pauseBefore(lessons, i)
         return (
           <Fragment key={lesson.id}>
-            {pause > 0 && <li className="lessons__pause">{formatDuration(pause)} Pause</li>}
+            {pause > 0 && <li className={styles.pause}>{formatDuration(pause)} Pause</li>}
             <LessonCard lesson={lesson} state={lesson === next ? 'next' : states[i]} />
           </Fragment>
         )

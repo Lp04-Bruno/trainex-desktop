@@ -89,7 +89,7 @@ checkShortcuts(exe)
 await use(async (app, page) => {
   page.setDefaultTimeout(60_000)
   for (const name of ['Umstieg', 'Training']) {
-    await page.locator('.agenda').getByText(name).first().waitFor()
+    await page.getByRole('region', { name: 'Tag' }).getByText(name).first().waitFor()
   }
   const kept = JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'), 'utf8'))
   const { username, theme, notifyChanges } = settings

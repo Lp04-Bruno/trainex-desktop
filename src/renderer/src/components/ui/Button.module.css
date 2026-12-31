@@ -1,0 +1,98 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--fill);
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--fill-hover);
+  background: var(--fill-hover);
+}
+
+.ghost {
+  border-color: var(--line);
+  background: var(--page);
+  color: var(--text);
+}
+
+.ghost:hover {
+  border-color: var(--text-muted);
+  background: var(--surface);
+}
+
+.link,
+.link:hover {
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.iconOnly {
+  padding: 6px 8px;
+}
+
+.marked {
+  position: relative;
+}
+
+.marked::after {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+
+.ghost[aria-pressed='true'] {
+  border-color: var(--text-muted);
+}
+
+.danger,
+.danger:hover {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  color: var(--text);
+}

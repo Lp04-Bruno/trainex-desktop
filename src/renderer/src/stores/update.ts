@@ -8,7 +8,7 @@ export const isWaiting = ({ phase }: UpdateState): boolean =>
   phase === 'available' || phase === 'ready'
 
 export function followUpdates(): void {
-  window.api.onUpdate((update) => {
+  window.api.on.update((update) => {
     const before = useUpdate.getState()
     useUpdate.setState(update, true)
     if (update.phase === 'latest' && before.phase === 'checking') {

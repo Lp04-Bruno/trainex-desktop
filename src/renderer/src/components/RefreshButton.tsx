@@ -1,15 +1,16 @@
 import { Popover } from 'radix-ui'
 import { useRef, useState, type ReactElement } from 'react'
-import { formatAge } from '../../../shared/date'
-import { focusPage } from '../lib/focus'
-import { useNow } from '../stores/clock'
-import { useSchedule } from '../stores/schedule'
+import { formatAge, formatSavedAt } from '../../../shared/date'
+import { focusPage } from '../lib/dom'
+import { useNow, useSchedule } from '../stores/schedule'
 import { isSignedIn, useSettings } from '../stores/settings'
 import { REFRESH_BUTTON } from '../stores/shortcuts'
 import { reload, useSync } from '../stores/sync'
 import { openAccount } from '../stores/view'
-import { Icon } from './Icon'
-import { ProblemText } from './ProblemText'
+import styles from './TopBar.module.css'
+import { Button } from './ui/Button'
+import { ByWidth } from './ui/Display'
+import { Icon } from './ui/Icon'
 
 export function RefreshButton(): ReactElement | null {
   const [open, setOpen] = useState(false)
@@ -38,29 +39,26 @@ export function RefreshButton(): ReactElement | null {
 
   return (
     <Popover.Root open={open} onOpenChange={press}>
-      <Popover.Trigger
-        id={REFRESH_BUTTON}
-        className={failed ? 'btn btn--danger' : 'btn btn--ghost'}
-        aria-disabled={busy}
-        aria-haspopup={explains ? 'dialog' : undefined}
-        aria-expanded={explains ? open : undefined}
-        aria-keyshortcuts="R"
-        aria-label={busy ? undefined : (name ?? undefined)}
-        title={explains ? undefined : 'Stundenplan aktualisieren (R)'}
-      >
-        <Icon name={failed ? 'warning' : 'refresh'} />
-        {busy && 'Lädt…'}
-        {!busy && !age && 'Nicht geladen'}
-        {!busy && age && (
-          <>
-            <span className="wide-only">Stand {age.long}</span>
-            <span className="narrow-only">{age.short}</span>
-          </>
-        )}
+      <Popover.Trigger asChild>
+        <Button
+          id={REFRESH_BUTTON}
+          variant={failed ? 'danger' : 'ghost'}
+          aria-disabled={busy}
+          aria-haspopup={explains ? 'dialog' : undefined}
+          aria-expanded={explains ? open : undefined}
+          aria-keyshortcuts="R"
+          aria-label={busy ? undefined : (name ?? undefined)}
+          title={explains ? undefined : 'Stundenplan aktualisieren (R)'}
+        >
+          <Icon name={failed ? 'warning' : 'refresh'} turning={busy} />
+          {busy && 'Lädt…'}
+          {!busy && !age && 'Nicht geladen'}
+          {!busy && age && <ByWidth long={`Stand ${age.long}`} short={age.short} />}
+        </Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className="popover"
+          className={styles.popover}
           align="end"
           sideOffset={8}
           collisionPadding={12}
@@ -82,8 +80,7 @@ export function RefreshButton(): ReactElement | null {
               </>
             )}
           </div>
-          <button
-            className="btn"
+          <Button
             onClick={() => {
               setOpen(false)
               toLogin.current = needsLogin
@@ -92,9 +89,23 @@ export function RefreshButton(): ReactElement | null {
             }}
           >
             {needsLogin ? 'Zur Anmeldung' : 'Erneut versuchen'}
-          </button>
+          </Button>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+export function ProblemText(): ReactElement | null {
+  const problem = useSync((s) => s.problem)
+  const savedAt = useSchedule((s) => s.savedAt)
+  const now = useNow()
+  if (!problem) return null
+
+  return (
+    <>
+      <b>Der Stundenplan ist möglicherweise nicht aktuell.</b> {problem.error}
+      {savedAt !== null && ` Zuletzt aktualisiert: ${formatSavedAt(savedAt, new Date(now))}.`}
+    </>
   )
 }

@@ -1,0 +1,107 @@
+.topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 calc(100vw - env(titlebar-area-width, 100vw) + 8px) 0 var(--gap-l);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  white-space: nowrap;
+  user-select: none;
+  app-region: drag;
+}
+
+.topbar button {
+  flex: none;
+  app-region: no-drag;
+}
+
+.title {
+  min-width: 0;
+  margin: 0 4px 0 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
+.pager button {
+  min-height: 32px;
+}
+
+.pager button,
+.pager button:hover {
+  border-color: transparent;
+}
+
+.period {
+  width: 232px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.sliding {
+  display: block;
+  animation: slide 180ms ease-out;
+}
+
+.left {
+  --from: -40px;
+}
+
+.right {
+  --from: 40px;
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+.end {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 1040px) {
+  .period {
+    width: 136px;
+  }
+}
+
+/* The same width as in useIsWide */
+@media (max-width: 759.98px) {
+  .topbar [role='radio'] {
+    padding-inline: 9px;
+  }
+}
+
+.popover {
+  z-index: 10;
+  display: grid;
+  gap: var(--gap);
+  justify-items: start;
+  width: 320px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+  box-shadow: var(--shadow);
+  animation: var(--appear);
+}

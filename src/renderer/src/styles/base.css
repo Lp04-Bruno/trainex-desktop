@@ -34,6 +34,12 @@ body {
     sans-serif;
 }
 
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
 b {
   font-weight: 600;
 }
@@ -56,4 +62,16 @@ main:focus {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
+}
+
+.no-animations * {
+  animation: none !important;
+  transition: none !important;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }

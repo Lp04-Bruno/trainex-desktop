@@ -1,0 +1,67 @@
+import { formatTime } from '../date'
+
+export type TrainexEvent = {
+  id: string
+  summary: string
+  start: string
+  end: string
+  location?: string
+  description?: string
+  categories?: string[]
+  cancelled?: boolean
+  change?: Change
+  calendar?: string
+}
+
+export type Change = 'cancelled' | 'added' | { room?: string; start?: string; end?: string }
+
+export type Room = { number: string; building: string | null }
+
+/**
+ * TraiNex packs subject and room into the title: "Mathematik II - SEM 2.04 (H3) - phwt_trainex".
+ * The location repeats the room in front of the address of the PHWT: "SEM 2.04 (H3) - Private …".
+ */
+export function subjectAndRoom(ev: Pick<TrainexEvent, 'summary' | 'location'>): {
+  subject: string
+  room: Room | null
+} {
+  const parts = ev.summary
+    .split(' - ')
+    .map((part) => part.replace(/\s+/g, ' ').trim())
+    .filter((part) => part && !/^phwt_trainex$/i.test(part))
+
+  const place = ev.location && ` ${ev.location}`.split(' - ')[0].replace(/\s+/g, ' ').trim()
+  const last = parts.length > 1 ? parts[parts.length - 1] : undefined
+  const roomInTitle = last !== undefined && (ev.location === undefined || last === place)
+  const subject = (roomInTitle ? parts.slice(0, -1) : parts).join(' - ')
+
+  return {
+    subject: subject || ev.summary.trim(),
+    room: toRoom(roomInTitle ? last : place)
+  }
+}
+
+function toRoom(text: string | undefined): Room | null {
+  if (!text) return null
+  const [, number, building] = text.match(/^(.+?) ?\(([^()]+)\)$/) ?? []
+  return number ? { number, building } : { number: text, building: null }
+}
+
+export function lecturerOf(description: string | undefined): string | null {
+  const flat = description?.replace(/\s+/g, ' ')
+  return flat?.match(/\/([^/]+?) ab \d{1,2}:\d{2}/i)?.[1].trim() || null
+}
+
+export function formatTermineCount(count: number): string {
+  return count === 1 ? '1 Termin' : `${count} Termine`
+}
+
+export function formerRoom(change: Change | undefined): string | null {
+  if (typeof change !== 'object' || change.room === undefined) return null
+  return change.room ? `statt ${change.room}` : 'neu'
+}
+
+export function formerTime(change: Change | undefined): string | null {
+  if (typeof change !== 'object' || !change.start || !change.end) return null
+  return `statt ${formatTime(change.start)} bis ${formatTime(change.end)} Uhr`
+}

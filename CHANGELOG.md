@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.2] - 2026-12-31
+
+### Geändert
+
+- Läuft die App nur noch im Infobereich, braucht sie rund 35 MB weniger Arbeitsspeicher
+- Beim Öffnen siehst du wieder die Ansicht, die du zuletzt gewählt hattest
+- Du kannst den Stundenplan jetzt alle 2 statt alle 5 Minuten selbst aktualisieren
+
+### Behoben
+
+- Schickt TraiNex einen fehlerhaften Stundenplan, bleibt der gespeicherte erhalten
+
 ## [1.1.1] - 2026-12-30
 
 ### Geändert

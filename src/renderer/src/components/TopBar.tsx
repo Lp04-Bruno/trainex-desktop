@@ -1,13 +1,14 @@
 import { useState, type ReactElement } from 'react'
 import { dateFromDayKey, formatMonth, formatWeek } from '../../../shared/date'
+import { classes } from '../lib/dom'
 import { monthKeyOf } from '../lib/month'
 import { weekOf } from '../lib/week'
-import { useNow } from '../stores/clock'
 import {
   goRelativeDay,
   goRelativeMonth,
   goRelativeWeek,
   goToday,
+  useNow,
   useSchedule
 } from '../stores/schedule'
 import { isWaiting, useUpdate } from '../stores/update'
@@ -20,31 +21,34 @@ import {
   usePeriodInTitle,
   useView
 } from '../stores/view'
-import { Icon } from './Icon'
 import { RefreshButton } from './RefreshButton'
-import { Segments } from './Segments'
+import styles from './TopBar.module.css'
+import { Button } from './ui/Button'
+import { ByWidth } from './ui/Display'
+import { Icon } from './ui/Icon'
+import { Segments } from './ui/Segments'
 
 export function TopBar(): ReactElement {
   const inSettings = useView((s) => s.view === 'settings')
   const needsSetup = useNeedsSetup()
 
   return (
-    <header className="topbar">
+    <header className={styles.topbar}>
       {inSettings ? (
         <>
-          <button className="btn btn--ghost" onClick={openPlanner}>
+          <Button variant="ghost" onClick={openPlanner}>
             <Icon name="left" />
             {needsSetup ? 'Zurück' : 'Zum Plan'}
-          </button>
-          <h1 className="topbar__title">Einstellungen</h1>
+          </Button>
+          <h1 className={styles.title}>Einstellungen</h1>
         </>
       ) : needsSetup ? (
-        <h1 className="topbar__title">TraiNex Desktop</h1>
+        <h1 className={styles.title}>TraiNex Desktop</h1>
       ) : (
         <Navigation />
       )}
 
-      <div className="topbar__end">
+      <div className={styles.end}>
         {!inSettings && !needsSetup && <PeriodChoice />}
         {!needsSetup && <RefreshButton />}
         <SettingsButton inSettings={inSettings} />
@@ -57,15 +61,17 @@ function SettingsButton({ inSettings }: { inSettings: boolean }): ReactElement {
   const marked = useUpdate(isWaiting) && !inSettings
   const name = marked ? 'Einstellungen, neue Version verfügbar' : 'Einstellungen'
   return (
-    <button
-      className={marked ? 'btn btn--ghost btn--icon btn--marked' : 'btn btn--ghost btn--icon'}
+    <Button
+      variant="ghost"
+      iconOnly
+      marked={marked}
       onClick={inSettings ? openPlanner : openSettingsOrUpdate}
       aria-label={name}
       aria-pressed={inSettings}
       title={name}
     >
       <Icon name="settings" />
-    </button>
+    </Button>
   )
 }
 
@@ -85,39 +91,36 @@ function Navigation(): ReactElement {
   const dayKey = useSchedule((s) => s.selectedDayKey)
   const isWide = useIsWide()
   const { go, back, forward } = ARROWS[usePeriodInTitle()]
-  if (!dayKey) return <h1 className="topbar__title">TraiNex Desktop</h1>
+  if (!dayKey) return <h1 className={styles.title}>TraiNex Desktop</h1>
 
   return (
     <>
-      <div className="pager">
-        <button
-          className="btn btn--ghost btn--icon"
+      <div className={styles.pager}>
+        <Button
+          variant="ghost"
+          iconOnly
           onClick={() => go(-1)}
           aria-label={back}
           title={isWide ? back : `${back} (←)`}
           aria-keyshortcuts={isWide ? undefined : 'ArrowLeft'}
         >
           <Icon name="left" />
-        </button>
+        </Button>
         {isWide && <PeriodTitle dayKey={dayKey} />}
-        <button
-          className="btn btn--ghost btn--icon"
+        <Button
+          variant="ghost"
+          iconOnly
           onClick={() => go(1)}
           aria-label={forward}
           title={isWide ? forward : `${forward} (→)`}
           aria-keyshortcuts={isWide ? undefined : 'ArrowRight'}
         >
           <Icon name="right" />
-        </button>
+        </Button>
       </div>
-      <button
-        className="btn btn--ghost"
-        onClick={goToday}
-        title="Heute anzeigen (T)"
-        aria-keyshortcuts="T"
-      >
+      <Button variant="ghost" onClick={goToday} title="Heute anzeigen (T)" aria-keyshortcuts="T">
         Heute
-      </button>
+      </Button>
     </>
   )
 }
@@ -137,10 +140,9 @@ function PeriodTitle({ dayKey }: { dayKey: string }): ReactElement {
     setShown({ start, isMonth, from: isMonth === shown.isMonth ? from : '' })
   }
   return (
-    <h1 className="pager__title">
-      <span key={start} className={shown.from && `pager__week pager__week--${shown.from}`}>
-        <span className="wide-only">{title.long}</span>
-        <span className="narrow-only">{title.short}</span>
+    <h1 className={styles.period}>
+      <span key={start} className={shown.from && classes(styles.sliding, styles[shown.from])}>
+        <ByWidth {...title} />
       </span>
     </h1>
   )

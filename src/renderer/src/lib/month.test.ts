@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { dateFromDayKey } from '../../../shared/date'
-import type { Lesson } from '../../../shared/lessons'
+import type { Lesson } from '../../../shared/plan/lessons'
 import { monthOf, shortNameOf } from './month'
 import type { DayBucket } from './schedule'
 

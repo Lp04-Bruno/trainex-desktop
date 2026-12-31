@@ -1,5 +1,5 @@
 import { dateFromDayKey, dayKeyFromDate, dayKeyFromIso } from '../../../shared/date'
-import type { Lesson } from '../../../shared/lessons'
+import type { Lesson } from '../../../shared/plan/lessons'
 
 export type DayBucket = {
   key: string

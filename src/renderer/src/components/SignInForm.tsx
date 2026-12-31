@@ -1,16 +1,19 @@
 import { useState, type ReactElement, type ReactNode } from 'react'
-import { useSubmit } from '../lib/useSubmit'
+import { useSubmit } from '../lib/dom'
 import { useSettings } from '../stores/settings'
 import { useSync } from '../stores/sync'
+import { Button } from './ui/Button'
+import { ErrorText, Hint } from './ui/Display'
+import { Buttons, Checkbox, Field, Fields, Form } from './ui/Form'
 
 type Login = { username: string; password: string; stay: boolean }
 type Props = {
-  canStay?: boolean
+  inSetup?: boolean
   onSubmit: (login: Login) => Promise<string | null>
   children?: ReactNode
 }
 
-export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement {
+export function SignInForm({ inSetup, onSubmit, children }: Props): ReactElement {
   const known = useSettings((s) => s.username)
   const canEncrypt = useSettings((s) => s.canEncrypt)
   const [username, setUsername] = useState(known)
@@ -23,71 +26,49 @@ export function SignInForm({ canStay, onSubmit, children }: Props): ReactElement
   )
 
   return (
-    <form className="form" onSubmit={submit}>
-      <div className="form__login">
-        <label className="field">
-          Benutzername
-          <input
-            className="input"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            spellCheck={false}
-          />
-        </label>
-        <label className="field">
-          Passwort
-          <input
-            className="input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-          />
-        </label>
-      </div>
-      {canStay && (
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={stay}
-            disabled={!canEncrypt}
-            onChange={(e) => setStay(e.target.checked)}
-          />
-          <span>
-            Angemeldet bleiben
-            <span className="hint">
-              {canEncrypt
-                ? 'Dein Passwort wird verschlüsselt auf diesem PC gespeichert'
-                : 'Nicht verfügbar, da das Passwort auf diesem PC nicht verschlüsselt werden kann'}
-            </span>
-          </span>
-        </label>
+    <Form onSubmit={submit}>
+      <Fields sideBySide={inSetup}>
+        <Field
+          label="Benutzername"
+          value={username}
+          onChange={setUsername}
+          autoComplete="username"
+          spellCheck={false}
+        />
+        <Field
+          label="Passwort"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="current-password"
+        />
+      </Fields>
+      {!inSetup && (
+        <Checkbox checked={stay} disabled={!canEncrypt} onChange={setStay}>
+          Angemeldet bleiben
+          <Hint>
+            {canEncrypt
+              ? 'Dein Passwort wird verschlüsselt auf diesem PC gespeichert'
+              : 'Nicht verfügbar, da das Passwort auf diesem PC nicht verschlüsselt werden kann'}
+          </Hint>
+        </Checkbox>
       )}
       <SignInError text={error} />
-      <div className="buttons">
+      <Buttons>
         <SubmitButton label="Anmelden" />
         {children}
-      </div>
-      <div className="hint">Deine Zugangsdaten werden nur an TraiNex übermittelt.</div>
-    </form>
+      </Buttons>
+      <Hint>Deine Zugangsdaten werden nur an TraiNex übermittelt.</Hint>
+    </Form>
   )
 }
 
 export function SignInError({ text }: { text: string | null }): ReactElement | null {
-  return text ? (
-    <div className="refused" role="alert">
-      {text}
-    </div>
-  ) : null
+  return text ? <ErrorText role="alert">{text}</ErrorText> : null
 }
 
 export function SubmitButton({ label }: { label: string }): ReactElement {
   const busy = useSync((s) => s.busy)
   const progress = useSync((s) => s.progress)
-  return (
-    <button className="btn" aria-disabled={busy}>
-      {busy ? progress || 'Lädt…' : label}
-    </button>
-  )
+  return <Button aria-disabled={busy}>{busy ? progress || 'Lädt…' : label}</Button>
 }

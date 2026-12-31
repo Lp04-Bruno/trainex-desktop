@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Lesson } from '../../../shared/lessons'
+import type { Lesson } from '../../../shared/plan/lessons'
 import { groupByDay } from './schedule'
 import { axisOf, blocksOf, weekOf } from './week'
 

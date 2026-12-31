@@ -1,48 +1,42 @@
 import { useEffect, type ReactElement } from 'react'
+import type { Calendar } from '../../../../shared/api'
 import { dayKeyFromDate, formatDayAndMonth } from '../../../../shared/date'
-import { formatTermineCount } from '../../../../shared/trainexEvent'
-import { keepFocus } from '../../lib/focus'
+import { formatTermineCount } from '../../../../shared/plan/trainexEvent'
+import { keepFocus } from '../../lib/dom'
 import {
-  exportEvents,
+  exportSchedule,
   hideCalendar,
   importFile,
   removeCalendar,
-  useSchedule,
-  type Calendar
+  useSchedule
 } from '../../stores/schedule'
-import { Row, Toggle } from './Row'
+import { Button } from '../ui/Button'
+import { Buttons, Switch } from '../ui/Form'
+import { Row } from './Row'
 
 export function Files(): ReactElement {
   const calendars = useSchedule((s) => s.calendars)
-  const empty = useSchedule((s) => s.events.length === 0)
+  const empty = useSchedule((s) => s.days.length === 0)
   useEffect(keepFocus, [calendars.length])
   return (
     <>
       <Row title="Importieren">
-        <button className="btn btn--ghost" onClick={importFile}>
+        <Button variant="ghost" onClick={importFile}>
           ICS importieren
-        </button>
+        </Button>
       </Row>
       {calendars.map((calendar) => (
         <CalendarRow key={calendar.id} calendar={calendar} />
       ))}
       <Row title="Exportieren">
-        <div className="buttons">
-          <button
-            className="btn btn--ghost"
-            onClick={() => void exportEvents('json')}
-            disabled={empty}
-          >
+        <Buttons>
+          <Button variant="ghost" onClick={() => void exportSchedule('json')} disabled={empty}>
             Als JSON
-          </button>
-          <button
-            className="btn btn--ghost"
-            onClick={() => void exportEvents('csv')}
-            disabled={empty}
-          >
+          </Button>
+          <Button variant="ghost" onClick={() => void exportSchedule('csv')} disabled={empty}>
             Als CSV
-          </button>
-        </div>
+          </Button>
+        </Buttons>
       </Row>
     </>
   )
@@ -63,21 +57,21 @@ function CalendarRow({ calendar }: { calendar: Calendar }): ReactElement {
         (doubles > 0 ? `. ${doubles === count ? all : some} bereits im Stundenplan enthalten.` : '')
       }
     >
-      <div className="buttons">
-        <Toggle
+      <Buttons>
+        <Switch
           aria-label={`„${name}“ anzeigen`}
           title={hidden ? 'Anzeigen' : 'Ausblenden'}
           checked={!hidden}
           onCheckedChange={(shown) => void hideCalendar(id, !shown)}
         />
-        <button
-          className="btn btn--ghost"
+        <Button
+          variant="ghost"
           aria-label={`„${name}“ entfernen`}
           onClick={() => void removeCalendar(calendar)}
         >
           Entfernen
-        </button>
-      </div>
+        </Button>
+      </Buttons>
     </Row>
   )
 }

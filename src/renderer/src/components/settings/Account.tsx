@@ -1,23 +1,20 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { formatSavedAt } from '../../../../shared/date'
-import { keepFocus } from '../../lib/focus'
-import { useSubmit } from '../../lib/useSubmit'
-import { useNow } from '../../stores/clock'
-import { useSchedule } from '../../stores/schedule'
+import { keepFocus, useSubmit } from '../../lib/dom'
+import { useNow, useSchedule } from '../../stores/schedule'
 import { isSignedIn, signOut, useSettings } from '../../stores/settings'
 import { signIn, useSync } from '../../stores/sync'
 import { SignInError, SignInForm, SubmitButton } from '../SignInForm'
+import { Button } from '../ui/Button'
+import { ErrorText } from '../ui/Display'
+import { Buttons, Field, Form } from '../ui/Form'
 import { Row } from './Row'
 
 export function Account(): ReactElement {
   const signedIn = useSettings(isSignedIn)
   useEffect(keepFocus, [signedIn])
   if (signedIn) return <SignedIn />
-  return (
-    <>
-      <SignInForm canStay onSubmit={signIn} />
-    </>
-  )
+  return <SignInForm onSubmit={signIn} />
 }
 
 function SignedIn(): ReactElement {
@@ -35,35 +32,27 @@ function SignedIn(): ReactElement {
         title={`Angemeldet als ${username}`}
         hint={savedAt !== null && `Zuletzt aktualisiert: ${formatSavedAt(savedAt, new Date(now))}`}
       >
-        <button
-          className="btn btn--ghost"
-          onClick={() => !busy && void signOut()}
-          aria-disabled={busy}
-        >
+        <Button variant="ghost" onClick={() => !busy && void signOut()} aria-disabled={busy}>
           Abmelden
-        </button>
+        </Button>
       </Row>
       <Row
         title="Passwort"
         hint={
           refused ? (
-            <span className="refused">
+            <ErrorText>
               TraiNex hat das gespeicherte Passwort abgelehnt. Bitte gib dein aktuelles Passwort
               ein.
-            </span>
+            </ErrorText>
           ) : (
             'Verschlüsselt auf diesem PC gespeichert'
           )
         }
       >
         {!editing && !refused && (
-          <button
-            className="btn btn--ghost"
-            aria-label="Passwort ändern"
-            onClick={() => setEditing(true)}
-          >
+          <Button variant="ghost" aria-label="Passwort ändern" onClick={() => setEditing(true)}>
             Ändern
-          </button>
+          </Button>
         )}
       </Row>
       {(editing || refused) && (
@@ -80,27 +69,24 @@ function PasswordForm({ username, onDone, canCancel }: PasswordFormProps): React
   const { error, submit } = useSubmit(() => signIn({ username, password, stay: true }), onDone)
 
   return (
-    <form className="form" onSubmit={submit}>
-      <label className="field">
-        Neues Passwort
-        <input
-          className="input"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          autoFocus={canCancel}
-        />
-      </label>
+    <Form onSubmit={submit}>
+      <Field
+        label="Neues Passwort"
+        type="password"
+        value={password}
+        onChange={setPassword}
+        autoComplete="current-password"
+        autoFocus={canCancel}
+      />
       <SignInError text={error} />
-      <div className="buttons">
+      <Buttons>
         <SubmitButton label="Prüfen und speichern" />
         {canCancel && (
-          <button type="button" className="btn btn--ghost" onClick={onDone}>
+          <Button type="button" variant="ghost" onClick={onDone}>
             Abbrechen
-          </button>
+          </Button>
         )}
-      </div>
-    </form>
+      </Buttons>
+    </Form>
   )
 }

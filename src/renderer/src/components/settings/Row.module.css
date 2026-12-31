@@ -1,0 +1,49 @@
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.text [role='progressbar'] {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.row > :last-child:not(.text) {
+  flex: none;
+}
+
+.off .text > :first-child {
+  color: var(--text-muted);
+}
+
+label.row:not(.off) {
+  cursor: pointer;
+}
+
+.step,
+.substep {
+  width: 100%;
+  padding: 14px 0;
+}
+
+.step .text > :first-child,
+.substep .text > :first-child {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.substep {
+  padding-left: 18px;
+  border-top: 0;
+}
