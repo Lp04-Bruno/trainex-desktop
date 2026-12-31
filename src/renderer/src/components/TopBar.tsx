@@ -1,6 +1,5 @@
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { dateFromDayKey, formatMonth, formatWeek } from '../../../shared/date'
-import { classes } from '../lib/dom'
 import { monthKeyOf } from '../lib/month'
 import { weekOf } from '../lib/week'
 import {
@@ -9,7 +8,8 @@ import {
   goRelativeWeek,
   goToday,
   useNow,
-  useSchedule
+  useSchedule,
+  useSlide
 } from '../stores/schedule'
 import { isWaiting, useUpdate } from '../stores/update'
 import {
@@ -134,14 +134,11 @@ function PeriodTitle({ dayKey }: { dayKey: string }): ReactElement {
   const title = isMonth ? { long: month, short: month } : formatWeek(week, now)
   const start = isMonth ? monthKeyOf(dayKey) : week[0].key
 
-  const [shown, setShown] = useState({ start, isMonth, from: '' })
-  if (start !== shown.start) {
-    const from = start > shown.start ? 'right' : 'left'
-    setShown({ start, isMonth, from: isMonth === shown.isMonth ? from : '' })
-  }
+  const slide = useSlide(start, isMonth ? 'month' : 'week')
+
   return (
     <h1 className={styles.period}>
-      <span key={start} className={shown.from && classes(styles.sliding, styles[shown.from])}>
+      <span key={start} className={slide}>
         <ByWidth {...title} />
       </span>
     </h1>

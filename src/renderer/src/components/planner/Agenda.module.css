@@ -1,8 +1,13 @@
 .agenda {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: clip;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 /* The same width as in useIsWide */

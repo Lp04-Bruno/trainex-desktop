@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { create } from 'zustand'
 import type { Calendar, ExportFormat, Schedule } from '../../../shared/api'
 import {
@@ -26,6 +26,7 @@ type ScheduleState = {
   loaded: Range | null
   colors: SubjectColors
   selectedDayKey: string | null
+  hurried: boolean
 }
 
 export const useSchedule = create<ScheduleState>(() => ({
@@ -34,7 +35,8 @@ export const useSchedule = create<ScheduleState>(() => ({
   days: [],
   loaded: null,
   colors: {},
-  selectedDayKey: null
+  selectedDayKey: null,
+  hurried: false
 }))
 
 export const hasPlan = ({ savedAt }: ScheduleState): boolean => savedAt !== null
@@ -43,7 +45,30 @@ const isPlanned = ({ calendar }: Lesson): boolean => !calendar
 
 export const hasSchedule = (s: ScheduleState): boolean => hasPlan(s) || s.calendars.length > 0
 
-export const selectDay = (selectedDayKey: string): void => useSchedule.setState({ selectedDayKey })
+// As long as --move in tokens.css
+const MOVE_MS = 250
+let selectedAt = -MOVE_MS
+
+export function selectDay(selectedDayKey: string): void {
+  const now = performance.now()
+  useSchedule.setState({ selectedDayKey, hurried: now - selectedAt < MOVE_MS })
+  selectedAt = now
+}
+
+/**
+ * The way a view slides in when it goes to another day, week or month. It has to be mounted anew for
+ * that, with the same key. Whoever pages faster than it moves gets the next one at once.
+ */
+export function useSlide(key: string, kind = ''): string {
+  const hurried = useSchedule((s) => s.hurried)
+  const [shown, setShown] = useState({ key, kind, slide: '' })
+  if (key === shown.key) return shown.slide
+
+  const slide = key > shown.key ? 'slide-right' : 'slide-left'
+  const next = { key, kind, slide: hurried || kind !== shown.kind ? '' : slide }
+  setShown(next)
+  return next.slide
+}
 
 export function goRelativeDay(delta: number): void {
   const { selectedDayKey } = useSchedule.getState()

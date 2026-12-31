@@ -71,6 +71,26 @@ main:focus {
   transition: none !important;
 }
 
+.slide-left,
+.slide-right {
+  animation: slide var(--move);
+}
+
+.slide-left {
+  --slide-from: -32px;
+}
+
+.slide-right {
+  --slide-from: 32px;
+}
+
+@keyframes slide {
+  from {
+    opacity: 0.3;
+    transform: translateX(var(--slide-from));
+  }
+}
+
 @keyframes appear {
   from {
     opacity: 0;

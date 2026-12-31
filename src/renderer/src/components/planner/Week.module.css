@@ -1,16 +1,3 @@
-.week {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
 /*
  * One grid for everything: a row for the days, one for lessons that fill a day, then one per five
  * minutes. All of those are 1fr, so the lesson that needs the most room sets the scale of the whole
@@ -19,27 +6,39 @@
 .grid {
   display: grid;
   grid-template-rows: auto auto repeat(var(--rows), 1fr);
-  min-height: 100%;
   padding: 0 14px 12px 8px;
 }
 
-.corner,
-.day {
+.head {
   position: sticky;
   top: 0;
   z-index: 2;
+  display: grid;
   grid-row: 1;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  margin: 0 -14px 0 -8px;
+  padding: 0 14px 0 8px;
   background: var(--page);
+  anchor-scope: --selected;
 }
 
-.corner {
-  grid-column: 1;
+.head::after {
+  position: absolute;
+  right: anchor(right);
+  bottom: 0;
+  left: anchor(left);
+  height: 3px;
+  background: var(--accent);
+  content: '';
+  position-anchor: --selected;
+  transition: inset var(--move);
 }
 
 .day {
-  padding: 10px 8px 7px;
+  padding: 10px 8px;
   border: 0;
-  border-bottom: 3px solid transparent;
+  background: none;
   box-shadow: 0 1px 0 var(--line);
   color: var(--text-muted);
   text-align: left;
@@ -64,7 +63,7 @@
 }
 
 .selected {
-  border-bottom-color: var(--accent);
+  anchor-name: --selected;
 }
 
 .day:focus-visible {
