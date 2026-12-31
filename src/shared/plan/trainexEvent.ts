@@ -47,9 +47,11 @@ function toRoom(text: string | undefined): Room | null {
   return number ? { number, building } : { number: text, building: null }
 }
 
+/** They stand at the end of the description: "… ab 08:15 Uhr - … (Dozent/-in: Kim //Dozent/-in: Toni )". */
 export function lecturerOf(description: string | undefined): string | null {
-  const flat = description?.replace(/\s+/g, ' ')
-  return flat?.match(/\/([^/]+?) ab \d{1,2}:\d{2}/i)?.[1].trim() || null
+  const flat = description?.replace(/\s+/g, ' ') ?? ''
+  const names = [...flat.matchAll(/\p{L}+\/-\p{L}+: ?([^()]*?) ?(?=\/\/|\)|$)/gu)].map((m) => m[1])
+  return [...new Set(names)].filter(Boolean).join(', ') || null
 }
 
 export function formatTermineCount(count: number): string {
