@@ -32,7 +32,7 @@
 </td>
 <td>
 
-Links siehst du den ausgewählten Tag, rechts die ganze Woche oder den Monat. Beim laufenden Termin wird die verbleibende Zeit angezeigt.
+Links siehst du den ausgewählten Tag, rechts die ganze Woche oder den Monat. Bei jedem Termin stehen Raum und Lehrende, Klausuren sind farbig hervorgehoben. Beim laufenden Termin wird die verbleibende Zeit angezeigt.
 
 Fällt ein Termin aus, wird er verschoben oder ändert sich der Raum, steht das direkt dabei. Betrifft die Änderung die nächsten 7 Tage, bekommst du zusätzlich eine Windows-Benachrichtigung.
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0] - 2027-01-02
+
+### Neu
+
+- Bei den Terminen stehen jetzt auch die Lehrenden, am Tag und in der Woche
+- Klausuren fallen sofort auf, und Zusätze wie „Labor“ stehen in einer eigenen Zeile
+- Beim Blättern gleiten Tage, Wochen und Monate in die passende Richtung, und die Ansichten blenden ineinander über
+- Hat sich beim Aktualisieren ein Termin geändert, leuchtet er kurz auf
+- Während ein Update installiert wird, siehst du in einem kleinen Fenster, dass es vorangeht
+
+### Geändert
+
+- In der Woche ist der heutige Tag besser zu erkennen, und die Uhrzeit steht links am Rand
+- Die Einstellungen sind übersichtlicher sortiert. Version, Updates und Lizenzen findest du jetzt unter „Über“
+
 ## [1.1.3] - 2026-12-31
 
 ### Behoben
