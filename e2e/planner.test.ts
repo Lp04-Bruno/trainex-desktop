@@ -365,35 +365,37 @@ test('the month leads to its days and tells free ones from those that are not lo
   testEnv
 }) => {
   const year = new Date().getFullYear() + 1
+  const march = new Date(year, 2, 15)
+  const monday = addDays(march, -((march.getDay() + 6) % 7))
+  const [thursday, free, notLoaded] = [3, 2, 4].map((i) => addDays(monday, i))
   const names = ['Recht', 'Automatisierungstechnik II', 'Statistik', 'Sport']
   savePlan(
     testEnv,
-    ...names.map((name, i) =>
-      lesson(new Date(year, 2, 15), `${name} - SEM 1.12`, `1${i}00-1${i}45`)
-    ),
-    lesson(new Date(year, 2, 18), 'Mathematik - SEM 1.12', '1000-1045')
+    ...names.map((name, i) => lesson(monday, `${name} - SEM 1.12`, `1${i}00-1${i}45`)),
+    lesson(thursday, 'Mathematik - SEM 1.12', '1000-1045')
   )
 
   const app = await start()
   const page = await appWindow(app)
-  const day = (date: string): Locator => page.getByRole('button', { name: ` ${date} ${year}` })
+  const day = (date: Date): Locator =>
+    page.getByRole('button', { name: ` ${formatDayAndMonth(date)} ${year}` })
   await page.getByRole('radio', { name: 'Monat' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`März ${year}`)
-  await expect(day('15. März').locator('[data-lesson]')).toHaveCount(3)
-  await expect(day('15. März')).toContainText('+1')
-  await expect(day('15. März').getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
-  await expect(day('17. März')).toHaveAccessibleName(/frei$/)
-  await expect(day('19. März')).toHaveAccessibleName(/keine Daten$/)
+  await expect(day(monday).locator('[data-lesson]')).toHaveCount(3)
+  await expect(day(monday)).toContainText('+1')
+  await expect(day(monday).getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(day(free)).toHaveAccessibleName(/frei$/)
+  await expect(day(notLoaded)).toHaveAccessibleName(/keine Daten$/)
 
   const marked = view(page, 'Woche').locator('button[aria-current=true]')
-  await day('15. März').getByText('Statistik').dblclick()
+  await day(monday).getByText('Statistik').dblclick()
   await expect(marked).toContainText('Statistik')
   await page.getByRole('radio', { name: 'Monat' }).click()
-  await day('15. März').press('Enter')
+  await day(monday).press('Enter')
   await expect(marked).toContainText('Recht')
   await page.getByRole('radio', { name: 'Monat' }).click()
 
-  await day('18. März').click()
+  await day(thursday).click()
   await expect(view(page, 'Tag')).toContainText('Mathematik')
   await page.getByRole('button', { name: 'Nächster Monat' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`April ${year}`)
@@ -405,7 +407,7 @@ test('the month leads to its days and tells free ones from those that are not lo
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('main')).toContainText('Für diesen Monat sind keine Daten vorhanden')
   await page.keyboard.press('ArrowLeft')
-  await day('18. März').click()
+  await day(thursday).click()
   await expect(view(page, 'Tag')).toContainText('Mathematik')
   await expect(view(page, 'Monat')).toBeHidden()
 })
