@@ -105,3 +105,27 @@ main:focus {
 ::view-transition {
   pointer-events: none;
 }
+
+.marked {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  animation: mark 2s ease-out;
+}
+
+@keyframes mark {
+  from {
+    outline-color: transparent;
+    outline-offset: 10px;
+  }
+
+  15%,
+  70% {
+    outline-color: var(--accent);
+    outline-offset: 2px;
+  }
+
+  to {
+    outline-color: transparent;
+    outline-offset: 2px;
+  }
+}

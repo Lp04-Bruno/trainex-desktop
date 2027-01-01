@@ -4,7 +4,7 @@ import { breaksOf, type Lesson } from '../../../../shared/plan/lessons'
 import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { classes } from '../../lib/dom'
 import { isExamAhead } from '../../lib/schedule'
-import { useLessonStyle, useNow } from '../../stores/schedule'
+import { useJustChanged, useLessonStyle, useNow } from '../../stores/schedule'
 import { Progress } from '../ui/Display'
 import { Icon } from '../ui/Icon'
 import styles from './LessonCard.module.css'
@@ -22,7 +22,8 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
   const look = classes(
     styles.lesson,
     styles[cancelled ? 'cancelled' : state],
-    isExamAhead(lesson, useNow()) && styles.exam
+    isExamAhead(lesson, useNow()) && styles.exam,
+    useJustChanged(lesson) && 'marked'
   )
 
   return (

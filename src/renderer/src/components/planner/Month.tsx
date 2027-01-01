@@ -10,7 +10,7 @@ import type { Lesson } from '../../../../shared/plan/lessons'
 import { classes } from '../../lib/dom'
 import { monthKeyOf, monthOf, shortNameOf } from '../../lib/month'
 import { isExamAhead, isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
-import { useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
+import { useJustChanged, useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
 import { isWide, openDay, openWeek } from '../../stores/view'
 import styles from './Month.module.css'
 import { Pages } from './ViewParts'
@@ -110,7 +110,8 @@ function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
       className={classes(
         styles.lesson,
         lesson.cancelled ? styles.cancelled : isPast && styles.past,
-        isExamAhead(lesson, now) && styles.exam
+        isExamAhead(lesson, now) && styles.exam,
+        useJustChanged(lesson) && 'marked'
       )}
       style={colors}
       data-lesson={lesson.id}
