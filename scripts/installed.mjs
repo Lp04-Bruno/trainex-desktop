@@ -1,5 +1,6 @@
 import assert from 'assert/strict'
 import { execFileSync } from 'child_process'
+import { once } from 'events'
 import fs from 'fs'
 import { createServer } from 'http'
 import path from 'path'
@@ -54,7 +55,15 @@ export async function until(what, check) {
   console.log(what)
 }
 
-export async function updateToNewer(exe, look = () => {}) {
+const hasUpdateWindow = () =>
+  powershell(`(Get-Process).MainWindowTitle -eq 'TraiNex Desktop aktualisieren'`) !== ''
+
+function hasToldApp() {
+  const folder = path.join(process.env.LOCALAPPDATA, 'trainex-desktop-updater', 'pending')
+  return fs.readdirSync(folder).some((file) => file.endsWith('.exe.open'))
+}
+
+export async function updateToNewer(exe, { look = () => {}, waitsForWindow }) {
   const config = path.join(path.dirname(exe), 'resources', 'app-update.yml')
   const shipped = fs.readFileSync(config, 'utf8')
   console.log(shipped)
@@ -81,9 +90,12 @@ export async function updateToNewer(exe, look = () => {}) {
   await look(page)
   await page.getByText('Version 99.0.0 ist verfügbar', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Installieren' }).click()
-  const ended = app.waitForEvent('close', { timeout: 60_000 })
+  // Playwright reports the end only once the installer has ended too
+  const ended = once(app.process(), 'exit', { signal: AbortSignal.timeout(60_000) })
   await page.getByRole('button', { name: 'Neu starten' }).click()
   await ended
+  if (waitsForWindow) assert(hasToldApp(), 'The app has ended before the update had a window')
+  await until('The update has a window', hasUpdateWindow)
 
   const windowTitle = () =>
     powershell(
@@ -93,6 +105,7 @@ export async function updateToNewer(exe, look = () => {}) {
     '99.0.0 is installed and has started by itself',
     () => fs.existsSync(exe) && versionOf(exe) === '99.0.0' && windowTitle() === 'TraiNex Desktop'
   )
+  await until('The window of the update has closed', () => !hasUpdateWindow())
   powershell('Stop-Process -Name TraiNexDesktop -Force')
   server.close()
   server.closeAllConnections()

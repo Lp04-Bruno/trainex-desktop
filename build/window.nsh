@@ -32,6 +32,7 @@ Var dpi
 Var page
 Var mainButton
 Var focusLine
+Var failureText
 Var process
 Var progress
 Var progressText
@@ -179,6 +180,7 @@ Function ${UN}initWindow
   System::Call 'gdiplus::GdiplusStartup(*p .r1, p r0, p 0)'
   System::Free $0
 
+  StrCpy $failureText 0
   CreateFont $titleFont "Segoe UI" 20 600
   CreateFont $buttonFont "Segoe UI" 11 600
   CreateFont $textFont "Segoe UI" 10 400
@@ -352,7 +354,9 @@ Function ${UN}moveProgress
     Push ${SW_SHOW}
     Call ${UN}showControls
     ${NSD_SetFocus} $mainButton
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Das hat nicht geklappt. Versuche es bitte noch einmal."
+    ${if} $failureText = 0
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Das hat nicht geklappt. Versuche es bitte noch einmal."
+    ${endIf}
     ${NSD_CreateTimer} ${UN}showFocus 50
     Return
   ${endIf}
