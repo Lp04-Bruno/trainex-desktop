@@ -1,3 +1,7 @@
+/** What the user calls a subject and how it looks, by the name it has in TraiNex. */
+export type SubjectLook = { name?: string; color?: number }
+export type Subjects = Record<string, SubjectLook>
+
 export type Theme = 'system' | 'light' | 'dark'
 
 type Preference<T> = { initial: T; allows: (value: unknown) => boolean }

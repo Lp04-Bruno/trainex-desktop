@@ -13,7 +13,7 @@ import { classes } from '../../lib/dom'
 import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
 import { useJustChanged, useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
-import { openDay, useView } from '../../stores/view'
+import { editSubject, openDay, useView } from '../../stores/view'
 import { Details, Lecturers, Line, Words } from './LessonParts'
 import { Pages } from './ViewParts'
 import styles from './Week.module.css'
@@ -211,12 +211,12 @@ function WeekLesson({ lesson, dayKey, look, style }: WeekLessonProps): ReactElem
     if (isMarked) button.current?.scrollIntoView({ block: 'nearest' })
   }, [isMarked])
 
-  const { subject, module, note, room, lecturer, change, calendar, cancelled } = lesson
+  const { name, module, note, room, lecturer, change, calendar, cancelled } = lesson
   const place = room && (room.building ? `${room.number} (${room.building})` : room.number)
   const time = `${formatTime(lesson.start)} bis ${formatTime(lesson.end)}`
   const details = [
     [time, formerTime(change)].filter(Boolean).join(' '),
-    subject,
+    name,
     module,
     note,
     [place, formerRoom(change)].filter(Boolean).join(' '),
@@ -237,9 +237,10 @@ function WeekLesson({ lesson, dayKey, look, style }: WeekLessonProps): ReactElem
       aria-current={isMarked || undefined}
       tabIndex={-1}
       onClick={() => openDay(dayKey)}
+      onContextMenu={(event) => editSubject(event, lesson)}
     >
       <span className={styles.subject}>
-        <Words>{subject}</Words>
+        <Words>{name}</Words>
       </span>
       <Details lesson={lesson} />
       {isLong(lesson) && (

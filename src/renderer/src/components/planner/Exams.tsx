@@ -29,7 +29,7 @@ export function Exams(): ReactElement | null {
 }
 
 function Exam({ exam, lessonsLeft }: ExamAhead): ReactElement {
-  const { subject, note, start, room } = exam
+  const { name, note, start, room } = exam
   const days = daysUntil(start, new Date(useNow()))
   const isSoon = days < 2
   const when = isSoon ? `${days ? 'morgen' : 'heute'}, ${formatTime(start)}` : `in ${days} Tagen`
@@ -39,7 +39,7 @@ function Exam({ exam, lessonsLeft }: ExamAhead): ReactElement {
       <button onClick={() => openDay(dayKeyFromIso(start))}>
         <span>
           <b>
-            <Words>{subject}</Words>
+            <Words>{name}</Words>
           </b>
           {note !== 'Klausur' && <Hint>{note}</Hint>}
         </span>

@@ -418,6 +418,39 @@ test('the next exams stand below the day, lead there and can be switched off', a
   await expect(exams).toHaveCount(0)
 })
 
+test('a subject keeps its own name and colour everywhere, until they are reset', async ({
+  start,
+  testEnv
+}) => {
+  savePlan(testEnv, lesson(inDays(0), 'Mathematik II - Raum 204', '0815-2359'))
+  let app = await start()
+  let page = await appWindow(app)
+  const agenda = (): Locator => view(page, 'Tag').getByRole('listitem')
+  const edit = (name: string): Locator =>
+    page.getByRole('button', { name: `Name und Farbe von ${name}` })
+
+  await view(page, 'Woche').getByText('Mathematik II').click({ button: 'right' })
+  const name = page.getByLabel('Name', { exact: true })
+  await expect(name).toBeFocused()
+  await name.fill('Mathe 2')
+  await page.getByRole('radio', { name: 'Lila' }).check()
+  await page.keyboard.press('Escape')
+  await expect(name).toBeHidden()
+  await expect(view(page, 'Woche')).toContainText('Mathe 2')
+  await expect(agenda()).toContainText('Mathe 2')
+
+  await app.close()
+  app = await start()
+  page = await appWindow(app)
+  await edit('Mathe 2').press('Enter')
+  await expect(page.getByRole('radio', { name: 'Lila' })).toBeChecked()
+  await page.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Mathematik II')
+  await expect(page.getByRole('radio', { name: 'Blau' })).toBeChecked()
+  await page.getByRole('button', { name: 'Fertig' }).click()
+  await expect(edit('Mathematik II')).toBeFocused()
+})
+
 test('the month leads to its days and tells free ones from those that are not loaded', async ({
   start,
   testEnv

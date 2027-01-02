@@ -11,7 +11,7 @@ import { classes } from '../../lib/dom'
 import { monthKeyOf, monthOf, shortNameOf } from '../../lib/month'
 import { isExamAhead, isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
 import { useJustChanged, useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
-import { isWide, openDay, openWeek } from '../../stores/view'
+import { editSubject, isWide, openDay, openWeek } from '../../stores/view'
 import styles from './Month.module.css'
 import { Pages } from './ViewParts'
 
@@ -104,7 +104,7 @@ function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
   const colors = useLessonStyle(lesson)
   const now = useNow()
   const isPast = stateOf(lesson, now) === 'past'
-  const { name, number } = shortNameOf(lesson.subject)
+  const { name, number } = shortNameOf(lesson.name)
   return (
     <span
       className={classes(
@@ -115,6 +115,7 @@ function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
       )}
       style={colors}
       data-lesson={lesson.id}
+      onContextMenu={(event) => editSubject(event, lesson)}
     >
       <span className={styles.name}>{name}</span>
       {number && <span>{number}</span>}
@@ -124,13 +125,8 @@ function ShortLesson({ lesson }: { lesson: Lesson }): ReactElement {
 }
 
 function describe(lesson: Lesson): string {
-  const { start, end, subject, module, note, room, cancelled, change } = lesson
-  const what = [
-    `${formatTime(start)} bis ${formatTime(end)} ${subject}`,
-    module,
-    note,
-    room?.number
-  ]
+  const { start, end, name, module, note, room, cancelled, change } = lesson
+  const what = [`${formatTime(start)} bis ${formatTime(end)} ${name}`, module, note, room?.number]
   const news = cancelled ? 'abgesagt' : change === 'added' ? 'neuer Termin' : change && 'geändert'
   return [...what, news].filter(Boolean).join(', ')
 }

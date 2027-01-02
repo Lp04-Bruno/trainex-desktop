@@ -58,7 +58,7 @@ function Lessons({ dayKey, lessons }: { dayKey: string; lessons: Lesson[] }): Re
         return (
           <Fragment key={lesson.id}>
             {pause > 0 && <li className={styles.pause}>{formatDuration(pause)} Pause</li>}
-            <LessonCard lesson={lesson} state={lesson === next ? 'next' : states[i]} />
+            <LessonCard editable lesson={lesson} state={lesson === next ? 'next' : states[i]} />
           </Fragment>
         )
       })}

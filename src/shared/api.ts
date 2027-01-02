@@ -1,5 +1,5 @@
 import type { Lesson } from './plan/lessons'
-import type { Preferences } from './settings'
+import type { Preferences, Subjects } from './settings'
 
 export type SyncLogin = { username: string; password: string }
 export type SignIn = SyncLogin & { stay: boolean }
@@ -29,6 +29,7 @@ export type HiddenCalendar = Pick<Calendar, 'id' | 'hidden'>
 export type Schedule = {
   savedAt: number | null
   unreadable: boolean
+  subjects: Subjects
   lessons: Lesson[]
   calendars: Calendar[]
 }

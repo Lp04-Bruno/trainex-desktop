@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Input, RequestName } from '../shared/requests'
+import { subjectLook } from './settings/SettingsStore'
 import { arePreferences, type Preferences } from '../shared/settings'
 
 type Inputs = {
@@ -17,6 +18,7 @@ export const inputs: Inputs = {
   hideCalendar: z.strictObject({ id: z.string(), hidden: z.boolean() }),
   removeCalendar: z.string(),
   exportSchedule: z.enum(['json', 'csv']),
+  changeSubject: z.strictObject({ subject: z.string(), ...subjectLook }),
   changeSettings: z.custom<Partial<Preferences>>(arePreferences),
   setStaySignedIn: z.boolean(),
   openLink: z.enum(['project', 'report', 'mail'])

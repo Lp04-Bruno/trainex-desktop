@@ -24,7 +24,7 @@ Depending on how you use the app, it may store:
 - Export files you create (JSON/CSV) in a folder you choose.
 - A diagnostic log to help with troubleshooting the login and the refresh, at most about 1 MB. Session tokens are masked.
 - A copy of the last schedule next to the log, only while “Fehlersuche” is switched on in Settings.
-- Your Settings (e.g. username, design).
+- Your Settings (e.g. username, design, your own names and colors for subjects).
 
 “Alle lokalen Daten löschen” in Settings removes everything above except your export files.
 

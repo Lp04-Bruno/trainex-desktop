@@ -20,7 +20,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.head {
+  display: flex;
+  gap: 8px;
+}
+
 .subject {
+  flex: 1;
+  min-width: 0;
   color: var(--faded, var(--ink));
   font-size: 15px;
   font-weight: 600;
@@ -31,7 +38,6 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -63,6 +69,31 @@
     opacity var(--move);
 }
 
+.edit {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -2px -5px -2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--faded, var(--ink));
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--move);
+}
+
+.edit:hover {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+}
+
+.lesson:hover .edit,
+.edit:focus-visible,
 .lesson:hover svg,
 .toggle:focus-visible svg,
 .toggle[aria-expanded='true'] svg {

@@ -1,0 +1,53 @@
+.editor {
+  z-index: 11;
+  width: 300px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+  box-shadow: var(--shadow);
+  animation: var(--appear);
+}
+
+.editor:focus {
+  outline: none;
+}
+
+.colors {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.colors legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.colors input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 3px solid var(--page);
+  border-radius: 50%;
+  appearance: none;
+  background: var(--ink);
+  background-clip: padding-box;
+  cursor: pointer;
+}
+
+.colors input:checked {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.buttons {
+  display: flex;
+  justify-content: space-between;
+}
+
+.buttons > :first-child {
+  padding-left: 0;
+}

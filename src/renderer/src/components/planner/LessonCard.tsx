@@ -5,15 +5,20 @@ import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { classes } from '../../lib/dom'
 import { isExamAhead } from '../../lib/schedule'
 import { useJustChanged, useLessonStyle, useNow } from '../../stores/schedule'
+import { editSubject } from '../../stores/view'
 import { Progress } from '../ui/Display'
 import { Icon } from '../ui/Icon'
 import styles from './LessonCard.module.css'
 import { Details, Lecturers, Line, Words } from './LessonParts'
 
-type Props = { lesson: Lesson; state: 'past' | 'current' | 'next' | 'later' }
+type Props = {
+  lesson: Lesson
+  state: 'past' | 'current' | 'next' | 'later'
+  editable?: boolean
+}
 
-export function LessonCard({ lesson, state }: Props): ReactElement {
-  const { subject, room, start, end, cancelled, change, calendar } = lesson
+export function LessonCard({ lesson, state, editable }: Props): ReactElement {
+  const { name, room, start, end, cancelled, change, calendar } = lesson
   const [oldRoom, oldTime] = [formerRoom(change), formerTime(change)]
   const { description } = lesson.parts[0]
   const colors = useLessonStyle(lesson)
@@ -27,29 +32,45 @@ export function LessonCard({ lesson, state }: Props): ReactElement {
   )
 
   return (
-    <li className={look} style={colors}>
+    <li
+      className={look}
+      style={colors}
+      onContextMenu={editable ? (event) => editSubject(event, lesson) : undefined}
+    >
       <div className={styles.time}>
         <b>{formatTime(start)}</b>
         <span>{formatTime(end)}</span>
       </div>
       <div>
-        {description ? (
-          <button
-            className={classes(styles.subject, styles.toggle)}
-            aria-expanded={open}
-            aria-controls={descriptionId}
-            onClick={() => setOpen(!open)}
-          >
-            <span>
-              <Words>{subject}</Words>
-            </span>
-            <Icon name="down" />
-          </button>
-        ) : (
-          <div className={styles.subject}>
-            <Words>{subject}</Words>
-          </div>
-        )}
+        <div className={styles.head}>
+          {description ? (
+            <button
+              className={classes(styles.subject, styles.toggle)}
+              aria-expanded={open}
+              aria-controls={descriptionId}
+              onClick={() => setOpen(!open)}
+            >
+              <span>
+                <Words>{name}</Words>
+              </span>
+              <Icon name="down" />
+            </button>
+          ) : (
+            <div className={styles.subject}>
+              <Words>{name}</Words>
+            </div>
+          )}
+          {editable && (
+            <button
+              className={styles.edit}
+              title="Name und Farbe"
+              aria-label={`Name und Farbe von ${name}`}
+              onClick={(event) => editSubject(event, lesson)}
+            >
+              <Icon name="edit" />
+            </button>
+          )}
+        </div>
         <Details lesson={lesson} />
         {cancelled && <div>Abgesagt</div>}
         {change === 'added' && <div className={styles.changed}>Neuer Termin</div>}

@@ -15,7 +15,7 @@ import type {
   SyncState,
   UpdateState
 } from './api'
-import type { Preferences } from './settings'
+import type { Preferences, SubjectLook } from './settings'
 
 const request = <Input, Answer>(): { input: Input; answer: Answer } =>
   ({}) as { input: Input; answer: Answer }
@@ -38,6 +38,8 @@ export const REQUESTS = {
   hideCalendar: request<HiddenCalendar, Schedule>(),
   removeCalendar: request<string, Schedule>(),
   exportSchedule: request<ExportFormat, ExportOutcome>(),
+
+  changeSubject: request<{ subject: string } & SubjectLook, Schedule>(),
 
   getSettings: request<void, SettingsView>(),
   changeSettings: request<Partial<Preferences>, void>(),

@@ -7,6 +7,7 @@ import { Button } from '../ui/Button'
 import { Agenda } from './Agenda'
 import { Month } from './Month'
 import styles from './Planner.module.css'
+import { SubjectEditor } from './SubjectEditor'
 import { NoSchedule } from './ViewParts'
 import { Week } from './Week'
 
@@ -50,6 +51,7 @@ export function Planner(): ReactElement {
       ) : (
         <NoSchedule />
       )}
+      <SubjectEditor />
     </main>
   )
 }

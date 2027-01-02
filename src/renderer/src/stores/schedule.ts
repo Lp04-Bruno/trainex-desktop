@@ -9,6 +9,7 @@ import {
   pickDayKey
 } from '../../../shared/date'
 import type { Lesson } from '../../../shared/plan/lessons'
+import type { SubjectLook, Subjects } from '../../../shared/settings'
 import { formatTermineCount } from '../../../shared/plan/trainexEvent'
 import { monthKeyOf, monthOf } from '../lib/month'
 import {
@@ -19,7 +20,7 @@ import {
   type DayBucket,
   type Range
 } from '../lib/schedule'
-import { subjectKey, withColors, type SubjectColors } from '../lib/subjectColors'
+import { chosenColors, subjectKey, withColors, type SubjectColors } from '../lib/subjectColors'
 import { openingDayOf, weekOf } from '../lib/week'
 import { showToast } from './toast'
 
@@ -29,6 +30,7 @@ export const useNow = (): number => useClock((s) => s.nowMs)
 type ScheduleState = {
   savedAt: number | null
   calendars: Calendar[]
+  subjects: Subjects
   days: DayBucket[]
   loaded: Range | null
   colors: SubjectColors
@@ -40,6 +42,7 @@ type ScheduleState = {
 export const useSchedule = create<ScheduleState>(() => ({
   savedAt: null,
   calendars: [],
+  subjects: {},
   days: [],
   loaded: null,
   colors: {},
@@ -113,18 +116,20 @@ export function planCount(): string {
 
 const COLORS_KEY = 'subject-colors'
 
-function rememberColors(days: DayBucket[]): SubjectColors {
+function rememberColors(days: DayBucket[], subjects: Subjects): SubjectColors {
   let known: SubjectColors = {}
   try {
     known = JSON.parse(window.localStorage.getItem(COLORS_KEY) ?? '{}')
   } catch {
     /* start over */
   }
+  const chosen = chosenColors(subjects)
   const colors = withColors(
     days.map((day) => day.lessons.map((lesson) => lesson.subject)),
-    known
+    { ...known, ...chosen }
   )
-  window.localStorage.setItem(COLORS_KEY, JSON.stringify(colors))
+  // Without the chosen ones, so that a subject can get back the one it had
+  window.localStorage.setItem(COLORS_KEY, JSON.stringify({ ...colors, ...known }))
   return colors
 }
 
@@ -133,7 +138,7 @@ export const useJustChanged = ({ id }: Lesson): boolean =>
 
 let changedTimer: number | undefined
 
-export function showSchedule({ savedAt, lessons, calendars }: Schedule): void {
+export function showSchedule({ savedAt, subjects, lessons, calendars }: Schedule): void {
   useSchedule.setState((s) => {
     const days = groupByDay(lessons)
     const planDays = savedAt === null ? days : groupByDay(lessons.filter(isPlanned))
@@ -145,9 +150,10 @@ export function showSchedule({ savedAt, lessons, calendars }: Schedule): void {
     return {
       savedAt,
       calendars,
+      subjects,
       days,
       loaded: isEmpty ? null : loadedRange(planDays, new Date(savedAt ?? Date.now())),
-      colors: rememberColors(days),
+      colors: rememberColors(days, subjects),
       justChanged: hasPlan(s) ? newChanges(s.days, days) : [],
       selectedDayKey: isEmpty
         ? null
@@ -178,6 +184,9 @@ export async function removeCalendar({ id, name }: Calendar): Promise<void> {
   showSchedule(await window.api.removeCalendar(id))
   showToast('success', `„${name}“ entfernt.`)
 }
+
+export const changeSubject = async (subject: string, look: SubjectLook): Promise<void> =>
+  showSchedule(await window.api.changeSubject({ subject, ...look }))
 
 export async function exportSchedule(format: ExportFormat): Promise<void> {
   const res = await window.api.exportSchedule(format)

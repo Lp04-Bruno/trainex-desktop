@@ -6,9 +6,9 @@ const at = (day: number, time: string): string => {
   const [hour, minute] = time.split(':').map(Number)
   return new Date(2027, 0, day, hour, minute).toISOString()
 }
-const lesson = (day: number, time: string, subject: string, more: Partial<Lesson> = {}): Lesson =>
+const lesson = (day: number, time: string, name: string, more: Partial<Lesson> = {}): Lesson =>
   ({
-    subject,
+    name,
     note: null,
     room: { number: 'SEM 1.15', building: 'Hauptgebäude' },
     start: at(day, time),

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { subjectKey, withColors } from './subjectColors'
+import { chosenColors, subjectKey, withColors } from './subjectColors'
 
 const colorsOf = (subjects: string[], colors: Record<string, number>): number[] =>
   subjects.map((subject) => colors[subjectKey(subject)])
@@ -22,4 +22,11 @@ it('repeats a colour only between subjects that never share a day', () => {
   ]
   const colors = withColors(days, {})
   for (const day of days) expect(new Set(colorsOf(day, colors)).size).toBe(day.length)
+})
+
+it('takes the chosen colour of a subject, and keeps it from a new one', () => {
+  const chosen = chosenColors({ Recht: { color: 5 }, Mathe: { name: 'Mathe 2' } })
+  const colors = withColors([['Recht', 'Mathe', 'Physik', 'Chemie', 'Sport']], chosen)
+  expect(colors[subjectKey('Recht')]).toBe(5)
+  expect(new Set(Object.values(colors)).size).toBe(5)
 })

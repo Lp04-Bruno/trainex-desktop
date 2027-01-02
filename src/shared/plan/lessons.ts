@@ -1,4 +1,5 @@
 import { dayKeyFromIso } from '../date'
+import type { Subjects } from '../settings'
 import {
   lecturerOf,
   subjectAndRoom,
@@ -11,6 +12,7 @@ import {
 export type Lesson = {
   id: string
   subject: string
+  name: string
   module: string | null
   note: string | null
   room: Room | null
@@ -26,7 +28,7 @@ export type Lesson = {
 // TraiNex cuts a double lesson into two entries, 15 minutes apart. Longer breaks are shown.
 const LONGEST_BREAK_MS = 29 * 60_000
 
-export function toLessons(events: TrainexEvent[]): Lesson[] {
+export function toLessons(events: TrainexEvent[], subjects: Subjects = {}): Lesson[] {
   const lessons: Lesson[] = []
   const latest = new Map<string, Lesson>()
 
@@ -55,6 +57,7 @@ export function toLessons(events: TrainexEvent[]): Lesson[] {
     const lesson = {
       id,
       ...title,
+      name: subjects[title.subject]?.name ?? title.subject,
       room,
       lecturer,
       start,

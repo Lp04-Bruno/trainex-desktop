@@ -10,8 +10,7 @@ export function fewLines(lines: string[]): string {
   return [...shown, `und ${lines.length - shown.length} weitere`].join('\n')
 }
 
-export const nameOf = ({ subject, note }: Lesson): string =>
-  [subject, note].filter(Boolean).join(', ')
+export const nameOf = ({ name, note }: Lesson): string => [name, note].filter(Boolean).join(', ')
 
 export function noticeFor(lessons: Lesson[]): { title: string; body: string } {
   if (lessons.length === 1) {

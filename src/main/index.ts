@@ -41,13 +41,13 @@ function start(): void {
   const log = new SyncLog(join(userData, 'logs'))
   const planStore = new PlanStore(cacheDir)
   const calendars = new CalendarStore(cacheDir)
-  const schedule = new ScheduleService(planStore, calendars)
   const client = new TrainexClient(
     log.write,
     app.isPackaged ? undefined : process.env.TRAINEX_BASE_URL
   )
 
   const settings = new SettingsService(new SettingsStore(userData, app.getVersion()))
+  const schedule = new ScheduleService(planStore, calendars, settings)
   const account = new AccountService(settings)
   const plan = new PlanService(planStore, client, account, settings, log)
   const updates = new UpdateService(app.getVersion(), changelog, settings, log)

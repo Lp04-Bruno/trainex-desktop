@@ -7,6 +7,7 @@ const at = (time: string): string => new Date(`2027-01-11T${time}`).toISOString(
 const lesson = (subject: string, change: Change): Lesson => ({
   id: subject,
   subject,
+  name: subject,
   module: null,
   note: subject === 'Mathe' ? 'Klausur' : null,
   room: { number: 'SEM 1.15', building: null },

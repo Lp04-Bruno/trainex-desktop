@@ -1,6 +1,7 @@
 import type { ExportFormat, Schedule } from '../../shared/api'
 import { toLessons } from '../../shared/plan/lessons'
 import { subjectAndRoom, type TrainexEvent } from '../../shared/plan/trainexEvent'
+import type { SettingsService } from '../settings/SettingsService'
 import type { CalendarStore, ImportedCalendar } from './CalendarStore'
 import { withChanges } from './changes'
 import { parseIcsToEvents } from './parseIcs'
@@ -14,7 +15,8 @@ export class ScheduleService {
 
   constructor(
     private readonly planStore: PlanStore,
-    private readonly calendarStore: CalendarStore
+    private readonly calendarStore: CalendarStore,
+    private readonly settings: Pick<SettingsService, 'current'>
   ) {}
 
   get current(): Schedule {
@@ -33,6 +35,7 @@ export class ScheduleService {
     const calendars = this.calendarStore.read()
     const known = this.imported
     this.imported = new Map(calendars.map((one) => [one.id, known.get(one.id) ?? eventsOf(one)]))
+    const { subjects } = this.settings.current
     const visible = calendars.filter((calendar) => !calendar.hidden)
     const [marked, ...added] = withoutDoubles([
       withChanges(planned, plan?.changed ?? []),
@@ -43,7 +46,8 @@ export class ScheduleService {
       schedule: {
         savedAt: plan?.savedAt ?? null,
         unreadable,
-        lessons: toLessons([...marked, ...added.flat()].sort(byStart)),
+        subjects,
+        lessons: toLessons([...marked, ...added.flat()].sort(byStart), subjects),
         calendars: calendars.map((calendar) => {
           const { id, name, importedAt, hidden } = calendar
           const count = toLessons(this.imported.get(id)!).length

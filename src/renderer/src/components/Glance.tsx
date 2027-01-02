@@ -48,7 +48,7 @@ export function Glance(): ReactElement {
 }
 
 function Next({ lesson, withDay }: { lesson: Lesson; withDay: boolean }): ReactElement {
-  const { subject, start, room } = lesson
+  const { name, start, room } = lesson
   const colors = useLessonStyle(lesson)
   const now = new Date(useNow())
   return (
@@ -63,7 +63,7 @@ function Next({ lesson, withDay }: { lesson: Lesson; withDay: boolean }): ReactE
           {formatTime(start)}
         </b>
         <span className={styles.subject}>
-          <Words>{subject}</Words>
+          <Words>{name}</Words>
         </span>
         <span>{room?.number}</span>
       </button>

@@ -1,7 +1,8 @@
-import { useSyncExternalStore } from 'react'
+import { useSyncExternalStore, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { create } from 'zustand'
 import type { Opening } from '../../../shared/api'
+import type { Lesson } from '../../../shared/plan/lessons'
 import { hasSchedule, selectDay, useSchedule } from './schedule'
 import { isSignedIn, useSettings } from './settings'
 import { hideToast } from './toast'
@@ -18,19 +19,29 @@ function lastPeriod(): Period {
   return saved === 'week' || saved === 'month' ? saved : 'day'
 }
 
+export type Editing = { subject: string; from: HTMLElement; place: DOMRect }
+
 export const useView = create<{
   view: View
   period: Period
   area: SettingsArea
   inSetup: boolean
   marked: string | null
+  editing: Editing | null
 }>(() => ({
   view: 'planner',
   period: lastPeriod(),
   area: 'account',
   inSetup: false,
-  marked: null
+  marked: null,
+  editing: null
 }))
+
+export function editSubject(event: MouseEvent<HTMLElement>, { subject }: Lesson): void {
+  event.preventDefault()
+  const from = event.currentTarget
+  useView.setState({ editing: { subject, from, place: from.getBoundingClientRect() } })
+}
 
 const wide = window.matchMedia('(min-width: 760px)')
 

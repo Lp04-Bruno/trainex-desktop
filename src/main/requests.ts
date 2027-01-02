@@ -111,6 +111,11 @@ function answersFrom(parts: Parts): Answers {
       return { ok: true, path: filePath }
     },
 
+    changeSubject: ({ subject, ...look }) => {
+      settings.changeSubject(subject, look)
+      return schedule.current
+    },
+
     getSettings: () => settings.view(),
     changeSettings: (changes) => {
       settings.change(changes)

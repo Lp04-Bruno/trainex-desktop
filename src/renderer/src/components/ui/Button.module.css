@@ -79,6 +79,12 @@
   cursor: default;
 }
 
+.link:disabled {
+  border-color: transparent;
+  background: none;
+  text-decoration: none;
+}
+
 .close {
   display: grid;
   place-items: center;

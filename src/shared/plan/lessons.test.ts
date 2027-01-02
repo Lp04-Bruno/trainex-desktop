@@ -122,3 +122,12 @@ it('takes only the exam itself for one', () => {
   const others = ['Vorlesung', 'Klausurvorbereitung', 'Vorbereitung Klausur', 'Prüfungsfragen']
   expect([...notes, ...others].filter(isExam)).toEqual(notes)
 })
+
+it('gives a lesson the name the user has chosen for its subject', () => {
+  const events = [entry('08:15', '09:45', { subject: 'Mathematik II/Klausur' })]
+  expect(toLessons(events, { 'Mathematik II': { name: 'Mathe 2' } })[0]).toMatchObject({
+    subject: 'Mathematik II',
+    name: 'Mathe 2',
+    note: 'Klausur'
+  })
+})

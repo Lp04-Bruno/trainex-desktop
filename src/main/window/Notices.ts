@@ -17,7 +17,7 @@ export class Notices extends EventEmitter<{ click: [dayKey?: string] }> {
 
   showNews(news: TrainexEvent[]): void {
     if (!this.settings.current.notifyChanges) return
-    const lessons = toLessons(news)
+    const lessons = toLessons(news, this.settings.current.subjects)
     this.show(noticeFor(lessons), dayKeyFromIso(lessons[0].start))
   }
 

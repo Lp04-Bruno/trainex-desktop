@@ -1,6 +1,7 @@
 import fs from 'fs'
 import { join } from 'path'
-import { readPreferences, type Preferences } from '../../shared/settings'
+import { z } from 'zod'
+import { readPreferences, type Preferences, type Subjects } from '../../shared/settings'
 import { deleteFile, replaceFile } from '../files'
 import { windowPlaceSchema, type WindowPlace } from '../window/windowPlace'
 import { safeStorage } from 'electron'
@@ -11,8 +12,15 @@ export type AppSettings = Preferences & {
   encryptedPasswordBase64?: string
   loginRejected?: boolean
   window?: WindowPlace
+  subjects: Subjects
   lastVersion: string
 }
+
+export const subjectLook = {
+  name: z.string().min(1).max(60).optional(),
+  color: z.int().min(1).max(8).optional()
+}
+const subjectsSchema = z.record(z.string(), z.object(subjectLook))
 
 /** Versions up to 1.0.1 did not save their number, but each of them left other settings behind. */
 const guessVersion = (saved: { autoRefreshEnabled?: boolean }): string =>
@@ -29,7 +37,13 @@ export class SettingsStore {
   }
 
   empty(): AppSettings {
-    return { ...readPreferences(), version: 1, username: '', lastVersion: this.appVersion }
+    return {
+      ...readPreferences(),
+      version: 1,
+      username: '',
+      subjects: {},
+      lastVersion: this.appVersion
+    }
   }
 
   read(): AppSettings {
@@ -49,6 +63,7 @@ export class SettingsStore {
             : undefined,
         loginRejected: Boolean(parsed.loginRejected),
         window: windowPlaceSchema.safeParse(parsed.window).data,
+        subjects: subjectsSchema.safeParse(parsed.subjects).data ?? {},
         lastVersion:
           typeof parsed.lastVersion === 'string' ? parsed.lastVersion : guessVersion(parsed)
       }

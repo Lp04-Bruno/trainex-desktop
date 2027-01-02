@@ -1,5 +1,7 @@
-/** As many as there are --subject-… colours in tokens.css. */
-const COLORS = 8
+import type { Subjects } from '../../../shared/settings'
+
+/** In the order of the --subject-… colours in tokens.css. */
+export const COLOR_NAMES = ['Blau', 'Türkis', 'Pink', 'Gelb', 'Lila', 'Orange', 'Grün', 'Grau']
 
 export type SubjectColors = Record<string, number>
 
@@ -16,7 +18,7 @@ export function withColors(days: string[][], known: SubjectColors): SubjectColor
 
   for (const key of shown) {
     if (colors[key]) continue
-    const cost = Array<number>(COLORS).fill(0)
+    const cost = Array<number>(COLOR_NAMES.length).fill(0)
     for (const other of shown) {
       if (!colors[other]) continue
       const sharedDays = keysOfDays.filter((keys) => keys.has(key) && keys.has(other)).length
@@ -26,3 +28,10 @@ export function withColors(days: string[][], known: SubjectColors): SubjectColor
   }
   return colors
 }
+
+export const chosenColors = (subjects: Subjects): SubjectColors =>
+  Object.fromEntries(
+    Object.entries(subjects).flatMap(([subject, { color }]) =>
+      color ? [[subjectKey(subject), color]] : []
+    )
+  )
