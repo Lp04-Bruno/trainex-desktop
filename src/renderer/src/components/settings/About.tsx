@@ -1,9 +1,12 @@
 import type { ReactElement } from 'react'
 import icon from '../../../../../resources/icon.svg'
-import type { UpdateState } from '../../../../shared/api'
+import { CONTACT, type UpdateState } from '../../../../shared/api'
+import { openLink } from '../../stores/settings'
 import { useUpdate } from '../../stores/update'
 import { Button } from '../ui/Button'
 import { Hint, Progress } from '../ui/Display'
+import { Buttons } from '../ui/Form'
+import { GitHubMark } from '../ui/Icon'
 import styles from './About.module.css'
 import { Licenses } from './Licenses'
 import { Row } from './Row'
@@ -33,10 +36,33 @@ export function About(): ReactElement {
           ))}
         </dl>
       </section>
+      <Row
+        title="Hilfe"
+        hint={
+          <a
+            href={`mailto:${CONTACT}`}
+            onClick={(event) => {
+              event.preventDefault()
+              openLink('mail')
+            }}
+          >
+            {CONTACT}
+          </a>
+        }
+      >
+        <Buttons>
+          <Button variant="ghost" onClick={() => openLink('report')}>
+            Fehler melden
+          </Button>
+          <Button variant="ghost" onClick={() => openLink('project')}>
+            <GitHubMark />
+            GitHub
+          </Button>
+        </Buttons>
+      </Row>
       <Row title="Lizenzen">
         <Licenses />
       </Row>
-      <Row title="Kontakt" hint="l.preusker@stud.phwt.de" />
       <footer className={styles.copyright}>
         <Hint>© {new Date().getFullYear()} L. Preusker, All Rights Reserved</Hint>
       </footer>

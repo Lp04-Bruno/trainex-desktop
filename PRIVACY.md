@@ -42,4 +42,5 @@ At the start, and every 12 hours while it keeps running, the app asks GitHub whe
 
 - The app does not send your schedule anywhere. Your username and password are only sent to the TraiNex of the PHWT (`trex.phwt.de`) when you log in or the schedule is refreshed.
 - Changes of the next 7 days are shown as Windows notifications on this PC. They contain the subject, time and room and can be switched off in Settings.
+- “Fehler melden” in Settings opens a GitHub form in your browser with the version of the app and of Windows filled in. Nothing is sent before you submit it there.
 - There is no analytics/tracking built in.

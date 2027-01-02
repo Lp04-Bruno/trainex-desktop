@@ -9,6 +9,13 @@
   stroke-linejoin: round;
 }
 
+.mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: currentcolor;
+}
+
 .turning {
   animation: turn 1s linear infinite;
 }

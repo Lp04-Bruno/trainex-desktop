@@ -16,7 +16,8 @@ export const inputs: Inputs = {
   removeCalendar: z.string(),
   exportSchedule: z.enum(['json', 'csv']),
   changeSettings: z.custom<Partial<Preferences>>(arePreferences),
-  setStaySignedIn: z.boolean()
+  setStaySignedIn: z.boolean(),
+  openLink: z.enum(['project', 'report', 'mail'])
 }
 
 export const inputOf = (name: RequestName): z.ZodType =>

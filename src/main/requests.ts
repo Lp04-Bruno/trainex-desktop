@@ -1,7 +1,8 @@
 import { app, dialog, ipcMain, shell } from 'electron'
 import fs from 'fs'
+import { release } from 'os'
 import { join } from 'path'
-import type { SyncOutcome } from '../shared/api'
+import { CONTACT, type Link, type SyncOutcome } from '../shared/api'
 import { formatStamp } from '../shared/date'
 import { REQUESTS, type Answer, type Input, type RequestName } from '../shared/requests'
 import { inputOf } from './ipcInput'
@@ -129,6 +130,7 @@ function answersFrom(parts: Parts): Answers {
 
     getLicenses: async () =>
       JSON.parse(await fs.promises.readFile(join(__dirname, '../licenses.json'), 'utf-8')),
+    openLink: (link) => shell.openExternal(addressOf(link)),
     showLog: () => {
       if (!fs.existsSync(log.path)) return false
       shell.showItemInFolder(log.path)
@@ -161,4 +163,14 @@ function answersFrom(parts: Parts): Answers {
       return true
     }
   }
+}
+
+function addressOf(link: Link): string {
+  if (link === 'mail') return `mailto:${CONTACT}`
+  const project = 'https://github.com/Lp04-Bruno/trainex-desktop'
+  if (link === 'project') return project
+  // Windows 11 still calls itself version 10
+  const windows = Number(release().split('.')[2]) >= 22000 ? 'Windows 11' : 'Windows 10'
+  const fields = { template: '1-fehler.yml', version: app.getVersion(), windows }
+  return `${project}/issues/new?${new URLSearchParams(fields)}`
 }

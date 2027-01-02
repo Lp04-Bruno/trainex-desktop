@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SettingsView } from '../../../shared/api'
+import type { Link, SettingsView } from '../../../shared/api'
 import { readPreferences, type Preferences } from '../../../shared/settings'
 import { showToast } from './toast'
 
@@ -41,6 +41,13 @@ export async function setNotifyChangesAndAsk(notifyChanges: boolean): Promise<vo
   const { hasSavedPassword, keepRunning } = useSettings.getState()
   if (!notifyChanges || !hasSavedPassword || keepRunning) return
   if (await window.api.askToKeepRunning()) useSettings.setState({ keepRunning: true })
+}
+
+export function openLink(link: Link): void {
+  window.api.openLink(link).catch((e) => {
+    console.error(e)
+    showToast('error', 'Der Link konnte nicht geöffnet werden.')
+  })
 }
 
 export async function showLog(): Promise<void> {

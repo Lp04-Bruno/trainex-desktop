@@ -16,14 +16,14 @@ body:
     id: version
     attributes:
       label: Version der App
-      description: Steht in den Einstellungen unter Allgemein
-      placeholder: 1.0.1
+      description: Steht in den Einstellungen unter Über
+      placeholder: 1.3.0
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: windows
     attributes:
       label: Windows
-      options: [Windows 11, Windows 10]
+      placeholder: Windows 11
     validations:
       required: true

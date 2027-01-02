@@ -151,6 +151,33 @@ test('the font and the licenses are built in', async ({ start }) => {
   await expect(license.getByText('Mozilla Public License')).toBeVisible()
 })
 
+test('help leads to GitHub and to the mail program', async ({ start }) => {
+  const electronApp = await start()
+  const page = await appWindow(electronApp)
+  const version = await electronApp.evaluate(({ app, shell }) => {
+    const opened: string[] = []
+    Object.assign(globalThis, { opened })
+    shell.openExternal = async (url) => void opened.push(url)
+    return app.getVersion()
+  })
+
+  await openSettings(page, 'Über')
+  await page.getByRole('link', { name: '@' }).click()
+  await page.getByRole('button', { name: 'GitHub' }).click()
+  await page.getByRole('button', { name: 'Fehler melden' }).click()
+
+  const project = 'https://github.com/Lp04-Bruno/trainex-desktop'
+  await expect
+    .poll(() => electronApp.evaluate(() => (globalThis as unknown as { opened: string[] }).opened))
+    .toEqual([
+      'mailto:l.preusker@stud.phwt.de',
+      project,
+      expect.stringMatching(
+        `^${project}/issues/new\\?template=1-fehler.yml&version=${version}&windows=Windows\\+1[01]$`
+      )
+    ])
+})
+
 test('a message stays while the mouse is on it and can be closed', async ({ start }) => {
   const page = await appWindow(await start())
   await page.clock.install()
@@ -234,7 +261,11 @@ test('invalid requests and dropped files do not get through', async ({ start, di
   await electronApp.evaluate(({ dialog }) => {
     dialog.showSaveDialog = () => Promise.resolve({ canceled: true, filePath: '' })
   })
-  for (const request of [`exportSchedule('exe')`, `changeSettings({ username: 'fremd' })`]) {
+  for (const request of [
+    `exportSchedule('exe')`,
+    `changeSettings({ username: 'fremd' })`,
+    `openLink('https://example.test')`
+  ]) {
     await expect(page.evaluate(`window.api.${request}`), request).rejects.toThrow('invalid')
   }
 

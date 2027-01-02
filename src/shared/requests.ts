@@ -4,6 +4,7 @@ import type {
   HiddenCalendar,
   ImportOutcome,
   License,
+  Link,
   News,
   Opening,
   Schedule,
@@ -49,6 +50,7 @@ export const REQUESTS = {
   getNews: request<void, News[]>(),
 
   getLicenses: request<void, License[]>(),
+  openLink: request<Link, void>(),
   showLog: request<void, boolean>(),
   deleteAllData: request<void, boolean>()
 }

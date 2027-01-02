@@ -54,6 +54,9 @@ export type License = {
   text: string
 }
 
+export const CONTACT = 'l.preusker@stud.phwt.de'
+export type Link = 'project' | 'report' | 'mail'
+
 export type News = {
   version: string
   day: string
