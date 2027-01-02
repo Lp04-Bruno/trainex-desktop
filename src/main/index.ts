@@ -5,6 +5,7 @@ import changelog from '../../CHANGELOG.md?raw'
 import { CalendarStore } from './plan/CalendarStore'
 import { PlanService } from './plan/PlanService'
 import { PlanStore } from './plan/PlanStore'
+import { Reminders } from './plan/Reminders'
 import { ScheduleService } from './plan/ScheduleService'
 import { TrainexClient } from './plan/TrainexClient'
 import { answerRequests } from './requests'
@@ -53,6 +54,7 @@ function start(): void {
   const tray = new TrayIcon(settings, account, plan, planStore)
   const window = new MainWindow(settings, () => tray.isShown)
   const notices = new Notices(settings)
+  const reminders = new Reminders(settings, schedule)
 
   const applyTheme = (): void => {
     nativeTheme.themeSource = settings.current.theme
@@ -64,6 +66,7 @@ function start(): void {
   plan.on('refreshed', () => window.send('schedule', schedule.current))
   plan.on('problem', (problem) => window.send('syncProblem', problem))
   plan.on('news', (events) => notices.showNews(events))
+  reminders.on('due', (reminder) => notices.showReminder(reminder))
   updates.on('changed', (state) => window.send('update', state))
   account.on('rejected', () => {
     if (!window.isVisible) notices.showRejected()
@@ -79,6 +82,7 @@ function start(): void {
   window.once('ready', () => {
     plan.startRefreshing()
     updates.startChecking()
+    reminders.start()
     window.on('ready', () => void plan.refreshIfDue())
   })
 

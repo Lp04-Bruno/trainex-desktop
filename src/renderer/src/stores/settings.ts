@@ -36,10 +36,12 @@ export async function changeSettings(changes: Partial<Preferences>): Promise<voi
   await window.api.changeSettings(changes)
 }
 
-export async function setNotifyChangesAndAsk(notifyChanges: boolean): Promise<void> {
-  await changeSettings({ notifyChanges })
+export type NoticeName = 'notifyTomorrow' | 'notifyLessons' | 'notifyChanges'
+
+export async function switchNotice(name: NoticeName, on: boolean): Promise<void> {
+  await changeSettings({ [name]: on })
   const { hasSavedPassword, keepRunning } = useSettings.getState()
-  if (!notifyChanges || !hasSavedPassword || keepRunning) return
+  if (!on || !hasSavedPassword || keepRunning) return
   if (await window.api.askToKeepRunning()) useSettings.setState({ keepRunning: true })
 }
 

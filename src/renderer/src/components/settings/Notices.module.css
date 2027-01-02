@@ -1,0 +1,91 @@
+.day {
+  padding: 8px 0 6px;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 38px;
+  padding-bottom: 18px;
+  cursor: pointer;
+}
+
+.step::before {
+  position: absolute;
+  top: 11px;
+  bottom: -11px;
+  left: 110px;
+  width: 2px;
+  background: var(--line);
+  content: '';
+}
+
+.step:last-child::before {
+  bottom: 18px;
+}
+
+.step::after {
+  position: absolute;
+  top: 5px;
+  left: 105px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  background: var(--page);
+  transition:
+    background var(--move),
+    border-color var(--move);
+  content: '';
+}
+
+.on::after {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.when {
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.title {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 600;
+}
+
+.title button {
+  flex: none;
+}
+
+.example {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13px;
+  white-space: pre-line;
+  opacity: 0.5;
+  transition: opacity var(--move);
+}
+
+.on .example {
+  opacity: 1;
+}
+
+.example img {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.example b {
+  display: block;
+}

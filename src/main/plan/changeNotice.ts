@@ -2,20 +2,25 @@ import { formatDayShort, formatTime } from '../../shared/date'
 import type { Lesson } from '../../shared/plan/lessons'
 import { formerRoom } from '../../shared/plan/trainexEvent'
 
-const MOST_LINES = 3
+const MOST_LINES = 4
 
-const nameOf = ({ subject, note }: Lesson): string => [subject, note].filter(Boolean).join(', ')
+export function fewLines(lines: string[]): string {
+  if (lines.length <= MOST_LINES) return lines.join('\n')
+  const shown = lines.slice(0, MOST_LINES - 1)
+  return [...shown, `und ${lines.length - shown.length} weitere`].join('\n')
+}
+
+export const nameOf = ({ subject, note }: Lesson): string =>
+  [subject, note].filter(Boolean).join(', ')
 
 export function noticeFor(lessons: Lesson[]): { title: string; body: string } {
   if (lessons.length === 1) {
     const [lesson] = lessons
     return { title: titleOf(lesson), body: `${nameOf(lesson)}\n${detailsOf(lesson)}` }
   }
-  const lines = lessons.slice(0, MOST_LINES).map(lineOf)
-  const more = lessons.length - lines.length
   return {
     title: `${lessons.length} Änderungen in den nächsten 7 Tagen`,
-    body: [...lines, ...(more > 0 ? [`und ${more} weitere`] : [])].join('\n')
+    body: fewLines(lessons.map(lineOf))
   }
 }
 
