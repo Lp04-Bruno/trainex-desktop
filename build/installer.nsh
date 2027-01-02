@@ -1,5 +1,9 @@
 !include window.nsh
 
+# electron-builder leaves these out as soon as customCheckAppRunning exists, but its own check needs them
+!include getProcessInfo.nsh
+Var pid
+
 !macro customHeader
   ManifestDPIAware true
   !ifdef BUILD_UNINSTALLER
@@ -10,6 +14,37 @@
     !macroundef ALLOW_ONLY_ONE_INSTALLER_INSTANCE
     !include singleInstance.nsh
   !endif
+!macroend
+
+# electron-builder would start PowerShell three times for this, which can take half a minute on a busy PC
+!macro customCheckAppRunning
+  StrCpy $R1 0
+  ${do}
+    # 32 is a sharing violation: Windows lets nobody write to a program that is running
+    System::Call 'kernel32::CreateFile(t "$INSTDIR\${APP_EXECUTABLE_FILENAME}", i 0x40000000, i 7, p 0, i 3, i 0, p 0) p .R0 ?e'
+    Pop $R2
+    ${if} $R2 <> 32
+      ${break}
+    ${endIf}
+    IntOp $R1 $R1 + 1
+    ${if} $R1 > 100
+      SetErrorLevel 2
+      Quit
+    ${endIf}
+    # An update gives the app 5 seconds to end by itself
+    ${if} $R1 > 20
+    ${orIfNot} ${isUpdated}
+      nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM "${APP_EXECUTABLE_FILENAME}"'
+      Pop $0
+    ${endIf}
+    Sleep 250
+  ${loop}
+  System::Call 'kernel32::CloseHandle(p R0)'
+  # Access denied says nothing about whether the app is running
+  ${if} $R2 = 5
+    !insertmacro IS_POWERSHELL_AVAILABLE
+    !insertmacro _CHECK_APP_RUNNING
+  ${endIf}
 !macroend
 
 !ifdef BUILD_UNINSTALLER
@@ -38,11 +73,6 @@ Function un.showPage
   nsDialogs::Show
 FunctionEnd
 
-Function un.finishWork
-  SetErrorLevel 0
-  SendMessage $HWNDPARENT ${WM_CLOSE} 0 0
-FunctionEnd
-
 !else
 
 !define LICENSE_URL "https://github.com/Lp04-Bruno/trainex-desktop/blob/main/LICENSE"
@@ -61,6 +91,11 @@ Var isUpdate
     StrCpy $isUpdate 1
     SetSilent normal
   ${endIf}
+
+  FileOpen $0 "$EXEPATH" r
+  FileSeek $0 0 END $setupSize
+  FileClose $0
+  IntOp $setupSize $setupSize / 1024
 
   StrCpy $isForEveryone $installMode
   StrCpy $wantsDesktopIcon ${BST_CHECKED}
@@ -87,7 +122,7 @@ Var isUpdate
 !macro customPageAfterChangeDir
   Page custom showPage
 
-  Function finishWork
+  Function startApp
     ${if} $isForEveryone == "all"
       ReadRegStr $0 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
     ${else}
@@ -96,16 +131,6 @@ Var isUpdate
     # Lets the app come to the front although this window stays until the app is there
     System::Call 'user32::AllowSetForegroundWindow(i -1)'
     ${StdUtils.ExecShellAsUser} $1 "$0\${APP_EXECUTABLE_FILENAME}" "open" ""
-    ${for} $2 1 80
-      FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
-      System::Call 'user32::IsWindowVisible(p r0) i .r1'
-      ${if} $1 <> 0
-        ${break}
-      ${endIf}
-      Sleep 50
-    ${next}
-    SetErrorLevel 0
-    SendMessage $HWNDPARENT ${WM_CLOSE} 0 0
   FunctionEnd
 
   Function openLicense

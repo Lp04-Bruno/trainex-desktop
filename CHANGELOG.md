@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.1] - 2027-01-02
+
+### Geändert
+
+- Updates sind schneller installiert, vor allem wenn der PC gerade viel zu tun hat
+- Interne Pflege: Schrift und Werkzeuge, mit denen die App gebaut wird, sind auf dem neuesten Stand. An der Bedienung ändert sich nichts
+
+### Behoben
+
+- Beim Installieren und Aktualisieren zeigt der Balken jetzt den echten Fortschritt. Voll ist er erst, wenn die App zu sehen ist
+
 ## [1.2.0] - 2027-01-02
 
 ### Neu

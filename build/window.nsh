@@ -338,13 +338,81 @@ FunctionEnd
   ${NSD_CreateTimer} ${UN}moveProgress 15
 !macroend
 
+!macro stepTowards GOAL SLOWNESS
+  IntOp $1 ${GOAL} - $progress
+  IntOp $1 $1 / ${SLOWNESS}
+  ${if} $1 < 0
+    StrCpy $1 0
+  ${endIf}
+!macroend
+
+!ifdef BUILD_UNINSTALLER
+
+!macro stepWhileWorking
+  !insertmacro stepTowards 100000 260
+!macroend
+
+!macro stepWhenDone
+  StrCpy $1 4000
+!macroend
+
+!else
+
+Var setupSize
+Var startingFor
+
+# The second instance reads itself once to check itself. Then it reads and writes the packed app five times and
+# the unpacked one three times, so what Windows counts for it tells how far it is.
+!macro stepWhileWorking
+  System::Call '*(l, l, l, l, l, l) p .r2'
+  System::Call 'kernel32::GetProcessIoCounters(p 0x$process, p r2)'
+  System::Call '*$2(l, l, l, l .r3, l .r4, l)'
+  System::Free $2
+  System::Int64Op $3 + $4
+  Pop $3
+  System::Int64Op $3 / 1024
+  Pop $3
+  IntOp $3 $3 - $setupSize
+  ${if} $3 < 4096
+    !insertmacro stepTowards 20000 1000
+  ${else}
+    IntOp $4 $setupSize * 5
+    IntOp $5 ${ESTIMATED_SIZE} * 3
+    IntOp $4 $4 + $5
+    IntOp $4 $4 / 1000
+    IntOp $3 $3 / $4
+    ${if} $3 > 1000
+      StrCpy $3 1000
+    ${endIf}
+    IntOp $3 $3 * 60
+    IntOp $3 $3 + 20000
+    !insertmacro stepTowards $3 20
+  ${endIf}
+!macroend
+
+!macro stepWhenDone
+  ${if} $startingFor = 0
+    Call startApp
+  ${endIf}
+  IntOp $startingFor $startingFor + 1
+  FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
+  System::Call 'user32::IsWindowVisible(p r0) i .r1'
+  ${if} $1 <> 0
+  ${orIf} $startingFor > 1300
+    StrCpy $1 3000
+  ${else}
+    !insertmacro stepTowards 100000 250
+  ${endIf}
+!macroend
+
+!endif
+
 Function ${UN}moveProgress
   System::Call 'kernel32::GetExitCodeProcess(p 0x$process, *i 2 r0)'
   ${if} $0 = 259
-    IntOp $1 100000 - $progress
-    IntOp $1 $1 / 260
+    !insertmacro stepWhileWorking
   ${elseIf} $0 = 0
-    StrCpy $1 4000
+    !insertmacro stepWhenDone
   ${else}
     ${NSD_KillTimer} ${UN}moveProgress
     System::Call 'user32::DestroyWindow(p $progressText)'
@@ -372,6 +440,7 @@ Function ${UN}moveProgress
   ${if} $progress = 100000
     ${NSD_KillTimer} ${UN}moveProgress
     !insertmacro allowClosing 1 0
-    Call ${UN}finishWork
+    SetErrorLevel 0
+    SendMessage $HWNDPARENT ${WM_CLOSE} 0 0
   ${endIf}
 FunctionEnd
