@@ -12,7 +12,7 @@ import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { classes } from '../../lib/dom'
 import { isLoaded, stateOf, type DayBucket } from '../../lib/schedule'
 import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
-import { useJustChanged, useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
+import { useHighlighted, useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
 import { editSubject, openDay, useView } from '../../stores/view'
 import { Details, Lecturers, Line, Words } from './LessonParts'
 import { Pages } from './ViewParts'
@@ -206,7 +206,7 @@ function WeekLesson({ lesson, dayKey, look, style }: WeekLessonProps): ReactElem
   const colors = useLessonStyle(lesson)
   const button = useRef<HTMLButtonElement>(null)
   const isMarked = useView((s) => s.marked === lesson.id)
-  const isJustChanged = useJustChanged(lesson)
+  const isHighlighted = useHighlighted(lesson)
   useEffect(() => {
     if (isMarked) button.current?.scrollIntoView({ block: 'nearest' })
   }, [isMarked])
@@ -230,7 +230,7 @@ function WeekLesson({ lesson, dayKey, look, style }: WeekLessonProps): ReactElem
   return (
     <button
       ref={button}
-      className={classes(styles.lesson, look, (isMarked || isJustChanged) && 'marked')}
+      className={classes(styles.lesson, look, (isMarked || isHighlighted) && 'marked')}
       style={{ ...colors, ...style }}
       title={details.join('\n')}
       aria-label={[weekday, ...details].join(', ')}

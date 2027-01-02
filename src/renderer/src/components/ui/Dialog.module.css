@@ -39,6 +39,17 @@
   border-bottom: 1px solid var(--line);
 }
 
+.bare .head {
+  display: none;
+}
+
+.bare .content {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
 .head h2 {
   margin: 0;
   font-size: 17px;

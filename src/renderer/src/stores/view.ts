@@ -2,8 +2,9 @@ import { useSyncExternalStore, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { create } from 'zustand'
 import type { Opening } from '../../../shared/api'
+import { dayKeyFromIso } from '../../../shared/date'
 import type { Lesson } from '../../../shared/plan/lessons'
-import { hasSchedule, selectDay, useSchedule } from './schedule'
+import { hasSchedule, highlight, selectDay, useSchedule } from './schedule'
 import { isSignedIn, useSettings } from './settings'
 import { hideToast } from './toast'
 import { isWaiting, useUpdate } from './update'
@@ -28,13 +29,15 @@ export const useView = create<{
   inSetup: boolean
   marked: string | null
   editing: Editing | null
+  searching: boolean
 }>(() => ({
   view: 'planner',
   period: lastPeriod(),
   area: 'account',
   inSetup: false,
   marked: null,
-  editing: null
+  editing: null,
+  searching: false
 }))
 
 export function editSubject(event: MouseEvent<HTMLElement>, { subject }: Lesson): void {
@@ -101,14 +104,30 @@ export function startWith(opening: Opening | null): void {
 
 let markTimer: number | undefined
 
+function mark(lessonId: string | null): void {
+  useView.setState({ marked: lessonId })
+  window.clearTimeout(markTimer)
+  markTimer = window.setTimeout(() => useView.setState({ marked: null }), 2_000)
+}
+
 export function openWeek(dayKey: string, lessonId?: string): void {
   const day = useSchedule.getState().days.find(({ key }) => key === dayKey)
   switchTo('week', () => {
     selectDay(dayKey)
-    useView.setState({ period: 'week', marked: lessonId ?? day?.lessons[0]?.id ?? null })
+    useView.setState({ period: 'week' })
+    mark(lessonId ?? day?.lessons[0]?.id ?? null)
   })
-  window.clearTimeout(markTimer)
-  markTimer = window.setTimeout(() => useView.setState({ marked: null }), 2_000)
+}
+
+export function openLesson({ id, start }: Lesson): void {
+  openPlanner()
+  openDay(dayKeyFromIso(start))
+  mark(id)
+  highlight([id])
+}
+
+export function openSearch(): void {
+  if (useSchedule.getState().selectedDayKey) useView.setState({ searching: true, inSetup: false })
 }
 
 export const startSetup = (): void => useView.setState({ inSetup: true })

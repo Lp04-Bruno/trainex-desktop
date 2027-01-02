@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement } from 'react'
 import { Planner } from './components/planner/Planner'
 import { SettingsPage } from './components/settings/SettingsPage'
+import { Search } from './components/Search'
 import { Setup } from './components/Setup'
 import { Toast } from './components/Toast'
 import { TopBar } from './components/TopBar'
@@ -25,6 +26,7 @@ function App(): ReactElement {
       <Toast />
       <TopBar />
       {view === 'settings' ? <SettingsPage /> : needsSetup ? <Setup /> : <Planner />}
+      <Search />
       <WhatsNew />
     </>
   )

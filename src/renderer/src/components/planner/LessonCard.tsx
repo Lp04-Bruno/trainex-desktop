@@ -1,11 +1,11 @@
-import { useId, useState, type ReactElement } from 'react'
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { formatDuration, formatTime } from '../../../../shared/date'
 import { breaksOf, type Lesson } from '../../../../shared/plan/lessons'
 import { formerRoom, formerTime } from '../../../../shared/plan/trainexEvent'
 import { classes } from '../../lib/dom'
 import { isExamAhead } from '../../lib/schedule'
-import { useJustChanged, useLessonStyle, useNow } from '../../stores/schedule'
-import { editSubject } from '../../stores/view'
+import { useHighlighted, useLessonStyle, useNow } from '../../stores/schedule'
+import { editSubject, useView } from '../../stores/view'
 import { Progress } from '../ui/Display'
 import { Icon } from '../ui/Icon'
 import styles from './LessonCard.module.css'
@@ -24,15 +24,21 @@ export function LessonCard({ lesson, state, editable }: Props): ReactElement {
   const colors = useLessonStyle(lesson)
   const [open, setOpen] = useState(false)
   const descriptionId = useId()
+  const card = useRef<HTMLLIElement>(null)
+  const isMarked = useView((s) => s.marked === lesson.id)
+  useEffect(() => {
+    if (isMarked) card.current?.scrollIntoView({ block: 'nearest' })
+  }, [isMarked])
   const look = classes(
     styles.lesson,
     styles[cancelled ? 'cancelled' : state],
     isExamAhead(lesson, useNow()) && styles.exam,
-    useJustChanged(lesson) && 'marked'
+    useHighlighted(lesson) && 'marked'
   )
 
   return (
     <li
+      ref={card}
       className={look}
       style={colors}
       onContextMenu={editable ? (event) => editSubject(event, lesson) : undefined}

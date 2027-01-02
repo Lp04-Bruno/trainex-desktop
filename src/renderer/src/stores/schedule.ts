@@ -36,7 +36,7 @@ type ScheduleState = {
   colors: SubjectColors
   selectedDayKey: string | null
   hurried: boolean
-  justChanged: string[]
+  highlighted: string[]
 }
 
 export const useSchedule = create<ScheduleState>(() => ({
@@ -48,7 +48,7 @@ export const useSchedule = create<ScheduleState>(() => ({
   colors: {},
   selectedDayKey: null,
   hurried: false,
-  justChanged: []
+  highlighted: []
 }))
 
 export const hasPlan = ({ savedAt }: ScheduleState): boolean => savedAt !== null
@@ -133,14 +133,22 @@ function rememberColors(days: DayBucket[], subjects: Subjects): SubjectColors {
   return colors
 }
 
-export const useJustChanged = ({ id }: Lesson): boolean =>
-  useSchedule((s) => s.justChanged.includes(id))
+export const useHighlighted = ({ id }: Lesson): boolean =>
+  useSchedule((s) => s.highlighted.includes(id))
 
-let changedTimer: number | undefined
+let highlightTimer: number | undefined
+
+export function highlight(ids: string[]): void {
+  useSchedule.setState({ highlighted: ids })
+  window.clearTimeout(highlightTimer)
+  highlightTimer = window.setTimeout(() => useSchedule.setState({ highlighted: [] }), 2_000)
+}
 
 export function showSchedule({ savedAt, subjects, lessons, calendars }: Schedule): void {
+  const days = groupByDay(lessons)
+  const shown = useSchedule.getState()
+  highlight(hasPlan(shown) ? newChanges(shown.days, days) : [])
   useSchedule.setState((s) => {
-    const days = groupByDay(lessons)
     const planDays = savedAt === null ? days : groupByDay(lessons.filter(isPlanned))
     const isEmpty = savedAt === null && calendars.every((calendar) => calendar.hidden)
 
@@ -154,7 +162,6 @@ export function showSchedule({ savedAt, subjects, lessons, calendars }: Schedule
       days,
       loaded: isEmpty ? null : loadedRange(planDays, new Date(savedAt ?? Date.now())),
       colors: rememberColors(days, subjects),
-      justChanged: hasPlan(s) ? newChanges(s.days, days) : [],
       selectedDayKey: isEmpty
         ? null
         : s.selectedDayKey
@@ -162,8 +169,6 @@ export function showSchedule({ savedAt, subjects, lessons, calendars }: Schedule
           : pickDayKey(after, todayKey)
     }
   })
-  window.clearTimeout(changedTimer)
-  changedTimer = window.setTimeout(() => useSchedule.setState({ justChanged: [] }), 2_000)
 }
 
 export async function importFile(): Promise<void> {

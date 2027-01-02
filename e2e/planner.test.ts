@@ -451,6 +451,37 @@ test('a subject keeps its own name and colour everywhere, until they are reset',
   await expect(edit('Mathematik II')).toBeFocused()
 })
 
+test('the search finds subjects, rooms and lecturers and leads to the lesson', async ({
+  start,
+  testEnv
+}) => {
+  savePlan(
+    testEnv,
+    lesson(inDays(-2), 'Statistik - Raum 9'),
+    lesson(inDays(0), 'Recht - Raum 112'),
+    lesson(inDays(8), 'Statistik - Raum 204', '0815-0945', 'DESCRIPTION:(Leiter/-in: Kim Muster)'),
+    lesson(inDays(15), 'Statistik - Raum 9')
+  )
+  const page = await appWindow(await start())
+  const { keyboard } = page
+  const hits = page.getByRole('option')
+
+  await keyboard.press('Control+f')
+  await keyboard.type('statistik')
+  await expect(hits).toHaveText([/Raum 204/, /Raum 9/, /Raum 9/])
+  await keyboard.press('ArrowDown')
+  await keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(formatDayAndMonth(inDays(15)))
+
+  await page.getByRole('button', { name: 'Suchen' }).click()
+  await keyboard.type('kim muster')
+  await expect(hits).toHaveCount(1)
+  await hits.click()
+  await expect(view(page, 'Tag')).toContainText('Raum 204')
+  await expect(page.locator('.marked')).not.toHaveCount(0)
+})
+
 test('the month leads to its days and tells free ones from those that are not loaded', async ({
   start,
   testEnv

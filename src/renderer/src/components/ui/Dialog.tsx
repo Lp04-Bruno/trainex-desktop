@@ -1,5 +1,6 @@
 import { Dialog as RadixDialog } from 'radix-ui'
 import { useRef, type ReactElement, type ReactNode } from 'react'
+import { classes, keepFocus } from '../../lib/dom'
 import { CloseButton } from './Button'
 import styles from './Dialog.module.css'
 
@@ -8,10 +9,12 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   trigger?: ReactNode
+  bare?: boolean
   children: ReactNode
 }
 
-export function Dialog({ title, open, onOpenChange, trigger, children }: Props): ReactElement {
+export function Dialog(props: Props): ReactElement {
+  const { title, open, onOpenChange, trigger, bare, children } = props
   const content = useRef<HTMLDivElement>(null)
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -19,9 +22,11 @@ export function Dialog({ title, open, onOpenChange, trigger, children }: Props):
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={styles.back} />
         <RadixDialog.Content
-          className={styles.dialog}
+          className={classes(styles.dialog, bare && styles.bare)}
           aria-describedby={undefined}
+          onCloseAutoFocus={keepFocus}
           onOpenAutoFocus={(event) => {
+            if (bare) return
             event.preventDefault()
             content.current?.focus()
           }}

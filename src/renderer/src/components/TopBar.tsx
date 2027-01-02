@@ -14,6 +14,7 @@ import {
 import { isWaiting, useUpdate } from '../stores/update'
 import {
   openPlanner,
+  openSearch,
   openSettingsOrUpdate,
   showPeriod,
   useIsWide,
@@ -51,9 +52,27 @@ export function TopBar(): ReactElement {
       <div className={styles.end}>
         {!inSettings && !needsSetup && <PeriodChoice />}
         {!needsSetup && <RefreshButton />}
+        {!inSettings && !needsSetup && <SearchButton />}
         <SettingsButton inSettings={inSettings} />
       </div>
     </header>
+  )
+}
+
+function SearchButton(): ReactElement | null {
+  const hasDay = useSchedule((s) => s.selectedDayKey !== null)
+  if (!hasDay) return null
+  return (
+    <Button
+      variant="ghost"
+      iconOnly
+      onClick={openSearch}
+      aria-label="Suchen"
+      title="Suchen (Strg F)"
+      aria-keyshortcuts="Control+F"
+    >
+      <Icon name="search" />
+    </Button>
   )
 }
 
