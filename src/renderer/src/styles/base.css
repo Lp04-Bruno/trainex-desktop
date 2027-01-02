@@ -64,14 +64,68 @@ main:focus {
   scrollbar-color: var(--line) transparent;
 }
 
-.no-animations * {
+.no-animations *,
+.no-animations *::before,
+.no-animations *::after {
   animation: none !important;
   transition: none !important;
+}
+
+.slide-left,
+.slide-right {
+  animation: slide var(--move);
+}
+
+.slide-left {
+  --slide-from: -32px;
+}
+
+.slide-right {
+  --slide-from: 32px;
+}
+
+@keyframes slide {
+  from {
+    opacity: 0.3;
+    transform: translateX(var(--slide-from));
+  }
 }
 
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(var(--from, -4px));
+  }
+}
+
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+.marked {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  animation: mark 2s ease-out;
+}
+
+@keyframes mark {
+  from {
+    outline-color: transparent;
+    outline-offset: 10px;
+  }
+
+  15%,
+  70% {
+    outline-color: var(--accent);
+    outline-offset: 2px;
+  }
+
+  to {
+    outline-color: transparent;
+    outline-offset: 2px;
   }
 }

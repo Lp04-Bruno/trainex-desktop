@@ -4,7 +4,7 @@ import { followKeys } from './shortcuts'
 import { followSync, useSync } from './sync'
 import { showToast } from './toast'
 import { followUpdates, useUpdate } from './update'
-import { openDay, openPlanner, startWith } from './view'
+import { openDay, openPlanner, openSettingsOrUpdate, startWith } from './view'
 
 export async function connect(): Promise<void> {
   followSync()
@@ -14,7 +14,7 @@ export async function connect(): Promise<void> {
   })
 
   followKeys()
-  followUpdates()
+  followUpdates(openSettingsOrUpdate)
 
   window.setInterval(() => useClock.setState({ nowMs: Date.now() }), 60_000)
 

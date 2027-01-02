@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { create } from 'zustand'
 import type { Calendar, ExportFormat, Schedule } from '../../../shared/api'
 import {
@@ -11,7 +11,14 @@ import {
 import type { Lesson } from '../../../shared/plan/lessons'
 import { formatTermineCount } from '../../../shared/plan/trainexEvent'
 import { monthKeyOf, monthOf } from '../lib/month'
-import { groupByDay, loadedRange, type DayBucket, type Range } from '../lib/schedule'
+import {
+  groupByDay,
+  isExamAhead,
+  loadedRange,
+  newChanges,
+  type DayBucket,
+  type Range
+} from '../lib/schedule'
 import { subjectKey, withColors, type SubjectColors } from '../lib/subjectColors'
 import { openingDayOf, weekOf } from '../lib/week'
 import { showToast } from './toast'
@@ -26,6 +33,8 @@ type ScheduleState = {
   loaded: Range | null
   colors: SubjectColors
   selectedDayKey: string | null
+  hurried: boolean
+  justChanged: string[]
 }
 
 export const useSchedule = create<ScheduleState>(() => ({
@@ -34,7 +43,9 @@ export const useSchedule = create<ScheduleState>(() => ({
   days: [],
   loaded: null,
   colors: {},
-  selectedDayKey: null
+  selectedDayKey: null,
+  hurried: false,
+  justChanged: []
 }))
 
 export const hasPlan = ({ savedAt }: ScheduleState): boolean => savedAt !== null
@@ -43,7 +54,30 @@ const isPlanned = ({ calendar }: Lesson): boolean => !calendar
 
 export const hasSchedule = (s: ScheduleState): boolean => hasPlan(s) || s.calendars.length > 0
 
-export const selectDay = (selectedDayKey: string): void => useSchedule.setState({ selectedDayKey })
+// As long as --move in tokens.css
+const MOVE_MS = 250
+let selectedAt = -MOVE_MS
+
+export function selectDay(selectedDayKey: string): void {
+  const now = performance.now()
+  useSchedule.setState({ selectedDayKey, hurried: now - selectedAt < MOVE_MS })
+  selectedAt = now
+}
+
+/**
+ * The way a view slides in when it goes to another day, week or month. It has to be mounted anew for
+ * that, with the same key. Whoever pages faster than it moves gets the next one at once.
+ */
+export function useSlide(key: string, kind = ''): string {
+  const hurried = useSchedule((s) => s.hurried)
+  const [shown, setShown] = useState({ key, kind, slide: '' })
+  if (key === shown.key) return shown.slide
+
+  const slide = key > shown.key ? 'slide-right' : 'slide-left'
+  const next = { key, kind, slide: hurried || kind !== shown.kind ? '' : slide }
+  setShown(next)
+  return next.slide
+}
 
 export function goRelativeDay(delta: number): void {
   const { selectedDayKey } = useSchedule.getState()
@@ -94,6 +128,11 @@ function rememberColors(days: DayBucket[]): SubjectColors {
   return colors
 }
 
+export const useJustChanged = ({ id }: Lesson): boolean =>
+  useSchedule((s) => s.justChanged.includes(id))
+
+let changedTimer: number | undefined
+
 export function showSchedule({ savedAt, lessons, calendars }: Schedule): void {
   useSchedule.setState((s) => {
     const days = groupByDay(lessons)
@@ -109,6 +148,7 @@ export function showSchedule({ savedAt, lessons, calendars }: Schedule): void {
       days,
       loaded: isEmpty ? null : loadedRange(planDays, new Date(savedAt ?? Date.now())),
       colors: rememberColors(days),
+      justChanged: hasPlan(s) ? newChanges(s.days, days) : [],
       selectedDayKey: isEmpty
         ? null
         : s.selectedDayKey
@@ -116,6 +156,8 @@ export function showSchedule({ savedAt, lessons, calendars }: Schedule): void {
           : pickDayKey(after, todayKey)
     }
   })
+  window.clearTimeout(changedTimer)
+  changedTimer = window.setTimeout(() => useSchedule.setState({ justChanged: [] }), 2_000)
 }
 
 export async function importFile(): Promise<void> {
@@ -153,8 +195,17 @@ export async function deleteSchedule(): Promise<void> {
   showToast('success', 'Stundenplan und Log gelöscht.')
 }
 
-export function useSubjectStyle(subject: string): CSSProperties {
-  const color = useSchedule((s) => s.colors[subjectKey(subject)])
+export function useLessonStyle(lesson: Lesson): CSSProperties {
+  const color = useSchedule((s) => s.colors[subjectKey(lesson.subject)])
+  if (isExamAhead(lesson, useNow())) {
+    return {
+      '--soft': `var(--subject-${color})`,
+      '--ink': 'var(--page)',
+      '--text': 'var(--page)',
+      '--text-muted': 'var(--page)',
+      '--changed': 'var(--page)'
+    } as CSSProperties
+  }
   return {
     '--ink': `var(--subject-${color})`,
     '--soft': `var(--subject-${color}-soft)`

@@ -1,22 +1,20 @@
-.month {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
 .grid {
   display: grid;
   grid-template: auto / repeat(var(--days), minmax(0, 1fr));
   grid-auto-rows: minmax(min-content, 1fr);
-  min-height: 100%;
+  position: relative;
   padding: 0 0 0 1px;
+  anchor-scope: --selected;
+}
+
+.grid::after {
+  position: absolute;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  content: '';
+  pointer-events: none;
+  position-anchor: --selected;
+  transition: inset var(--move);
 }
 
 .weekday {
@@ -55,9 +53,8 @@
   box-shadow: inset 0 0 0 2px var(--line);
 }
 
-.selected,
-.selected:hover {
-  box-shadow: inset 0 0 0 2px var(--accent);
+.selected {
+  anchor-name: --selected;
 }
 
 .day:focus-visible {
@@ -108,7 +105,7 @@
 }
 
 .past,
-.outside .lesson {
+.outside .lesson:not(.exam) {
   background: color-mix(in srgb, var(--soft) 45%, var(--page));
   color: var(--text-muted);
 }

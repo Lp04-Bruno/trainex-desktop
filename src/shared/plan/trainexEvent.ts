@@ -41,6 +41,40 @@ export function subjectAndRoom(ev: Pick<TrainexEvent, 'summary' | 'location'>): 
   }
 }
 
+export type Title = { subject: string; module: string | null; note: string | null }
+
+/**
+ * TraiNex joins more into the subject: "Wahlpflichtmodul I - Programmierung in C/C++/Klausur". The group
+ * in the description, "… - Grp. Programmierung in C/C++ (WPM I)  ab 08:15 Uhr - …", tells which part
+ * is the subject itself. Without that proof the title stays in one piece.
+ */
+export function titleOf(joined: string, description: string | undefined): Title {
+  const [, before, last] = joined.match(/^(.+)\/([^/]+)$/) ?? []
+  const whole = isExam(last)
+    ? { subject: before, module: null, note: last }
+    : { subject: joined, module: null, note: null }
+  const flat = description?.replace(/\s+/g, ' ') ?? ''
+  const group = flat.match(/ - Grp\. (.+?)(?: \([^()]*\))? ab \d\d:\d\d Uhr/)?.[1]
+  if (!group) return whole
+
+  const at = joined.startsWith(group) ? 0 : joined.indexOf(` - ${group}`) + 3
+  const rest = joined.slice(at + group.length)
+  if (at === 2 || (rest && !rest.startsWith('/'))) {
+    if (whole.note) return whole
+    const kind = group.match(/^(Labor|Übung|Praktikum|Seminar|Tutorium) /)?.[1]
+    return { ...whole, note: kind && !joined.includes(kind) ? kind : null }
+  }
+  return {
+    subject: group,
+    module: at ? joined.slice(0, at - 3) : null,
+    note: rest.slice(1).trim() || null
+  }
+}
+
+export const isExam = (note: string | null | undefined): boolean =>
+  /(^|[^\p{L}])(nach|wiederholungs|modul)?-?(klausur|prüfung)(?!\p{L})/iu.test(note ?? '') &&
+  !/vorbereit|einsicht|besprech|fragen/i.test(note ?? '')
+
 function toRoom(text: string | undefined): Room | null {
   if (!text) return null
   const [, number, building] = text.match(/^(.+?) ?\(([^()]+)\)$/) ?? []

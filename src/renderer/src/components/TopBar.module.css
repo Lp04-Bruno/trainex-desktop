@@ -53,24 +53,8 @@
   text-align: center;
 }
 
-.sliding {
+.period > span {
   display: block;
-  animation: slide 180ms ease-out;
-}
-
-.left {
-  --from: -40px;
-}
-
-.right {
-  --from: 40px;
-}
-
-@keyframes slide {
-  from {
-    opacity: 0;
-    transform: translateX(var(--from));
-  }
 }
 
 .end {

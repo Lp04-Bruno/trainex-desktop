@@ -52,8 +52,16 @@ Var wantsDesktopIcon
 Var desktopIconBox
 Var checkedPicture
 Var uncheckedPicture
+Var isUpdate
 
 !macro customInit
+  # "Neu starten" in the app asks for a silent update. Ending the app does too, but without starting it again.
+  ${if} ${Silent}
+  ${andIf} ${isForceRun}
+    StrCpy $isUpdate 1
+    SetSilent normal
+  ${endIf}
+
   StrCpy $isForEveryone $installMode
   StrCpy $wantsDesktopIcon ${BST_CHECKED}
   ReadRegStr $0 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
@@ -85,8 +93,17 @@ Var uncheckedPicture
     ${else}
       ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
     ${endIf}
-    HideWindow
+    # Lets the app come to the front although this window stays until the app is there
+    System::Call 'user32::AllowSetForegroundWindow(i -1)'
     ${StdUtils.ExecShellAsUser} $1 "$0\${APP_EXECUTABLE_FILENAME}" "open" ""
+    ${for} $2 1 80
+      FindWindow $0 "Chrome_WidgetWin_1" "${PRODUCT_NAME}"
+      System::Call 'user32::IsWindowVisible(p r0) i .r1'
+      ${if} $1 <> 0
+        ${break}
+      ${endIf}
+      Sleep 50
+    ${next}
     SetErrorLevel 0
     SendMessage $HWNDPARENT ${WM_CLOSE} 0 0
   FunctionEnd
@@ -103,6 +120,11 @@ Var uncheckedPicture
       StrCpy $1 "--desktop-shortcut"
     ${endIf}
     !insertmacro startWork "/S --from-window $1" "Wird installiert …"
+  FunctionEnd
+
+  Function startUpdate
+    Pop $0
+    !insertmacro startWork "/S --from-window --updated" "Wird aktualisiert …"
   FunctionEnd
 !macroend
 
@@ -122,10 +144,36 @@ Var uncheckedPicture
   !insertmacro finishCanvas
 !macroend
 
+Function showUpdate
+  SendMessage $HWNDPARENT ${WM_SETTEXT} 0 "STR:${PRODUCT_NAME} aktualisieren"
+  !insertmacro scaleBox 0 32 ${WINDOW_WIDTH} 24
+  nsDialogs::CreateControl STATIC ${DEFAULT_STYLES}|${SS_CENTER} ${WS_EX_TRANSPARENT} 0 $R3 $R4 $R5 "Das Update hat nicht geklappt."
+  Pop $failureText
+  SendMessage $failureText ${WM_SETFONT} $textFont 0
+  SetCtlColors $failureText FFFFFF transparent
+  !insertmacro addMainButton 76 "Noch einmal versuchen" startUpdate
+  !insertmacro addFocusLine
+  Push 0
+  Call startUpdate
+  ${NSD_CreateTimer} tellApp 50
+  nsDialogs::Show
+FunctionEnd
+
+# The app waits for this file before it ends, so that there is always a window to see
+Function tellApp
+  ${NSD_KillTimer} tellApp
+  FileOpen $0 "$EXEPATH.open" w
+  FileClose $0
+FunctionEnd
+
 Function showPage
   nsDialogs::Create 1018
   Pop $page
   !insertmacro placePage
+  ${if} $isUpdate = 1
+    Call showUpdate
+    Return
+  ${endIf}
 
   !insertmacro drawDesktopIconBox ""
   StrCpy $uncheckedPicture $bitmap

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { create } from 'zustand'
 import type { Opening } from '../../../shared/api'
 import { hasSchedule, selectDay, useSchedule } from './schedule'
@@ -8,7 +9,7 @@ import { isWaiting, useUpdate } from './update'
 
 type View = 'planner' | 'settings'
 type Period = 'day' | 'week' | 'month'
-export type SettingsArea = 'account' | 'general' | 'files' | 'data'
+export type SettingsArea = 'account' | 'general' | 'files' | 'data' | 'about'
 
 const PERIOD_KEY = 'period'
 
@@ -31,10 +32,6 @@ export const useView = create<{
   marked: null
 }))
 
-useView.subscribe(({ period }, before) => {
-  if (period !== before.period) window.localStorage.setItem(PERIOD_KEY, period)
-})
-
 const wide = window.matchMedia('(min-width: 760px)')
 
 function followWidth(onChange: () => void): () => void {
@@ -55,11 +52,34 @@ export function usePeriodInTitle(): Period {
   return useIsWide() ? besideDay(period) : period
 }
 
-export const showPeriod = (period: Period): void => useView.setState({ period })
+let running: ViewTransition | null = null
+
+function switchTo(period: Period, change: () => void): void {
+  // The change waits for the next frame, which never comes if the window closes right now
+  window.localStorage.setItem(PERIOD_KEY, period)
+  if (running) {
+    running.skipTransition()
+    void running.updateCallbackDone.then(change)
+    return
+  }
+  const shown = isWide() ? besideDay(period) : period
+  const isStill = document.documentElement.classList.contains('no-animations')
+  if (shown === periodInTitle() || isStill || !document.querySelector('main')) return change()
+
+  running = document.startViewTransition(() => flushSync(change))
+  running.ready.catch(() => {})
+  void running.finished.finally(() => (running = null))
+}
+
+export const showPeriod = (period: Period): void =>
+  switchTo(period, () => useView.setState({ period }))
 
 export function openDay(dayKey: string): void {
-  selectDay(dayKey)
-  useView.setState((s) => ({ period: isWide() ? s.period : 'day', inSetup: false }))
+  const period = isWide() ? useView.getState().period : 'day'
+  switchTo(period, () => {
+    selectDay(dayKey)
+    useView.setState({ period, inSetup: false })
+  })
 }
 
 export function startWith(opening: Opening | null): void {
@@ -71,9 +91,11 @@ export function startWith(opening: Opening | null): void {
 let markTimer: number | undefined
 
 export function openWeek(dayKey: string, lessonId?: string): void {
-  selectDay(dayKey)
   const day = useSchedule.getState().days.find(({ key }) => key === dayKey)
-  useView.setState({ period: 'week', marked: lessonId ?? day?.lessons[0]?.id ?? null })
+  switchTo('week', () => {
+    selectDay(dayKey)
+    useView.setState({ period: 'week', marked: lessonId ?? day?.lessons[0]?.id ?? null })
+  })
   window.clearTimeout(markTimer)
   markTimer = window.setTimeout(() => useView.setState({ marked: null }), 2_000)
 }
@@ -102,7 +124,7 @@ export function openAccount(): void {
 
 export function openSettingsOrUpdate(): void {
   if (isWaiting(useUpdate.getState())) {
-    showArea('general')
+    showArea('about')
     hideToast()
   }
   openSettings()

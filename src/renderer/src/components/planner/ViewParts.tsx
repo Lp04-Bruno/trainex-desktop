@@ -5,8 +5,9 @@ import {
   formatDayTitle,
   formatTime
 } from '../../../../shared/date'
+import { classes } from '../../lib/dom'
 import { nextLessonAfter } from '../../lib/schedule'
-import { hasPlan, selectDay, useNow, useSchedule } from '../../stores/schedule'
+import { hasPlan, selectDay, useNow, useSchedule, useSlide } from '../../stores/schedule'
 import { isSignedIn, useSettings } from '../../stores/settings'
 import { reload, useSync } from '../../stores/sync'
 import { openSettings, showArea, useIsWide } from '../../stores/view'
@@ -43,6 +44,7 @@ export function FreeDays({ title, after }: { title: string; after: string }): Re
           <div>
             Weiter geht es am {formatDayTitle(new Date(next.start), new Date(now))}, um{' '}
             {formatTime(next.start)} Uhr mit {next.subject}
+            {next.note && ` (${next.note})`}
             {next.room && (
               <>
                 {' '}
@@ -66,6 +68,39 @@ export function FreeDays({ title, after }: { title: string; after: string }): Re
   )
 }
 
+type PagesProps = {
+  label: string
+  title: string
+  page: string
+  free: { title: string; after: string } | false
+  children: ReactNode
+}
+
+export function Pages({ label, title, page, free, children }: PagesProps): ReactElement {
+  const isWide = useIsWide()
+  const slide = useSlide(page)
+  return (
+    <section className={styles.pages} aria-label={label}>
+      {!isWide && (
+        <div key={`title ${page}`} className={slide}>
+          <ViewHeading title={title} />
+        </div>
+      )}
+      {free && !isWide ? (
+        <div key={page} className={slide}>
+          <FreeDays {...free} />
+        </div>
+      ) : (
+        <div className={styles.scroll}>
+          <div key={page} className={classes(styles.page, slide)}>
+            {children}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function NoSchedule(): ReactElement {
   const planned = useSchedule(hasPlan)
   const signedIn = useSettings(isSignedIn)
@@ -82,7 +117,7 @@ export function NoSchedule(): ReactElement {
             openSettings()
           }}
         >
-          Zu den Kalenderdateien
+          Zu den Kalendern
         </Button>
       </Empty>
     )

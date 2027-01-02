@@ -83,7 +83,8 @@ save('cache/latest.ics', calendar('Umstieg'))
 save('cache/calendars.json', JSON.stringify([imported]))
 save('settings.json', JSON.stringify(settings))
 
-await updateToNewer(exe)
+// Up to 1.1.3, the app ends at once
+await updateToNewer(exe, { waitsForWindow: !/^1\.(0|1)\./.test(released) })
 checkShortcuts(exe)
 
 await use(async (app, page) => {

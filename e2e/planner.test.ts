@@ -73,13 +73,13 @@ test('a small window browses the days and opens again as it was, with the saved 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(formatDayAndMonth(today))
   await expect(view(page, 'Tag')).toContainText('Qualitätsprüfung')
 
-  await openSettings(page, 'Kalenderdateien')
+  await openSettings(page, 'Kalender')
   await page.getByRole('switch', { name: '„stundenplan“ anzeigen' }).uncheck()
   await page.getByRole('button', { name: 'Zum Plan' }).click()
   await expect(page.getByRole('main')).toContainText('ausgeblendet')
   await second.close()
   page = await appWindow(await start())
-  await page.getByRole('button', { name: 'Zu den Kalenderdateien' }).click()
+  await page.getByRole('button', { name: 'Zu den Kalendern' }).click()
   await page.getByRole('button', { name: '„stundenplan“ entfernen' }).click()
   await page.getByRole('button', { name: 'Zurück' }).click()
   await expect(page.getByRole('heading', { name: 'Stundenplan einrichten' })).toBeVisible()
@@ -124,10 +124,14 @@ test('look and animations follow the settings, at once and after a restart', asy
   await expect.poll(() => background(page)).toBe(navy)
 
   const animations = page.getByRole('switch', { name: 'Animationen' })
-  const thumb = animations.locator('span')
-  await expect(thumb, 'whatever Windows says').not.toHaveCSS('transition-duration', '0s')
+  const tempo = (): Promise<string> =>
+    page
+      .getByRole('radio', { name: 'Hell' })
+      .locator('..')
+      .evaluate((choice) => getComputedStyle(choice, '::before').transitionDuration)
+  expect(await tempo(), 'whatever Windows says').not.toBe('0s')
   await animations.uncheck()
-  await expect(thumb).toHaveCSS('transition-duration', '0s')
+  await expect.poll(tempo).toBe('0s')
   await app.close()
 
   page = await appWindow(await start())
@@ -140,8 +144,8 @@ test('the font and the licenses are built in', async ({ start }) => {
   const page = await appWindow(await start())
   expect(await page.evaluate(`document.fonts.load('600 14px Inter').then((f) => f.length)`)).toBe(1)
 
-  await openSettings(page, 'Allgemein')
-  await page.getByRole('button', { name: 'Lizenzen' }).click()
+  await openSettings(page, 'Über')
+  await page.getByRole('button', { name: 'Lizenzen anzeigen' }).click()
   const license = page.getByRole('dialog').getByRole('group').filter({ hasText: 'ical.js' })
   await license.locator('summary').click()
   await expect(license.getByText('Mozilla Public License')).toBeVisible()
@@ -150,7 +154,7 @@ test('the font and the licenses are built in', async ({ start }) => {
 test('a message stays while the mouse is on it and can be closed', async ({ start }) => {
   const page = await appWindow(await start())
   await page.clock.install()
-  await openSettings(page, 'Lokale Daten')
+  await openSettings(page, 'Daten')
   const showLog = page.getByRole('button', { name: 'Log anzeigen' })
   const message = page.getByRole('alert')
 
@@ -301,6 +305,7 @@ test('day and week stand side by side, with every name in full down to the small
   const monday = addDays(today, -((today.getDay() + 6) % 7))
   const day = (i: number): Date => addDays(monday, i)
   const long = 'Betriebswirtschaftslehre und Personalwesen 2 - SEM 1.12'
+  const exam = 'Automatisierungstechnik I/Klausur - SEM 1.12'
   savePlan(
     testEnv,
     lesson(day(0), long),
@@ -308,7 +313,7 @@ test('day and week stand side by side, with every name in full down to the small
     lesson(day(1), long, '1000-1130'),
     lesson(day(1), 'Wirtschaftsenglisch - SEM 1.12', '1030-1200'),
     lesson(day(2), 'Kurztest - SEM 1.12', '0815-0900'),
-    lesson(day(3), 'Mathematik - SEM 1.12'),
+    lesson(day(3), exam, '0815-0945', `DESCRIPTION:${exam} (Leiter/-in: Kim Muster)`),
     lesson(day(5), 'Blockseminar - SEM 1.12'),
     lesson(day(9), 'Statistik - SEM 1.12')
   )
@@ -322,6 +327,7 @@ test('day and week stand side by side, with every name in full down to the small
   await expect(week.getByText('frei', { exact: true })).toHaveCount(1)
   await expect(lessons.filter({ hasText: 'Projekttag' })).toContainText('09:00–19:00')
   await expect(week.getByRole('time').last()).toHaveText('10')
+  await expect(lessons.filter({ hasText: 'Kim Muster' })).toContainText('Klausur')
 
   const agenda = view(page, 'Tag')
   await lessons.filter({ hasText: 'Wirtschaftsenglisch' }).click()
@@ -359,35 +365,37 @@ test('the month leads to its days and tells free ones from those that are not lo
   testEnv
 }) => {
   const year = new Date().getFullYear() + 1
+  const march = new Date(year, 2, 15)
+  const monday = addDays(march, -((march.getDay() + 6) % 7))
+  const [thursday, free, notLoaded] = [3, 2, 4].map((i) => addDays(monday, i))
   const names = ['Recht', 'Automatisierungstechnik II', 'Statistik', 'Sport']
   savePlan(
     testEnv,
-    ...names.map((name, i) =>
-      lesson(new Date(year, 2, 15), `${name} - SEM 1.12`, `1${i}00-1${i}45`)
-    ),
-    lesson(new Date(year, 2, 18), 'Mathematik - SEM 1.12', '1000-1045')
+    ...names.map((name, i) => lesson(monday, `${name} - SEM 1.12`, `1${i}00-1${i}45`)),
+    lesson(thursday, 'Mathematik - SEM 1.12', '1000-1045')
   )
 
   const app = await start()
   const page = await appWindow(app)
-  const day = (date: string): Locator => page.getByRole('button', { name: ` ${date} ${year}` })
+  const day = (date: Date): Locator =>
+    page.getByRole('button', { name: ` ${formatDayAndMonth(date)} ${year}` })
   await page.getByRole('radio', { name: 'Monat' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`März ${year}`)
-  await expect(day('15. März').locator('[data-lesson]')).toHaveCount(3)
-  await expect(day('15. März')).toContainText('+1')
-  await expect(day('15. März').getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
-  await expect(day('17. März')).toHaveAccessibleName(/frei$/)
-  await expect(day('19. März')).toHaveAccessibleName(/keine Daten$/)
+  await expect(day(monday).locator('[data-lesson]')).toHaveCount(3)
+  await expect(day(monday)).toContainText('+1')
+  await expect(day(monday).getByText('II', { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(day(free)).toHaveAccessibleName(/frei$/)
+  await expect(day(notLoaded)).toHaveAccessibleName(/keine Daten$/)
 
   const marked = view(page, 'Woche').locator('button[aria-current=true]')
-  await day('15. März').getByText('Statistik').dblclick()
+  await day(monday).getByText('Statistik').dblclick()
   await expect(marked).toContainText('Statistik')
   await page.getByRole('radio', { name: 'Monat' }).click()
-  await day('15. März').press('Enter')
+  await day(monday).press('Enter')
   await expect(marked).toContainText('Recht')
   await page.getByRole('radio', { name: 'Monat' }).click()
 
-  await day('18. März').click()
+  await day(thursday).click()
   await expect(view(page, 'Tag')).toContainText('Mathematik')
   await page.getByRole('button', { name: 'Nächster Monat' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`April ${year}`)
@@ -399,7 +407,7 @@ test('the month leads to its days and tells free ones from those that are not lo
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('main')).toContainText('Für diesen Monat sind keine Daten vorhanden')
   await page.keyboard.press('ArrowLeft')
-  await day('18. März').click()
+  await day(thursday).click()
   await expect(view(page, 'Tag')).toContainText('Mathematik')
   await expect(view(page, 'Monat')).toBeHidden()
 })

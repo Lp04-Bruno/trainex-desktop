@@ -1,5 +1,4 @@
 .row {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -12,11 +11,6 @@
 .text {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.text [role='progressbar'] {
-  position: absolute;
-  inset: auto 0 0;
 }
 
 .row > :last-child:not(.text) {

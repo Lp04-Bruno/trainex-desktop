@@ -1,0 +1,82 @@
+.app {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0 20px;
+}
+
+.app img {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.app button {
+  flex: none;
+}
+
+.app [role='progressbar'] {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.name b {
+  font-size: 17px;
+}
+
+.shortcuts {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.shortcuts h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.shortcuts dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.shortcuts dl > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.shortcuts dt {
+  display: flex;
+  gap: 5px;
+  width: 65px;
+}
+
+.shortcuts dd {
+  margin: 0;
+}
+
+.shortcuts kbd {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+}
+
+.copyright {
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}

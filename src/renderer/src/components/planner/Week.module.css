@@ -1,16 +1,3 @@
-.week {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
 /*
  * One grid for everything: a row for the days, one for lessons that fill a day, then one per five
  * minutes. All of those are 1fr, so the lesson that needs the most room sets the scale of the whole
@@ -19,27 +6,39 @@
 .grid {
   display: grid;
   grid-template-rows: auto auto repeat(var(--rows), 1fr);
-  min-height: 100%;
   padding: 0 14px 12px 8px;
 }
 
-.corner,
-.day {
+.head {
   position: sticky;
   top: 0;
   z-index: 2;
+  display: grid;
   grid-row: 1;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  margin: 0 -14px 0 -8px;
+  padding: 0 14px 0 8px;
   background: var(--page);
+  anchor-scope: --selected;
 }
 
-.corner {
-  grid-column: 1;
+.head::after {
+  position: absolute;
+  right: anchor(right);
+  bottom: 0;
+  left: anchor(left);
+  height: 3px;
+  background: var(--accent);
+  content: '';
+  position-anchor: --selected;
+  transition: inset var(--move);
 }
 
 .day {
-  padding: 10px 8px 7px;
+  padding: 10px 8px;
   border: 0;
-  border-bottom: 3px solid transparent;
+  background: none;
   box-shadow: 0 1px 0 var(--line);
   color: var(--text-muted);
   text-align: left;
@@ -55,13 +54,16 @@
   background: var(--surface);
 }
 
-.day[aria-current],
 .day[aria-current] b {
-  color: var(--accent);
+  margin-left: -2px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--on-fill);
 }
 
 .selected {
-  border-bottom-color: var(--accent);
+  anchor-name: --selected;
 }
 
 .day:focus-visible {
@@ -122,36 +124,22 @@
   line-height: 1.3;
   text-align: left;
   overflow-wrap: anywhere;
+  container-type: inline-size;
   cursor: pointer;
+}
+
+@container (max-width: 80px) {
+  .lesson svg {
+    display: none;
+  }
 }
 
 .lesson:hover {
   border-color: var(--ink);
 }
 
-.marked {
+.lesson:global(.marked) {
   z-index: 2;
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-  animation: mark 2s ease-out;
-}
-
-@keyframes mark {
-  from {
-    outline-color: transparent;
-    outline-offset: 10px;
-  }
-
-  15%,
-  70% {
-    outline-color: var(--accent);
-    outline-offset: 2px;
-  }
-
-  to {
-    outline-color: transparent;
-    outline-offset: 2px;
-  }
 }
 
 .long .lesson {
@@ -160,11 +148,11 @@
 
 .lesson b {
   color: var(--text);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .subject {
-  color: var(--ink);
+  color: var(--faded, var(--ink));
   font-weight: 600;
 }
 
@@ -180,7 +168,9 @@
   text-overflow: ellipsis;
 }
 
-.line .changed {
+.line .changed,
+.line .room svg,
+.line > :not(.subject, .room) {
   display: none;
 }
 
@@ -202,9 +192,10 @@
   background: color-mix(in srgb, var(--soft) 45%, var(--page));
 }
 
-.past .subject,
-.past b {
-  color: var(--text-muted);
+.past,
+.cancelled {
+  --faded: var(--text-muted);
+  --text: var(--text-muted);
 }
 
 .cancelled {
@@ -213,7 +204,6 @@
 }
 
 .cancelled .subject {
-  color: var(--text-muted);
   text-decoration: line-through;
 }
 
@@ -223,20 +213,17 @@
 }
 
 .now {
-  position: relative;
-  height: 0;
-  border-top: 2px solid var(--accent);
+  grid-column: 1;
+  width: 45px;
+  height: 18px;
+  margin: -9px 0 -9px -7px;
+  border-radius: 9px;
+  background: var(--fill);
+  color: var(--on-fill);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
   pointer-events: none;
-}
-
-.now::before {
-  position: absolute;
-  top: -6px;
-  left: -5px;
-  z-index: 1;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-  content: '';
 }

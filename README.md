@@ -11,7 +11,7 @@
 
 [![Version](https://img.shields.io/github/v/release/Lp04-Bruno/trainex-desktop?label=Version&color=0b5fa5)](https://github.com/Lp04-Bruno/trainex-desktop/releases/latest)
 [![Downloads dieser Version](https://img.shields.io/github/downloads/Lp04-Bruno/trainex-desktop/latest/TraiNex-Desktop-Setup.exe?displayAssetName=false&label=Downloads%20dieser%20Version&color=0b5fa5)](https://github.com/Lp04-Bruno/trainex-desktop/releases/latest)
-[![Tests](https://img.shields.io/github/actions/workflow/status/Lp04-Bruno/trainex-desktop/ci.yml?branch=main&label=Tests)](https://github.com/Lp04-Bruno/trainex-desktop/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Lp04-Bruno/trainex-desktop/ci.yml?branch=develop&label=Tests)](https://github.com/Lp04-Bruno/trainex-desktop/actions/workflows/ci.yml)
 ![Windows 10 und 11](https://img.shields.io/badge/Windows-10%20und%2011-0b5fa5)
 
 </div>
@@ -32,7 +32,7 @@
 </td>
 <td>
 
-Links siehst du den ausgewählten Tag, rechts die ganze Woche oder den Monat. Beim laufenden Termin wird die verbleibende Zeit angezeigt.
+Links siehst du den ausgewählten Tag, rechts die ganze Woche oder den Monat. Bei jedem Termin stehen Raum und Lehrende, Klausuren sind farbig hervorgehoben. Beim laufenden Termin wird die verbleibende Zeit angezeigt.
 
 Fällt ein Termin aus, wird er verschoben oder ändert sich der Raum, steht das direkt dabei. Betrifft die Änderung die nächsten 7 Tage, bekommst du zusätzlich eine Windows-Benachrichtigung.
 
@@ -92,7 +92,7 @@ Deinstalliere sie zuerst in den Windows-Einstellungen unter **Installierte Apps*
 
 <br>
 
-Ja, beides findest du in den **Einstellungen** unter **Kalenderdateien**. Importierte `.ics`-Dateien werden zusammen mit deinem Stundenplan angezeigt und lassen sich einzeln ausblenden oder entfernen.
+Ja, beides findest du in den **Einstellungen** unter **Kalender**. Importierte `.ics`-Dateien werden zusammen mit deinem Stundenplan angezeigt und lassen sich einzeln ausblenden oder entfernen.
 
 Exportieren kannst du alle angezeigten Termine als JSON oder CSV.
 
@@ -125,7 +125,7 @@ Ja, wenn du in den **Einstellungen** unter **Allgemein** die Option **Im Infober
 
 <br>
 
-Klicke in den **Einstellungen** unter **Lokale Daten** auf **Alle lokalen Daten löschen** und deinstalliere die App anschließend über Windows. Wenn du sie nur deinstallierst, bleiben dein Stundenplan und deine Anmeldung auf dem PC gespeichert.
+Klicke in den **Einstellungen** unter **Daten** auf **Alle lokalen Daten löschen** und deinstalliere die App anschließend über Windows. Wenn du sie nur deinstallierst, bleiben dein Stundenplan und deine Anmeldung auf dem PC gespeichert.
 
 </details>
 

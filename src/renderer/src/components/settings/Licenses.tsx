@@ -25,7 +25,11 @@ export function Licenses(): ReactElement {
       title="Lizenzen"
       open={licenses !== null}
       onOpenChange={(open) => void toggle(open)}
-      trigger={<Button variant="ghost">Lizenzen</Button>}
+      trigger={
+        <Button variant="ghost" aria-label="Lizenzen anzeigen">
+          Anzeigen
+        </Button>
+      }
     >
       {licenses?.map((license) => (
         <LicenseText key={`${license.name}@${license.version}`} {...license} />

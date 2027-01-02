@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { TrainexEvent } from './trainexEvent'
+import { isExam, type TrainexEvent } from './trainexEvent'
 import { breaksOf, toLessons } from './lessons'
 
 const ADDRESS = 'Private Hochschule // Musterweg 1 // 12345 Musterstadt'
@@ -89,4 +89,36 @@ it.each([
   ['a long break', '10:15', {}]
 ])('keeps the halves apart: %s', (_, from, change) => {
   expect(toLessons([entry('08:15', '09:45'), entry(from, '11:30', change)])).toHaveLength(2)
+})
+
+it.each([
+  ['Technik I/Vorlesung', 'Technik I', null, 'Technik I', 'Vorlesung'],
+  [
+    'Modul I - Programmieren in C/C++',
+    'Programmieren in C/C++ (WPM I)',
+    'Modul I',
+    'Programmieren in C/C++',
+    null
+  ],
+  [
+    'Modul I - Programmieren in C/C++/Klausur',
+    'Programmieren in C/C++ (WPM I)',
+    'Modul I',
+    'Programmieren in C/C++',
+    'Klausur'
+  ],
+  ['Technik I', 'Labor Tehcnik I', null, 'Technik I', 'Labor'],
+  ['Technik I/Klausur', 'Technik 1', null, 'Technik I', 'Klausur'],
+  ['Programmieren in C/C++', 'Informatik', null, 'Programmieren in C/C++', null],
+  ['Technik II/Vorlesung', 'Technik I', null, 'Technik II/Vorlesung', null]
+])('splits "%s" only where the group "%s" proves it', (joined, group, module, subject, note) => {
+  const description = `${joined} - SEM 1.12 - Grp. ${group}  ab 08:15 Uhr - Hinweis.`
+  const [lesson] = toLessons([{ ...entry('08:15', '09:45', { subject: joined }), description }])
+  expect(lesson).toMatchObject({ subject, module, note })
+})
+
+it('takes only the exam itself for one', () => {
+  const notes = ['Klausur', 'Nachklausur', 'Mündliche Prüfung', 'Klausur Teil 2']
+  const others = ['Vorlesung', 'Klausurvorbereitung', 'Vorbereitung Klausur', 'Prüfungsfragen']
+  expect([...notes, ...others].filter(isExam)).toEqual(notes)
 })
