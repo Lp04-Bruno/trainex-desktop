@@ -9,7 +9,7 @@ import { isWaiting, useUpdate } from './update'
 
 type View = 'planner' | 'settings'
 type Period = 'day' | 'week' | 'month'
-export type SettingsArea = 'account' | 'general' | 'files' | 'data' | 'about'
+export type SettingsArea = 'account' | 'general' | 'notices' | 'files' | 'data' | 'about'
 
 const PERIOD_KEY = 'period'
 

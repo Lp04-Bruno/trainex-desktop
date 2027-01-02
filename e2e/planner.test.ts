@@ -391,6 +391,33 @@ test('day and week stand side by side, with every name in full down to the small
   await expect(week).toBeHidden()
 })
 
+test('the next exams stand below the day, lead there and can be switched off', async ({
+  start,
+  testEnv
+}) => {
+  savePlan(
+    testEnv,
+    lesson(inDays(2), 'Recht - Raum 9'),
+    lesson(inDays(1), 'Statistik/Klausur - Raum 204'),
+    lesson(inDays(5), 'Recht/Klausur - Raum 112')
+  )
+  const page = await appWindow(await start())
+  const exams = page.getByRole('region', { name: 'Nächste Klausuren' })
+  await expect(exams.getByRole('button')).toHaveText([
+    'Statistikmorgen, 08:15Raum 204',
+    'Rechtin 5 Tagennoch 1 Termin'
+  ])
+
+  await exams.getByRole('button', { name: 'Recht' }).click()
+  await expect(view(page, 'Tag')).toContainText('Raum 112')
+
+  await openSettings(page, 'Allgemein')
+  await page.getByRole('switch', { name: 'Nächste Klausuren' }).uncheck()
+  await page.getByRole('button', { name: 'Zum Plan' }).click()
+  await expect(view(page, 'Tag')).toContainText('Raum 112')
+  await expect(exams).toHaveCount(0)
+})
+
 test('the month leads to its days and tells free ones from those that are not loaded', async ({
   start,
   testEnv

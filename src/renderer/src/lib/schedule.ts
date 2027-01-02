@@ -39,6 +39,24 @@ export function stateOf(lesson: Lesson, nowMs: number): 'past' | 'current' | 'la
 export const isExamAhead = (lesson: Lesson, nowMs: number): boolean =>
   isExam(lesson.note) && !lesson.cancelled && stateOf(lesson, nowMs) !== 'past'
 
+export type ExamAhead = { exam: Lesson; lessonsLeft: number }
+
+export function nextExams(days: DayBucket[], nowMs: number): ExamAhead[] {
+  const ahead = days
+    .flatMap((day) => day.lessons)
+    .filter((lesson) => !lesson.cancelled && stateOf(lesson, nowMs) === 'later')
+  return ahead
+    .filter((lesson) => isExam(lesson.note))
+    .slice(0, 3)
+    .map((exam) => ({
+      exam,
+      lessonsLeft: ahead.filter(
+        ({ subject, note, start }) =>
+          subject === exam.subject && !isExam(note) && start < exam.start
+      ).length
+    }))
+}
+
 export function newChanges(before: DayBucket[], after: DayBucket[]): string[] {
   const look = ({ start, end, subject, room, cancelled, change }: Lesson): string =>
     JSON.stringify([

@@ -1,0 +1,50 @@
+.exams {
+  padding: 4px 16px 16px;
+}
+
+.exams h3 {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.exams ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exams li {
+  border-top: 1px solid var(--line);
+}
+
+.exams button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap);
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exams button:hover b {
+  color: var(--accent);
+}
+
+.exams b {
+  overflow-wrap: anywhere;
+}
+
+.when {
+  flex: none;
+  text-align: right;
+}
+
+.soon {
+  color: var(--changed);
+  font-weight: 600;
+}

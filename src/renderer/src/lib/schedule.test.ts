@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Lesson } from '../../../shared/plan/lessons'
-import { groupByDay, newChanges, pauseBefore } from './schedule'
+import { groupByDay, newChanges, nextExams, pauseBefore } from './schedule'
 
 const lesson = (from: string, to: string): Lesson =>
   ({
@@ -33,4 +33,33 @@ it('points out a change only when it comes in, not again with every later plan',
   expect(newChanges(first, second)).toEqual(['law'])
   expect(newChanges(second, third)).toEqual(['maths'])
   expect(newChanges(third, third)).toEqual([])
+})
+
+it('counts what is left of a subject until its exam', () => {
+  const on = (day: number, subject: string, more: Partial<Lesson> = {}): Lesson =>
+    ({
+      subject,
+      start: new Date(2027, 0, day, 8).toISOString(),
+      end: new Date(2027, 0, day, 10).toISOString(),
+      ...more
+    }) as Lesson
+  const exam = { note: 'Klausur' }
+  const days = groupByDay([
+    on(4, 'Mathe'),
+    on(5, 'Recht', exam),
+    on(11, 'Mathe'),
+    on(12, 'Statistik'),
+    on(13, 'Mathe', { cancelled: true }),
+    on(14, 'Chemie', { ...exam, cancelled: true }),
+    on(18, 'Mathe'),
+    on(20, 'Mathe', exam),
+    on(21, 'Mathe'),
+    on(22, 'Mathe', { note: 'Nachklausur' })
+  ])
+
+  const found = nextExams(days, new Date(2027, 0, 5, 9).getTime())
+  expect(found.map(({ exam, lessonsLeft }) => [exam.note, lessonsLeft])).toEqual([
+    ['Klausur', 2],
+    ['Nachklausur', 3]
+  ])
 })

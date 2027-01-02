@@ -66,6 +66,11 @@ export function addDays(date: Date, deltaDays: number): Date {
   return d
 }
 
+export function daysUntil(iso: string, now: Date): number {
+  const [from, to] = [dayKeyFromDate(now), dayKeyFromIso(iso)].map(dateFromDayKey)
+  return Math.round((to.getTime() - from.getTime()) / 86_400_000)
+}
+
 export function formatStamp(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')

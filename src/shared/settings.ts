@@ -15,6 +15,7 @@ const oneOf = <T extends string>(initial: T, ...others: T[]): Preference<T> => (
 const PREFERENCES = {
   theme: oneOf<Theme>('system', 'light', 'dark'),
   animations: yesNo(true),
+  showExams: yesNo(true),
   notifyChanges: yesNo(true),
   keepRunning: yesNo(false),
   troubleshooting: yesNo(false)

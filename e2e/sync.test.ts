@@ -156,10 +156,10 @@ test('goes on without its window and opens again where it was', async ({ start }
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = () => Promise.resolve({ response: 0, checkboxChecked: false })
   })
-  await openSettings(page, 'Allgemein')
+  await openSettings(page, 'Benachrichtigungen')
   const inTray = page.getByRole('switch', { name: 'Im Infobereich weiterlaufen' })
   await expect(inTray).not.toBeChecked()
-  const messages = page.getByRole('switch', { name: 'Über Änderungen benachrichtigen' })
+  const messages = page.getByRole('switch', { name: 'Bei Änderungen' })
   await messages.uncheck()
   await messages.check()
   await expect(inTray).toBeChecked()

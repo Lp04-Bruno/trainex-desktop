@@ -7,11 +7,13 @@ import { Account } from './Account'
 import { Files } from './Files'
 import { General } from './General'
 import { LocalData } from './LocalData'
+import { Notices } from './Notices'
 import styles from './SettingsPage.module.css'
 
 const AREAS: { value: SettingsArea; label: string; Content: () => ReactElement }[] = [
   { value: 'account', label: 'Konto', Content: Account },
   { value: 'general', label: 'Allgemein', Content: General },
+  { value: 'notices', label: 'Benachrichtigungen', Content: Notices },
   { value: 'files', label: 'Kalender', Content: Files },
   { value: 'data', label: 'Daten', Content: LocalData },
   { value: 'about', label: 'Über', Content: About }

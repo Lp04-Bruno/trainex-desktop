@@ -10,6 +10,7 @@ import { classes } from '../../lib/dom'
 import { isLoaded, pauseBefore, stateOf } from '../../lib/schedule'
 import { useNow, useSchedule, useSlide } from '../../stores/schedule'
 import styles from './Agenda.module.css'
+import { Exams } from './Exams'
 import { LessonCard } from './LessonCard'
 import { FreeDays, ViewHeading } from './ViewParts'
 
@@ -26,14 +27,17 @@ export function Agenda({ dayKey, lessons }: Props): ReactElement {
           title={formatDayTitle(dateFromDayKey(dayKey), now)}
           isToday={dayKey === dayKeyFromDate(now)}
         />
-        {lessons.length === 0 ? (
-          <FreeDays
-            title={loaded ? 'Keine Termine' : 'Für diesen Tag sind keine Daten vorhanden'}
-            after={dayKey}
-          />
-        ) : (
-          <Lessons dayKey={dayKey} lessons={lessons} />
-        )}
+        <div className={styles.scroll}>
+          {lessons.length === 0 ? (
+            <FreeDays
+              title={loaded ? 'Keine Termine' : 'Für diesen Tag sind keine Daten vorhanden'}
+              after={dayKey}
+            />
+          ) : (
+            <Lessons dayKey={dayKey} lessons={lessons} />
+          )}
+          <Exams />
+        </div>
       </div>
     </section>
   )
