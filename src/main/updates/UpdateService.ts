@@ -1,15 +1,21 @@
 import { EventEmitter } from 'events'
-import type { AppUpdater } from 'electron-updater'
+import { app } from 'electron'
+import type { NsisUpdater } from 'electron-updater'
+import { existsSync } from 'fs'
+import { rm } from 'fs/promises'
+import { setTimeout as sleep } from 'timers/promises'
 import type { News, UpdateState } from '../../shared/api'
 import type { SettingsService } from '../settings/SettingsService'
 import type { SyncLog } from '../SyncLog'
 import { newsBetween } from './news'
 
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000
+const LONGEST_START_MS = 15_000
 
 export class UpdateService extends EventEmitter<{ changed: [state: UpdateState] }> {
   private current: UpdateState
-  private updater: Promise<AppUpdater> | null = null
+  private updater: Promise<NsisUpdater> | null = null
+  private installer = ''
 
   constructor(
     private readonly installed: string,
@@ -52,7 +58,7 @@ export class UpdateService extends EventEmitter<{ changed: [state: UpdateState] 
     if (!newer || this.isTaken()) return
     this.setState({ phase: 'loading', newer, percent: 0 })
     try {
-      await (await this.getUpdater()).downloadUpdate()
+      ;[this.installer] = await (await this.getUpdater()).downloadUpdate()
       this.setState({ phase: 'ready', newer })
     } catch (e) {
       this.logFailure('load', e)
@@ -61,7 +67,16 @@ export class UpdateService extends EventEmitter<{ changed: [state: UpdateState] 
   }
 
   async install(): Promise<void> {
-    if (this.current.phase === 'ready') (await this.getUpdater()).quitAndInstall(true, true)
+    const { phase, newer } = this.current
+    if (phase !== 'ready') return
+    this.setState({ phase: 'installing', newer })
+    // Written by build/installer.nsh as soon as its window is open
+    const sign = `${this.installer}.open`
+    await rm(sign, { force: true })
+    ;(await this.getUpdater()).install(true, true)
+    const end = Date.now() + LONGEST_START_MS
+    while (!existsSync(sign) && Date.now() < end) await sleep(50)
+    app.quit()
   }
 
   /** Answers only once after each update. */
@@ -74,7 +89,7 @@ export class UpdateService extends EventEmitter<{ changed: [state: UpdateState] 
   }
 
   private isTaken(): boolean {
-    return this.current.phase === 'loading' || this.current.phase === 'ready'
+    return ['loading', 'ready', 'installing'].includes(this.current.phase)
   }
 
   private setState(next: Omit<UpdateState, 'installed'>): void {
@@ -83,8 +98,9 @@ export class UpdateService extends EventEmitter<{ changed: [state: UpdateState] 
   }
 
   // Loaded late, because it takes longer than the rest of the main process together
-  private getUpdater(): Promise<AppUpdater> {
-    this.updater ??= import('electron-updater').then(({ default: { autoUpdater } }) => {
+  private getUpdater(): Promise<NsisUpdater> {
+    this.updater ??= import('electron-updater').then(({ default: electronUpdater }) => {
+      const autoUpdater = electronUpdater.autoUpdater as NsisUpdater
       autoUpdater.logger = null
       autoUpdater.autoDownload = false
       // It would otherwise send a number that stays the same for this PC

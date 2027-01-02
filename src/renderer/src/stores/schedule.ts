@@ -11,7 +11,14 @@ import {
 import type { Lesson } from '../../../shared/plan/lessons'
 import { formatTermineCount } from '../../../shared/plan/trainexEvent'
 import { monthKeyOf, monthOf } from '../lib/month'
-import { groupByDay, isExamAhead, loadedRange, type DayBucket, type Range } from '../lib/schedule'
+import {
+  groupByDay,
+  isExamAhead,
+  loadedRange,
+  newChanges,
+  type DayBucket,
+  type Range
+} from '../lib/schedule'
 import { subjectKey, withColors, type SubjectColors } from '../lib/subjectColors'
 import { openingDayOf, weekOf } from '../lib/week'
 import { showToast } from './toast'
@@ -27,6 +34,7 @@ type ScheduleState = {
   colors: SubjectColors
   selectedDayKey: string | null
   hurried: boolean
+  justChanged: string[]
 }
 
 export const useSchedule = create<ScheduleState>(() => ({
@@ -36,7 +44,8 @@ export const useSchedule = create<ScheduleState>(() => ({
   loaded: null,
   colors: {},
   selectedDayKey: null,
-  hurried: false
+  hurried: false,
+  justChanged: []
 }))
 
 export const hasPlan = ({ savedAt }: ScheduleState): boolean => savedAt !== null
@@ -119,6 +128,11 @@ function rememberColors(days: DayBucket[]): SubjectColors {
   return colors
 }
 
+export const useJustChanged = ({ id }: Lesson): boolean =>
+  useSchedule((s) => s.justChanged.includes(id))
+
+let changedTimer: number | undefined
+
 export function showSchedule({ savedAt, lessons, calendars }: Schedule): void {
   useSchedule.setState((s) => {
     const days = groupByDay(lessons)
@@ -134,6 +148,7 @@ export function showSchedule({ savedAt, lessons, calendars }: Schedule): void {
       days,
       loaded: isEmpty ? null : loadedRange(planDays, new Date(savedAt ?? Date.now())),
       colors: rememberColors(days),
+      justChanged: hasPlan(s) ? newChanges(s.days, days) : [],
       selectedDayKey: isEmpty
         ? null
         : s.selectedDayKey
@@ -141,6 +156,8 @@ export function showSchedule({ savedAt, lessons, calendars }: Schedule): void {
           : pickDayKey(after, todayKey)
     }
   })
+  window.clearTimeout(changedTimer)
+  changedTimer = window.setTimeout(() => useSchedule.setState({ justChanged: [] }), 2_000)
 }
 
 export async function importFile(): Promise<void> {

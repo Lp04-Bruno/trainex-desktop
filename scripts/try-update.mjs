@@ -23,8 +23,11 @@ await until(
   () => powershell('@(Get-Process TraiNexDesktop -ErrorAction Ignore).Count') === '0'
 )
 
-await updateToNewer(exe, async (page) => {
-  const licenses = await page.evaluate('window.api.getLicenses()')
-  assert(licenses.length > 10, 'The licenses are missing')
+await updateToNewer(exe, {
+  look: async (page) => {
+    const licenses = await page.evaluate('window.api.getLicenses()')
+    assert(licenses.length > 10, 'The licenses are missing')
+  },
+  waitsForWindow: true
 })
 checkShortcuts(exe)

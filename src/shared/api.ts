@@ -63,7 +63,8 @@ export type News = {
 
 export type UpdateState = {
   installed: string
-  phase: 'unknown' | 'checking' | 'latest' | 'available' | 'loading' | 'ready' | 'failed'
+  phase:
+    'unknown' | 'checking' | 'latest' | 'available' | 'loading' | 'ready' | 'installing' | 'failed'
   newer?: string
   percent?: number
 }

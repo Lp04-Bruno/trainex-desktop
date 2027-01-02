@@ -62,6 +62,12 @@ function stepOf({ phase, newer }: UpdateState): Step {
         action: 'Neu starten',
         run: installUpdate
       }
+    case 'installing':
+      return {
+        status: `Version ${newer} wird installiert…`,
+        action: 'Neu starten',
+        run: installUpdate
+      }
     case 'failed':
       return newer
         ? { ...toLoad, status: 'Der Download ist fehlgeschlagen. Bitte versuche es erneut.' }
@@ -81,7 +87,7 @@ function stepOf({ phase, newer }: UpdateState): Step {
 function AppAndUpdate(): ReactElement {
   const update = useUpdate()
   const { status, action, run } = stepOf(update)
-  const busy = update.phase === 'checking' || update.phase === 'loading'
+  const busy = ['checking', 'loading', 'installing'].includes(update.phase)
   const percent = update.phase === 'loading' ? (update.percent ?? 0) : null
   return (
     <div className={styles.app}>

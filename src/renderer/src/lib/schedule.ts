@@ -1,6 +1,6 @@
 import { dateFromDayKey, dayKeyFromDate, dayKeyFromIso } from '../../../shared/date'
 import type { Lesson } from '../../../shared/plan/lessons'
-import { isExam } from '../../../shared/plan/trainexEvent'
+import { formerRoom, formerTime, isExam } from '../../../shared/plan/trainexEvent'
 
 export type DayBucket = {
   key: string
@@ -38,6 +38,19 @@ export function stateOf(lesson: Lesson, nowMs: number): 'past' | 'current' | 'la
 
 export const isExamAhead = (lesson: Lesson, nowMs: number): boolean =>
   isExam(lesson.note) && !lesson.cancelled && stateOf(lesson, nowMs) !== 'past'
+
+export function newChanges(before: DayBucket[], after: DayBucket[]): string[] {
+  const look = ({ start, end, subject, room, cancelled, change }: Lesson): string =>
+    JSON.stringify([
+      [start, end, subject, room?.number, cancelled],
+      change && [change === 'added', formerRoom(change), formerTime(change)]
+    ])
+  const known = new Set(before.flatMap((day) => day.lessons.map(look)))
+  return after
+    .flatMap((day) => day.lessons)
+    .filter((lesson) => lesson.change && !known.has(look(lesson)))
+    .map((lesson) => lesson.id)
+}
 
 const SHORTEST_PAUSE_MS = 30 * 60_000
 
