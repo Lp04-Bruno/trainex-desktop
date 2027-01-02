@@ -7,6 +7,7 @@ import { PlanService } from './plan/PlanService'
 import { PlanStore } from './plan/PlanStore'
 import { Reminders } from './plan/Reminders'
 import { ScheduleService } from './plan/ScheduleService'
+import { TaskStore } from './plan/TaskStore'
 import { TrainexClient } from './plan/TrainexClient'
 import { answerRequests } from './requests'
 import { AccountService } from './settings/AccountService'
@@ -41,6 +42,7 @@ function start(): void {
   const log = new SyncLog(join(userData, 'logs'))
   const planStore = new PlanStore(cacheDir)
   const calendars = new CalendarStore(cacheDir)
+  const tasks = new TaskStore(userData)
   const client = new TrainexClient(
     log.write,
     app.isPackaged ? undefined : process.env.TRAINEX_BASE_URL
@@ -95,7 +97,18 @@ function start(): void {
     window.on('ready', () => void plan.refreshIfDue())
   })
 
-  answerRequests({ window, glance, settings, account, plan, calendars, schedule, updates, log })
+  answerRequests({
+    window,
+    glance,
+    settings,
+    account,
+    plan,
+    calendars,
+    schedule,
+    tasks,
+    updates,
+    log
+  })
 
   applyTheme()
   if (!settings.current.troubleshooting) log.deletePlan()

@@ -4,6 +4,7 @@ import type {
   HiddenCalendar,
   ImportOutcome,
   License,
+  NewTask,
   Link,
   News,
   Opening,
@@ -13,6 +14,7 @@ import type {
   SyncOutcome,
   SyncProblem,
   SyncState,
+  Task,
   UpdateState
 } from './api'
 import type { Preferences, SubjectLook } from './settings'
@@ -40,6 +42,11 @@ export const REQUESTS = {
   exportSchedule: request<ExportFormat, ExportOutcome>(),
 
   changeSubject: request<{ subject: string } & SubjectLook, Schedule>(),
+
+  getTasks: request<void, Task[]>(),
+  addTask: request<NewTask, Task[]>(),
+  tickTask: request<{ id: string; done: boolean }, Task[]>(),
+  removeTask: request<string, Task[]>(),
 
   getSettings: request<void, SettingsView>(),
   changeSettings: request<Partial<Preferences>, void>(),

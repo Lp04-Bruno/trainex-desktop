@@ -33,7 +33,7 @@ export function LocalData(): ReactElement {
       </Row>
       <Row
         title="Alle lokalen Daten"
-        hint="Löscht auch importierte Kalender, Anmeldung und Einstellungen"
+        hint="Löscht auch importierte Kalender, Aufgaben, Anmeldung und Einstellungen"
       >
         <Button variant="ghost" aria-label="Alle lokalen Daten löschen" onClick={deleteAllData}>
           Löschen

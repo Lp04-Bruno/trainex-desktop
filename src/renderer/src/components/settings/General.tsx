@@ -31,6 +31,12 @@ export function General(): ReactElement {
         checked={settings.showExams}
         onChange={(showExams) => changeSettings({ showExams })}
       />
+      <SwitchRow
+        title="Aufgaben"
+        hint="Stehen beim nächsten Termin des Fachs, bis du sie abhakst"
+        checked={settings.showTasks}
+        onChange={(showTasks) => changeSettings({ showTasks })}
+      />
     </>
   )
 }

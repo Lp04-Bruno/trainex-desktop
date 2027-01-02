@@ -75,3 +75,15 @@ export type UpdateState = {
 
 export type ExportFormat = 'json' | 'csv'
 export type ExportOutcome = { ok: true; path: string } | { ok: false; canceled: true }
+
+/** Belongs to a subject and not to a lesson, which may be moved or cancelled. */
+export type Task = {
+  id: string
+  subject: string
+  text: string
+  /** The first day it can be due on. */
+  from: string
+  createdAt: number
+  doneAt: number | null
+}
+export type NewTask = Pick<Task, 'subject' | 'text' | 'from'>

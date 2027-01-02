@@ -2,6 +2,7 @@ import { showSchedule, useClock } from './schedule'
 import { loadSettings } from './settings'
 import { followKeys } from './shortcuts'
 import { followSync, useSync } from './sync'
+import { loadTasks } from './tasks'
 import { showToast } from './toast'
 import { followUpdates, useUpdate } from './update'
 import { openDay, openPlanner, openSettingsOrUpdate, startWith } from './view'
@@ -21,6 +22,7 @@ export async function connect(): Promise<void> {
   await Promise.all([
     showSaved(),
     loadSettings(),
+    loadTasks(),
     window.api.getUpdate().then((update) => useUpdate.setState(update)),
     window.api.getSyncState().then((state) => useSync.setState(state))
   ])

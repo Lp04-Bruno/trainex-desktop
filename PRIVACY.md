@@ -21,6 +21,7 @@ Depending on how you use the app, it may store:
 
 - A local cache of the last loaded schedule, what has changed in it since the ones before, and lessons of the last six months.
 - The calendars you import, until you remove them in Settings.
+- The tasks you note for your subjects, if you switch them on in Settings. Those you have ticked are removed after about 30 days.
 - Export files you create (JSON/CSV) in a folder you choose.
 - A diagnostic log to help with troubleshooting the login and the refresh, at most about 1 MB. Session tokens are masked.
 - A copy of the last schedule next to the log, only while “Fehlersuche” is switched on in Settings.

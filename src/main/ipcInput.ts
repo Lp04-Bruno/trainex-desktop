@@ -19,6 +19,13 @@ export const inputs: Inputs = {
   removeCalendar: z.string(),
   exportSchedule: z.enum(['json', 'csv']),
   changeSubject: z.strictObject({ subject: z.string(), ...subjectLook }),
+  addTask: z.strictObject({
+    subject: z.string(),
+    text: z.string().min(1).max(500),
+    from: z.iso.date()
+  }),
+  tickTask: z.strictObject({ id: z.string(), done: z.boolean() }),
+  removeTask: z.string(),
   changeSettings: z.custom<Partial<Preferences>>(arePreferences),
   setStaySignedIn: z.boolean(),
   openLink: z.enum(['project', 'report', 'mail'])

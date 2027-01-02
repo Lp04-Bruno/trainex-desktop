@@ -15,6 +15,7 @@ import { axisOf, blocksOf, isLong, weekOf, type Block } from '../../lib/week'
 import { useHighlighted, useLessonStyle, useNow, useSchedule } from '../../stores/schedule'
 import { editSubject, openDay, useView } from '../../stores/view'
 import { Details, Lecturers, Line, Words } from './LessonParts'
+import { TaskCount } from './Tasks'
 import { Pages } from './ViewParts'
 import styles from './Week.module.css'
 
@@ -257,6 +258,7 @@ function WeekLesson({ lesson, dayKey, look, style }: WeekLessonProps): ReactElem
               </Line>
             )}
       </span>
+      <TaskCount lesson={lesson} />
       <Lecturers lesson={lesson} />
     </button>
   )

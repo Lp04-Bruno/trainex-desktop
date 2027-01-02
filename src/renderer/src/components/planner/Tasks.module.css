@@ -1,0 +1,79 @@
+.tasks {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  color: var(--text);
+}
+
+.tasks ul,
+.without ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tasks li,
+.without li {
+  display: flex;
+  align-items: start;
+}
+
+.tasks label,
+.without label {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.tasks li button,
+.without li button {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  opacity: 0;
+  transition: opacity var(--move);
+}
+
+.tasks li:hover button,
+.without li:hover button,
+.tasks li button:focus-visible,
+.without li button:focus-visible {
+  opacity: 1;
+}
+
+.add {
+  width: 100%;
+  padding: 3px 0;
+  border: 0;
+  outline: none;
+  background: none;
+}
+
+.add::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.add:focus {
+  box-shadow: 0 2px 0 -1px var(--ink);
+}
+
+.without {
+  padding: 4px 16px 16px;
+}
+
+.without h3 {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}

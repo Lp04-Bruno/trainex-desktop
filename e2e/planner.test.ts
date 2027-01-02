@@ -482,6 +482,42 @@ test('the search finds subjects, rooms and lecturers and leads to the lesson', a
   await expect(page.locator('.marked')).not.toHaveCount(0)
 })
 
+test('a task waits at the next lesson of its subject that takes place, until it is ticked', async ({
+  start,
+  testEnv
+}) => {
+  const plan = (...more: string[]): string =>
+    savePlan(
+      testEnv,
+      lesson(inDays(0), 'Statistik - Raum 9', '0000-2359'),
+      lesson(inDays(2), 'Statistik - Raum 204', '0815-0945', ...more),
+      lesson(inDays(9), 'Statistik - Raum 112')
+    )
+  plan()
+  let app = await start()
+  let page = await appWindow(app)
+  const field = (): Locator => page.getByLabel('Neue Aufgabe für Statistik')
+  await expect(field()).toHaveCount(0)
+  await openSettings(page, 'Allgemein')
+  await page.getByRole('switch', { name: 'Aufgaben' }).check()
+  await page.getByRole('button', { name: 'Zum Plan' }).click()
+  await field().fill('Blatt 3 rechnen')
+  await field().press('Enter')
+  await expect(page.getByText('beim nächsten Termin')).toBeVisible()
+  await expect(view(page, 'Tag')).not.toContainText('Blatt 3')
+
+  await app.close()
+  plan('STATUS:CANCELLED')
+  app = await start()
+  page = await appWindow(app)
+  await page.keyboard.press('Control+f')
+  await page.keyboard.type('raum 112')
+  await page.keyboard.press('Enter')
+  const task = view(page, 'Tag').getByRole('checkbox', { name: 'Blatt 3 rechnen' })
+  await task.check()
+  await expect(task).toBeChecked()
+})
+
 test('the month leads to its days and tells free ones from those that are not loaded', async ({
   start,
   testEnv

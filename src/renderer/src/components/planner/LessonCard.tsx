@@ -10,6 +10,7 @@ import { Progress } from '../ui/Display'
 import { Icon } from '../ui/Icon'
 import styles from './LessonCard.module.css'
 import { Details, Lecturers, Line, Words } from './LessonParts'
+import { LessonTasks } from './Tasks'
 
 type Props = {
   lesson: Lesson
@@ -102,6 +103,7 @@ export function LessonCard({ lesson, state, editable }: Props): ReactElement {
           {description}
         </div>
       </div>
+      {editable && <LessonTasks lesson={lesson} />}
     </li>
   )
 }

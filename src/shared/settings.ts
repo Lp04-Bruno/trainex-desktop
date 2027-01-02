@@ -20,6 +20,7 @@ const PREFERENCES = {
   theme: oneOf<Theme>('system', 'light', 'dark'),
   animations: yesNo(true),
   showExams: yesNo(true),
+  showTasks: yesNo(false),
   notifyTomorrow: yesNo(false),
   notifyLessons: yesNo(false),
   notifyChanges: yesNo(true),

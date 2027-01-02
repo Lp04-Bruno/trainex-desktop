@@ -12,6 +12,7 @@ import { useNow, useSchedule, useSlide } from '../../stores/schedule'
 import styles from './Agenda.module.css'
 import { Exams } from './Exams'
 import { LessonCard } from './LessonCard'
+import { TasksWithoutLesson } from './Tasks'
 import { FreeDays, ViewHeading } from './ViewParts'
 
 type Props = { dayKey: string; lessons: Lesson[] }
@@ -36,6 +37,7 @@ export function Agenda({ dayKey, lessons }: Props): ReactElement {
           ) : (
             <Lessons dayKey={dayKey} lessons={lessons} />
           )}
+          <TasksWithoutLesson />
           <Exams />
         </div>
       </div>

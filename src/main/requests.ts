@@ -9,6 +9,7 @@ import { inputOf } from './ipcInput'
 import type { CalendarStore } from './plan/CalendarStore'
 import type { PlanService, SyncResult } from './plan/PlanService'
 import { exportText, type ScheduleService } from './plan/ScheduleService'
+import type { TaskStore } from './plan/TaskStore'
 import type { AccountService } from './settings/AccountService'
 import type { SettingsService } from './settings/SettingsService'
 import type { SyncLog } from './SyncLog'
@@ -24,6 +25,7 @@ type Parts = {
   plan: PlanService
   calendars: CalendarStore
   schedule: ScheduleService
+  tasks: TaskStore
   updates: UpdateService
   log: SyncLog
 }
@@ -53,7 +55,8 @@ export function answerRequests(parts: Parts): void {
 }
 
 function answersFrom(parts: Parts): Answers {
-  const { window, glance, settings, account, plan, calendars, schedule, updates, log } = parts
+  const { window, glance, settings, account, plan, calendars, schedule, tasks, updates, log } =
+    parts
   const withSchedule = (result: SyncResult): SyncOutcome =>
     result.ok ? { ok: true, schedule: schedule.current } : result
 
@@ -116,6 +119,11 @@ function answersFrom(parts: Parts): Answers {
       return schedule.current
     },
 
+    getTasks: () => tasks.current,
+    addTask: (task) => tasks.add(task),
+    tickTask: ({ id, done }) => tasks.tick(id, done),
+    removeTask: (id) => tasks.remove(id),
+
     getSettings: () => settings.view(),
     changeSettings: (changes) => {
       settings.change(changes)
@@ -161,7 +169,7 @@ function answersFrom(parts: Parts): Answers {
         type: 'warning',
         message: 'Alle lokalen Daten löschen?',
         detail:
-          'Der gespeicherte Stundenplan, importierte Kalender, die Anmeldung, alle Einstellungen und das Log werden gelöscht. ' +
+          'Der gespeicherte Stundenplan, importierte Kalender, deine Aufgaben, die Anmeldung, alle Einstellungen und das Log werden gelöscht. ' +
           'Exportierte Dateien bleiben erhalten. Dieser Vorgang kann nicht rückgängig gemacht werden.',
         buttons: ['Abbrechen', 'Löschen'],
         defaultId: 0,
@@ -174,6 +182,7 @@ function answersFrom(parts: Parts): Answers {
       settings.reset()
       plan.reset()
       calendars.delete()
+      tasks.delete()
 
       await webContents.session.clearStorageData()
       await webContents.session.clearCache()

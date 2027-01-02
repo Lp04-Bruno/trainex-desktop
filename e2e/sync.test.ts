@@ -294,6 +294,10 @@ test('deletes everything personal on request, and keeps no second copy before', 
   expect(filesWith(dir, 'Halle 7')).toEqual(['calendars.json', 'kurs.ics'])
   expect(filesWith(dir, LOGIN.username)).toEqual(['settings.json'])
 
+  const task = { subject: 'Recht', text: 'Blatt 3', from: '2027-01-11' }
+  await page.evaluate(`window.api.addTask(${JSON.stringify(task)})`)
+  expect(filesWith(dir, 'Blatt 3')).toEqual(['tasks.json'])
+
   await page.getByRole('tab', { name: 'Daten' }).click()
   await page.getByRole('switch', { name: 'Fehlersuche' }).check()
   await page.getByRole('tab', { name: 'Konto' }).click()
@@ -305,6 +309,7 @@ test('deletes everything personal on request, and keeps no second copy before', 
   await expect(page.getByRole('main')).toContainText('Stundenplan einrichten')
   expect(filesWith(dir, 'Raum 204')).toEqual([])
   expect(filesWith(dir, 'Halle 7')).toEqual(['kurs.ics'])
+  expect(filesWith(dir, 'Blatt 3')).toEqual([])
   expect(filesWith(dir, LOGIN.username)).toEqual([])
   expect(filesWith(dir, 'sync:')).toEqual([])
 })
