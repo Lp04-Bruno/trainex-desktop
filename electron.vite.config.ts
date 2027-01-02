@@ -6,7 +6,10 @@ export default defineConfig({
   main: { plugins: [licenses()] },
   preload: { plugins: [licenses()] },
   renderer: {
-    build: { minify: true },
+    build: {
+      minify: true,
+      rollupOptions: { input: ['src/renderer/index.html', 'src/renderer/glance.html'] }
+    },
     plugins: [react(), licenses()]
   }
 })

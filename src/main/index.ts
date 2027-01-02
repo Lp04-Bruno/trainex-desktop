@@ -14,6 +14,7 @@ import { SettingsService } from './settings/SettingsService'
 import { SettingsStore } from './settings/SettingsStore'
 import { SyncLog } from './SyncLog'
 import { UpdateService } from './updates/UpdateService'
+import { Glance } from './window/Glance'
 import { MainWindow } from './window/MainWindow'
 import { Notices } from './window/Notices'
 import { TrayIcon } from './window/TrayIcon'
@@ -53,6 +54,7 @@ function start(): void {
 
   const tray = new TrayIcon(settings, account, plan, planStore)
   const window = new MainWindow(settings, () => tray.isShown)
+  const glance = new Glance()
   const notices = new Notices(settings)
   const reminders = new Reminders(settings, schedule)
 
@@ -72,7 +74,14 @@ function start(): void {
     if (!window.isVisible) notices.showRejected()
   })
 
-  tray.on('open', () => window.bringToFront())
+  tray.on('glance', (icon) => {
+    if (account.isRejected) window.bringToFront()
+    else glance.toggle(icon)
+  })
+  tray.on('open', () => {
+    window.bringToFront()
+    glance.close()
+  })
   tray.on('refresh', () => {
     if (window.current) window.send('reload')
     else void plan.refresh()
@@ -86,7 +95,7 @@ function start(): void {
     window.on('ready', () => void plan.refreshIfDue())
   })
 
-  answerRequests({ window, settings, account, plan, calendars, schedule, updates, log })
+  answerRequests({ window, glance, settings, account, plan, calendars, schedule, updates, log })
 
   applyTheme()
   if (!settings.current.troubleshooting) log.deletePlan()

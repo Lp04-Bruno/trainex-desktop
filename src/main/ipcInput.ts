@@ -7,6 +7,8 @@ type Inputs = {
 }
 
 export const inputs: Inputs = {
+  fitGlance: z.int().positive(),
+  openApp: z.iso.date().nullable(),
   signIn: z.strictObject({
     username: z.string().min(1).max(200),
     password: z.string().min(1).max(500),

@@ -188,10 +188,13 @@ test('goes on without its window and opens again where it was', async ({ start }
     page = await appWindow(app)
     agenda = view(page, 'Tag')
   }
-  await open(async () => {
-    await clickTray(app)
-    await clickTray(app)
-  })
+  await clickTray(app)
+  const glance = (): Page | undefined =>
+    app.windows().find((shown) => shown.url().endsWith('/glance.html'))
+  await expect.poll(glance).toBeTruthy()
+  await expect(glance()!.getByRole('main')).toContainText(/^Heute.*Raum 305/)
+  await expect.poll(() => isShown(app)).toBe(true)
+  await open(() => glance()!.getByRole('button', { name: 'Öffnen' }).click())
   expect(await windows(app)).toBe(1)
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
   await expect(month()).toBeChecked()
@@ -201,11 +204,12 @@ test('goes on without its window and opens again where it was', async ({ start }
   await expect(agenda).toContainText('keine Daten')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
   await expect.poll(() => isShown(app)).toBe(false)
-  await clickTray(app)
+  await doubleClickTray(app)
   await expect.poll(() => isShown(app)).toBe(true)
   await expect(agenda).toContainText('keine Daten')
   await closeWindow(app)
-  await open(() => clickTray(app))
+  await open(() => doubleClickTray(app))
+  expect(await windows(app)).toBe(1)
   await expect(agenda).toContainText('Raum 305 statt Raum 204')
   const ended = app.waitForEvent('close')
   await trayMenu(app, 'Beenden').catch(() => {})
@@ -244,6 +248,11 @@ type WithTray = { tray: { emit: (event: string) => boolean; menu: Electron.Menu 
 
 const clickTray = (app: ElectronApplication): Promise<boolean | undefined> =>
   app.evaluate(() => (globalThis as unknown as WithTray).tray?.emit('click'))
+
+async function doubleClickTray(app: ElectronApplication): Promise<void> {
+  await clickTray(app)
+  await app.evaluate(() => (globalThis as unknown as WithTray).tray?.emit('double-click'))
+}
 
 const trayMenu = (app: ElectronApplication, choose?: string): Promise<string[]> =>
   app.evaluate((_, choose) => {

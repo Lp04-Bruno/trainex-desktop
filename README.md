@@ -103,7 +103,7 @@ Exportieren kannst du alle angezeigten Termine als JSON oder CSV.
 
 <br>
 
-Ja, wenn du in den **Einstellungen** unter **Allgemein** die Option **Im Infobereich weiterlaufen** aktivierst. Du erreichst die App dann über das Symbol neben der Uhr. Per Rechtsklick kannst du den Stundenplan aktualisieren oder die App beenden.
+Ja, wenn du in den **Einstellungen** unter **Benachrichtigungen** die Option **Im Infobereich weiterlaufen** aktivierst. Ein Klick auf das Symbol neben der Uhr zeigt dir dann den laufenden Termin und die nächsten, ein Doppelklick öffnet die ganze App. Per Rechtsklick kannst du den Stundenplan aktualisieren oder die App beenden.
 
 </details>
 

@@ -13,10 +13,12 @@ import type { AccountService } from './settings/AccountService'
 import type { SettingsService } from './settings/SettingsService'
 import type { SyncLog } from './SyncLog'
 import type { UpdateService } from './updates/UpdateService'
+import type { Glance } from './window/Glance'
 import type { MainWindow } from './window/MainWindow'
 
 type Parts = {
   window: MainWindow
+  glance: Glance
   settings: SettingsService
   account: AccountService
   plan: PlanService
@@ -30,11 +32,17 @@ type Answers = {
   [Name in RequestName]: (input: Input<Name>) => Answer<Name> | Promise<Answer<Name>>
 }
 
+const FOR_GLANCE: RequestName[] = ['getSettings', 'getSchedule', 'fitGlance', 'openApp']
+
 export function answerRequests(parts: Parts): void {
+  const { window, glance } = parts
   const answers = answersFrom(parts)
   const answer = <Name extends RequestName>(name: Name): void =>
     ipcMain.handle(name, async (event, raw: unknown) => {
-      if (!parts.window.shows(event.senderFrame)) throw new Error(`${name}: unknown sender`)
+      const { senderFrame } = event
+      const mayAsk =
+        window.shows(senderFrame) || (FOR_GLANCE.includes(name) && glance.shows(senderFrame))
+      if (!mayAsk) throw new Error(`${name}: unknown sender`)
       const parsed = inputOf(name).safeParse(raw)
       if (parsed.success) return answers[name](parsed.data as Input<Name>)
       // Names the fields only, the values may contain a password
@@ -45,13 +53,18 @@ export function answerRequests(parts: Parts): void {
 }
 
 function answersFrom(parts: Parts): Answers {
-  const { window, settings, account, plan, calendars, schedule, updates, log } = parts
+  const { window, glance, settings, account, plan, calendars, schedule, updates, log } = parts
   const withSchedule = (result: SyncResult): SyncOutcome =>
     result.ok ? { ok: true, schedule: schedule.current } : result
 
   return {
     getOpening: () => window.takeOpening(),
     pageDrawn: () => window.show(),
+    fitGlance: (height) => glance.fit(height),
+    openApp: (dayKey) => {
+      window.bringToFront(dayKey ?? undefined)
+      glance.close()
+    },
 
     getSchedule: () => schedule.current,
     signIn: async (login) => withSchedule(await plan.signIn(login)),

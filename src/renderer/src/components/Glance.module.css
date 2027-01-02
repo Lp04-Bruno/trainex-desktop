@@ -1,0 +1,65 @@
+.scroll {
+  height: 100%;
+  overflow: auto;
+}
+
+.glance {
+  padding: 12px 14px 14px;
+}
+
+.glance header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.glance h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.glance ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 14px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--soft);
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.next:hover {
+  border-color: var(--ink);
+}
+
+.next b {
+  flex: none;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.next > :last-child {
+  flex: none;
+}
+
+.subject {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

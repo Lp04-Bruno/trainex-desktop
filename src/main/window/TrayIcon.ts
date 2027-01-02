@@ -1,4 +1,4 @@
-import { app, Menu, Tray, type MenuItemConstructorOptions } from 'electron'
+import { app, Menu, Tray, type MenuItemConstructorOptions, type Rectangle } from 'electron'
 import { EventEmitter } from 'events'
 import { formatSavedAt } from '../../shared/date'
 import type { PlanService } from '../plan/PlanService'
@@ -7,7 +7,11 @@ import type { AccountService } from '../settings/AccountService'
 import type { SettingsService } from '../settings/SettingsService'
 import { appIcon } from './MainWindow'
 
-export class TrayIcon extends EventEmitter<{ open: []; refresh: [] }> {
+export class TrayIcon extends EventEmitter<{
+  glance: [icon: Rectangle]
+  open: []
+  refresh: []
+}> {
   private tray: Tray | null = null
 
   constructor(
@@ -35,7 +39,8 @@ export class TrayIcon extends EventEmitter<{ open: []; refresh: [] }> {
   private show(icon: string): void {
     const tray = new Tray(icon)
     tray.setToolTip('TraiNex Desktop')
-    tray.on('click', () => this.emit('open'))
+    tray.on('click', () => this.emit('glance', tray.getBounds()))
+    tray.on('double-click', () => this.emit('open'))
     tray.on('right-click', () => tray.popUpContextMenu(Menu.buildFromTemplate(this.menu())))
     this.tray = tray
   }

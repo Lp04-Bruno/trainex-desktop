@@ -25,6 +25,8 @@ const event = <Payload>(): { payload: Payload } => ({}) as { payload: Payload }
 export const REQUESTS = {
   getOpening: request<void, Opening | null>(),
   pageDrawn: request<void, void>(),
+  fitGlance: request<number, void>(),
+  openApp: request<string | null, void>(),
 
   getSchedule: request<void, Schedule>(),
   signIn: request<SignIn, SyncOutcome>(),

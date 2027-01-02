@@ -47,6 +47,15 @@ if (process.env.TRAINEX_TEST_NOTICES) {
       this.icon = icon
       globalThis.tray = this
     }
+    getBounds() {
+      const { workArea } = electron.screen.getPrimaryDisplay()
+      return {
+        x: workArea.x + workArea.width - 200,
+        y: workArea.y + workArea.height,
+        width: 24,
+        height: 24
+      }
+    }
     setToolTip(text) {
       this.toolTip = text
     }

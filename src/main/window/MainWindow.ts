@@ -20,6 +20,8 @@ import type { SettingsService } from '../settings/SettingsService'
 import { openStartWindow } from './startWindow'
 import { placeOnScreen } from './windowPlace'
 
+export const PRELOAD = join(__dirname, '../preload/index.js')
+
 export class MainWindow extends EventEmitter<{ ready: [] }> {
   private window: BrowserWindow | null = null
   private startWindow: BaseWindow | null = null
@@ -86,7 +88,7 @@ export class MainWindow extends EventEmitter<{ ready: [] }> {
       backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1a26' : '#ffffff',
       ...(icon ? { icon } : {}),
       webPreferences: {
-        preload: join(__dirname, '../preload/index.js')
+        preload: PRELOAD
       }
     })
 
@@ -112,14 +114,8 @@ export class MainWindow extends EventEmitter<{ ready: [] }> {
       // A sync may still be using its hidden window, which would keep the app running
       app.quit()
     })
-    keepOnOwnPage(window.webContents)
     window.removeMenu()
-
-    if (process.env.ELECTRON_RENDERER_URL) {
-      window.loadURL(process.env.ELECTRON_RENDERER_URL)
-    } else {
-      window.loadFile(join(__dirname, '../renderer/index.html'))
-    }
+    loadPage(window, 'index.html')
   }
 
   show(): void {
@@ -173,6 +169,13 @@ function windowButtons(): TitleBarOverlayOptions {
     ? ['#172534', '#e8edf2']
     : ['#f3f5f7', '#18222c']
   return { color, symbolColor, height: 47 }
+}
+
+export function loadPage(window: BrowserWindow, page: 'index.html' | 'glance.html'): void {
+  keepOnOwnPage(window.webContents)
+  const { ELECTRON_RENDERER_URL } = process.env
+  if (ELECTRON_RENDERER_URL) void window.loadURL(`${ELECTRON_RENDERER_URL}/${page}`)
+  else void window.loadFile(join(__dirname, '../renderer', page))
 }
 
 function keepOnOwnPage(contents: WebContents): void {

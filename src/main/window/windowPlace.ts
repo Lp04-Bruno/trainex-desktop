@@ -29,3 +29,22 @@ export function placeOnScreen(
   })
   return fits ? { x, y, width, height } : undefined
 }
+
+const GAP = 12
+
+/** As close to the icon as the screen allows, whichever edge the taskbar is at. */
+export function placeBeside(
+  icon: Rectangle,
+  { width, height }: { width: number; height: number },
+  area: Rectangle
+): Rectangle {
+  const fit = (middle: number, size: number, from: number, space: number): number =>
+    Math.round(Math.max(from + GAP, Math.min(middle - size / 2, from + space - size - GAP)))
+  const used = Math.min(height, area.height - 2 * GAP)
+  return {
+    x: fit(icon.x + icon.width / 2, width, area.x, area.width),
+    y: fit(icon.y + icon.height / 2, used, area.y, area.height),
+    width,
+    height: used
+  }
+}

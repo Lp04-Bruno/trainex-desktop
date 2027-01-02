@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Lesson } from '../../../shared/plan/lessons'
-import { groupByDay, newChanges, nextExams, pauseBefore } from './schedule'
+import { glanceAt, groupByDay, newChanges, nextExams, pauseBefore } from './schedule'
 
 const lesson = (from: string, to: string): Lesson =>
   ({
@@ -62,4 +62,19 @@ it('counts what is left of a subject until its exam', () => {
     ['Klausur', 2],
     ['Nachklausur', 3]
   ])
+})
+
+it('shows at a glance what runs, or else what comes next', () => {
+  const day = ['08:15', '10:15', '12:15', '14:15', '16:15', '18:15'].map((from) => ({
+    ...lesson(from, from.replace(/15$/, '59')),
+    subject: from,
+    cancelled: from === '12:15'
+  }))
+  const at = (time: string): string[][] => {
+    const { first, after } = glanceAt(groupByDay(day), Date.parse(`2027-01-11T${time}`))
+    return [first, after].map((lessons) => lessons.map(({ subject }) => subject))
+  }
+  expect(at('08:30')).toEqual([['08:15'], ['10:15', '14:15', '16:15']])
+  expect(at('09:30')).toEqual([['10:15'], ['14:15', '16:15', '18:15']])
+  expect(at('19:30')).toEqual([[], []])
 })
