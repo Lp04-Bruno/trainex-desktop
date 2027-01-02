@@ -98,9 +98,7 @@ export async function updateToNewer(exe, { look = () => {}, waitsForWindow }) {
   await until('The update has a window', hasUpdateWindow)
 
   const windowTitle = () =>
-    powershell(
-      `Get-Process TraiNexDesktop -ErrorAction SilentlyContinue | Where-Object Path -eq '${exe}' | ForEach-Object MainWindowTitle | Where-Object { $_ }`
-    )
+    powershell(`(Get-Process | Where-Object Path -eq '${exe}').MainWindowTitle`)
   await until(
     '99.0.0 is installed and has started by itself',
     () => fs.existsSync(exe) && versionOf(exe) === '99.0.0' && windowTitle() === 'TraiNex Desktop'
